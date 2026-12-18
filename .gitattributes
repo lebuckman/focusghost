@@ -1,0 +1,2 @@
+# Use LF for text files on every OS, so macOS and Windows diffs match
+* text=auto eol=lf
