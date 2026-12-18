@@ -6,11 +6,11 @@ product
 
 ## Platform
 
-desktop (macOS, Electron)
+desktop (macOS and Windows, Electron)
 
 ## Users
 
-FocusGhost is for anyone who does focused work at a screen — students, knowledge workers, developers, writers — people who lose real time to context-switching and distraction and often don't notice it happening. It began as a student tool but the revival broadens the audience to anyone whose attention leaks while they work.
+FocusGhost is for anyone who does focused work at a screen — students, knowledge workers, developers, writers — people who lose real time to context-switching and distraction and often don't notice it happening.
 
 The user is always mid-task when they meet the interface: they've declared an intention ("finish the algorithms homework", "draft the spec") and they want to hold themselves to it. The app runs as a small, always-on-top companion beside their real work, so it's rarely the thing they're looking at — it's the thing watching alongside them. Success is a session where they stayed closer to their intention than they would have alone, and, over time, a growing sense of their own attention patterns.
 
@@ -40,19 +40,34 @@ Nudges follow a 4-level interruption model. Intensity is matched to signal confi
 | --- | --- | --- |
 | 1 — ambient | tray/menu-bar dot + ghost mascot state | no interruption, glanceable |
 | 2 — passive | OS native notification | auto-dismissing, respects system DND (future) |
-| 3 — active | frameless toast centered on screen | noticeable, non-blocking, showInactive |
-| 4 — full interrupt | fullscreen overlay or centered frameless card | unavoidable, steals focus only when warranted |
+| 3 — active | frameless toast in the top-right corner of the screen | noticeable, non-blocking, showInactive |
+| 4 — full interrupt | fullscreen overlay, or card centered over a dimmed screen | unavoidable, steals focus only when warranted |
 
 Active nudge types:
 
 - **ambient status** (level 1) — continuous, not triggerable. tray dot and ghost mascot reflect session state at all times.
 - **idle nudge** (level 4) — fullscreen dim overlay. fires on system idle past threshold. pauses session timer.
-- **blocking nudge** (level 4) — centered frameless card. fires when foreground app/site is on the block list.
+- **blocking nudge** (level 4) — card centered over a dimmed screen. fires when foreground app/site is on the block list.
 - **drifting nudge** (level 1 → 3 escalation) — stage A: dock bounce only. stage B: small toast after threshold.
 - **neutral idle nudge** (level 3) — small toast. fires when user is on neutral surfaces past threshold without returning to focus or drift.
 - **milestone nudge** (deferred) — native OS notification only. not a custom window.
 
-One visible nudge window at a time. Priority when two fire on the same tick: idle >= blocking > drifting > neutral > milestone. A global quiet period (~60-90s) after any toast/overlay prevents stacking.
+One visible nudge window at a time. Priority when two fire on the same tick: idle >= blocking > drifting = pattern > neutral > stuck, clarify > milestone. Pattern, stuck, and clarify are the old popups.
+
+A global quiet period of 60s after any nudge closes prevents stacking. Idle and blocking skip it.
+
+Production timings:
+
+| nudge | fires after |
+| --- | --- |
+| idle | 240s without mouse or keyboard input |
+| blocking | 5s on a blocked app/site |
+| drifting | 120s on a drifting app/site (stage B toast) |
+| neutral | 180s on neutral surfaces |
+
+Dev timings are separate. They are shorter and only for testing.
+
+Known limit: watching a video without touching the mouse or keyboard counts as idle.
 
 ## Positioning
 
@@ -64,7 +79,7 @@ Perceptive, low-key, honest. The ghost is an observant presence that notices pat
 
 ## Anti-references
 
-- **A blocker / nanny app** (Freedom, Cold Turkey): FocusGhost never locks the user out, punishes, or guilt-trips. Distraction handling is soft — detect and gently interrupt, never control. Red in the UI means "drifting," never "you failed."
+- **A blocker / nanny app** (Freedom, Cold Turkey): FocusGhost never locks the user out, punishes, or guilt-trips. Distraction handling is soft — detect and gently interrupt, never control. Red in the UI means "blocked," never "you failed."
 - **A corporate productivity dashboard** (RescueTime-style KPI/analytics): not a dense grid of charts and metrics-for-metrics'-sake. Insight is delivered as a plain observation, not a spreadsheet.
 - **A generic AI chatbot wrapper**: the ghost is ambient and contextual — a presence that observes and speaks when it matters — not a chat box bolted onto an app that the user has to go visit.
 
