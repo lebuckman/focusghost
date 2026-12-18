@@ -24,11 +24,12 @@ colors:
   text-muted: "#737373"
   text-faint: "#525252"
   text-invert: "#0a0a0a"
+  nudge-text-muted: "#94a3b8" # Nudge surfaces only: body copy, quiet buttons, hints
 
   # Session state colors (used in ambient status, tray dot, category badges)
   # Rule: these colors appear only when describing what the user is doing right now.
   state-focused: "#2dd4bf"
-  state-neutral: "#737373"
+  state-neutral: "#94a3b8"
   state-drifting: "#facc15"
   state-blocked: "#f87171"
   state-success: "#34d399"
@@ -39,7 +40,12 @@ colors:
   ghost-thinking: "#6fc4d4"
   ghost-happy: "#6fe0d4"
   ghost-sleepy: "#6fb8c8"
-  # ghost-angry: TBD — needed for blocking nudge. Add when mascot state is defined.
+  ghost-angry: "#7dc8d8"
+  ghost-neutral: "#6fb8c8"
+
+  # Nudge primary button
+  nudge-action: "#5dd8e6"
+  nudge-action-ink: "#08222a"
 
   # Legacy / supplementary
   signal-blue: "#60a5fa"   # No longer a session state color. Available for future UI use.
@@ -69,12 +75,24 @@ typography:
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "normal"
+  button:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "0.02em"
   nudge-headline:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "22px"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    fontSize: "34px"
+    fontWeight: 500
+    lineHeight: 1.18
+    letterSpacing: "-0.01em"
+  nudge-button:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "normal"
 rounded:
   xs: "3px"
   sm: "5px"
@@ -82,7 +100,10 @@ rounded:
   lg: "8px"
   chat: "10px"
   tell-me: "14px"
+  toast: "14px"
+  nudge-button: "14px"
   composer: "18px"
+  nudge-card: "24px"
   full: "999px"
 spacing:
   xs: "3px"
@@ -97,12 +118,19 @@ components:
     textColor: "{colors.ink-void}"
     rounded: "{rounded.md}"
     padding: "11px 0"
-    typography: "{typography.label}"
+    typography: "{typography.button}"
   button-primary-disabled:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text-faint}"
     rounded: "{rounded.md}"
     padding: "11px 0"
+  button-nudge-primary:
+    backgroundColor: "{colors.nudge-action}"
+    textColor: "{colors.nudge-action-ink}"
+    rounded: "{rounded.nudge-button}"
+    padding: "0 26px"
+    height: "54px"
+    typography: "{typography.nudge-button}"
   input-text:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text-primary}"
@@ -125,20 +153,24 @@ components:
     rounded: "{rounded.sm}"
     padding: "8px 9px"
   nudge-overlay-idle:
-    backgroundColor: "rgba(10,10,10,0.92)"
+    backgroundColor: "rgba(8,10,14,0.82)"
     layout: "fullscreen, all monitors"
     ghostState: "sleepy"
   nudge-card-blocking:
-    backgroundColor: "{colors.nudge-bg}"
-    rounded: "{rounded.lg}"
-    border: "{colors.border-soft}"
-    layout: "frameless, centered, screen-saver z-level"
-    ghostState: "angry (TBD — see open flag in Section 5)"
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.nudge-card}"
+    border: "rgba(248,113,113,0.18)"
+    shadow: "0 28px 80px rgba(0,0,0,0.55)"
+    width: "660px"
+    layout: "card centered in a fullscreen dimmed window, screen-saver z-level, takes focus"
+    ghostState: "angry"
   nudge-toast:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.toast}"
     border: "{colors.border-soft}"
-    layout: "frameless, centered on screen, showInactive"
+    shadow: "0 12px 40px rgba(0,0,0,0.45)"
+    width: "384px"
+    layout: "frameless, top-right of the screen, showInactive"
     ghostState: "concerned (drifting) | neutral (neutral idle)"
 ---
 
@@ -150,9 +182,9 @@ components:
 
 FocusGhost is a small always-on-top window that lives *beside* the user's real work, not in front of it. The visual system is built around restraint: near-black surfaces, hairline borders, a single soft accent glow that appears only when the companion has something to say. Nothing decorates for its own sake. The interface is perceptive and low-key by design — it should feel like a calm presence at the edge of the screen, invisible until it earns attention. Color is a signal, not a texture.
 
-The system is dark-only and compact. The main window is a fixed **380px-wide frameless panel** (~620px tall expanded, ~80px collapsed), so this is not a responsive fluid layout — it is a single tuned column at a consistent size. Type is small and intentional (body 11px, headers 12px; nudge popups reach up to 22px — nothing smaller than 9px or larger than 22px in-app without a real reason). Density is high, and the accent color carries state (focused, selection, active) while the session state colors (teal/amber/red/gray) carry semantic meaning.
+The system is dark-only and compact. The main window is a fixed **380px-wide frameless panel** (~620px tall expanded, ~80px collapsed), so this is not a responsive fluid layout — it is a single tuned column at a consistent size. Type is small and intentional (body 11px, headers 12px, nothing smaller than 9px). Nudges have their own larger scale, up to 34px (see Section 3). Density is high, and the accent color carries state (focused, selection, active) while the session state colors (teal/amber/red/gray) carry semantic meaning.
 
-**Nudge surfaces are the explicit exception to the 380px constraint.** The idle overlay is fullscreen across all monitors. The blocking card is a separate centered frameless window. Drifting and neutral toasts are small frameless windows centered on screen. These are Electron windows, not in-app modals.
+**Nudge surfaces are the explicit exception to the 380px constraint.** The idle overlay is fullscreen across all monitors. The blocking card is centered over a dimmed screen. Drifting and neutral toasts are small frameless windows in the top-right corner of the screen. These are Electron windows, not in-app modals.
 
 This system explicitly rejects three things: the **blocker/nanny** look (no aggressive reds-as-punishment, no lock-out chrome), the **corporate productivity dashboard** (no dense chart grids, no KPI tiles competing for attention), and the **generic AI-chatbot wrapper** (the ghost is an ambient presence, not a text box bolted onto a shell).
 
@@ -160,8 +192,8 @@ This system explicitly rejects three things: the **blocker/nanny** look (no aggr
 - Near-black tonal surfaces (`#111` → `#1a1a1a`) with hairline `0.5px` white-alpha borders
 - Session state colors: teal = focused, gray = neutral, amber = drifting, red = blocked (escalation of drifting)
 - Signal Blue (`#60a5fa`) is no longer a session state color — it was the old "research" category, which is retired
-- Inter for all UI text + JetBrains Mono for every data number (timers, timestamps, metrics) — no exceptions
-- Flat by default; the only glow belongs to the ghost mascot and active accent elements
+- Inter for all UI text + JetBrains Mono for every data number (timers, timestamps, metrics)
+- Flat by default; only the toast and blocking card cast a shadow, and the only glow belongs to the ghost mascot and active accent elements
 - Compact, fixed 380px column — density over breathing room, but never cramped
 - One visible nudge window at a time; nudge surfaces are separate Electron windows with `showInactive` where noted
 
@@ -171,11 +203,15 @@ A near-monochrome dark palette where session state colors and a single accent do
 
 ### Surfaces
 - **App Bg** (`#111111`): The window background and title bar.
-- **Nudge Bg** (`#0f1419`): Background for popup/toast nudge windows. The moody deep panel.
+- **Nudge Bg** (`#0f1419`): Background of the old popup windows only (pattern, stuck, clarify). The toast and blocking card use Surface.
 - **Surface** (`#1a1a1a`): Every card, chip, input, pill, and component fill.
 - **Surface Hover** (`#222222`): Input and interactive-surface hover state.
 - **Surface Raised** (`rgba(255,255,255,0.055)`): Recap metric tiles.
-- **Ink Void** (`#0a0a0a`): Text on accent buttons; the deepest tone.
+- **Ink Void** (`#0a0a0a`): Text on main window accent buttons; the deepest tone.
+
+### Nudge Colors
+- **Nudge Action** (`#5dd8e6`) with **Nudge Action Ink** (`#08222a`) text: the primary button on a nudge, and the "add to exempt list" item in the snooze menu. It stays cyan whichever accent theme is selected.
+- **Nudge Text Muted** (`#94a3b8`): nudge body copy, quiet buttons, and hints. It is the dimmest text allowed on a nudge, because it has to stay above AA contrast even when the idle overlay dims a bright screen. Headlines and the task name are `#ffffff`.
 
 ### Session State Colors
 These are the only fully-saturated colors in the palette. They appear exclusively when describing the user's current session state — in the tray dot, ambient status indicator, category badges, and state-reactive UI.
@@ -183,7 +219,7 @@ These are the only fully-saturated colors in the palette. They appear exclusivel
 | token | value | meaning |
 | --- | --- | --- |
 | `state-focused` | `#2dd4bf` | focused — primary CTAs, tray dot, focus category |
-| `state-neutral` | `#737373` | neutral — user on desktop, empty tab, file explorer, etc. |
+| `state-neutral` | `#94a3b8` | neutral — user on desktop, empty tab, file explorer, etc. |
 | `state-drifting` | `#facc15` | drifting — tray dot and drifting indicators |
 | `state-blocked` | `#f87171` | blocked — escalation of drifting when app is on the block list |
 | `state-success` | `#34d399` | positive reinforcement — recap and milestone moments |
@@ -192,7 +228,7 @@ These are the only fully-saturated colors in the palette. They appear exclusivel
 
 **Signal Blue** (`#60a5fa`): No longer a session state color. The old "research" category is retired in favor of focused/drifting/neutral. Available for future non-state UI use.
 
-**Open flag — accent vs. drifting amber conflict.** `state-drifting` uses `#facc15`, the same value as the Companion Amber theme alternate. If a user selects the Amber theme, their focus accent and drifting indicator share the same color — the tray dot becomes unreadable. Resolve before shipping the theme system: either (a) remove Amber as a theme option and keep it purely semantic, or (b) use a distinct shade for the drifting indicator when the Amber theme is active.
+**Accent themes are teal and violet.** There is no amber accent, because it would be the same color as `state-drifting` (`#facc15`). Amber only ever means drifting.
 
 ### Ghost Mascot Tints
 The ghost's body color is intentionally a touch desaturated from the focus-teal accent, so it reads as a character with its own color, not as a brand button.
@@ -200,18 +236,17 @@ The ghost's body color is intentionally a touch desaturated from the focus-teal 
 | state | body tint | when |
 | --- | --- | --- |
 | calm | `#5dd8e6` | default — user is focused |
-| concerned | `#7dc8d8` | drifting nudge |
+| concerned | `#7dc8d8` | drifting nudge: calm eyes, blush |
 | thinking | `#6fc4d4` | user is stuck |
 | happy | `#6fe0d4` | win, milestone, welcome back |
 | sleepy | `#6fb8c8` | idle nudge overlay |
-| angry | TBD | blocking nudge — **open flag: state not yet defined in brand doc** |
-
-The `angry` state is needed for the blocking nudge and not yet in the original 5-state table. Confirm whether to add a 6th state or intensify `concerned`. Also confirm which state covers the **neutral idle nudge** (closest candidate: `thinking`, but semantics don't perfectly match — decide before implementation).
+| angry | `#7dc8d8` | blocking nudge: narrowed eyes, blush, 💢 |
+| neutral | `#6fb8c8` | neutral toast: calm eyes, no blush |
 
 ### Named Rules
 **The One Voice Rule.** The accent appears on the primary action, the current selection, and active-state indicators — nothing else. If a screen looks teal, delete accent until only the one thing that matters is teal.
 
-**The Warm-Not-Punishing Rule.** Red means "blocked/drifting," never "bad." Low-alpha fills only. The tool watches *with* the user, not *over* them.
+**The Warm-Not-Punishing Rule.** Red means "blocked," never "bad." Low-alpha fills only. The tool watches *with* the user, not *over* them.
 
 **The Don't-Introduce-a-Fifth-State-Color Rule.** teal / amber / red / gray covers every session state. Resist adding new saturated colors. If something needs color, ask whether it maps to an existing state.
 
@@ -220,28 +255,54 @@ The `angry` state is needed for the blocking nudge and not yet in the original 5
 **UI Font:** Inter (400 / 500 / 600 / 700), `system-ui, sans-serif` fallback
 **Data Font:** JetBrains Mono (500), `ui-monospace, monospace` fallback, always `font-variant-numeric: tabular-nums`
 
-The scale is small and intentional — this is a companion panel, not a landing page. Nothing smaller than 9px or larger than 22px in-app without a real reason.
+The main window scale is small and intentional — this is a companion panel, not a landing page. Nothing smaller than 9px. Nudges are read from further away, so they have their own larger scale.
 
 ### Scale
 | role | family | size | weight | tracking | use |
 | --- | --- | --- | --- | --- | --- |
-| Nudge Headline | Inter | 22px | 700 | -0.02em | Big nudge overlays only (idle, blocking) |
 | Heading | Inter | 12px | 600 | -0.01em | Screen titles ("what are you working on?") |
 | Title | Inter | 11px | 600 | -0.01em | Card and section titles |
-| Body | Inter | 11px | 400 | normal | Default reading text, chat, nudge body copy |
+| Body | Inter | 11px | 400 | normal | Default reading text, chat |
+| Button | Inter | 12px | 600 | 0.02em | Main window primary button |
 | Label | Inter | 9px | 500 | 0.08–0.12em UPPERCASE | Eyebrows, metric labels, category badges |
 | Data / Mono | JetBrains Mono | 11px | 500 | normal, tabular | Every timer, timestamp, metric value, countdown |
 
-### Named Rules
-**The Every-Number-Is-Mono Rule.** Any digit the user reads as data — a countdown, an elapsed time, a switch count, a drift duration — is JetBrains Mono with `tabular-nums`. Inter never renders live data numbers.
+### Nudge Scale
+Used on the idle overlay, blocking card, and toasts only.
 
-**The No-Display-Type Rule.** The ceiling in-app is 22px and that's only for full-interrupt nudge headlines. The heading ceiling in the main window is 12px. No clamp(), no hero type.
+| role | family | size | weight | tracking | use |
+| --- | --- | --- | --- | --- | --- |
+| Nudge Headline | Inter | 34px | 500 | -0.01em | Idle overlay and blocking card |
+| Toast Title | Inter | 20px | 500 | -0.01em | Drifting toast (the neutral toast has no title) |
+| Blocking Body | Inter | 20px | 400 | normal | Reminder line on the blocking card |
+| Nudge Button | Inter | 18px | 500 | normal | Both blocking card buttons |
+| Idle Body | Inter | 17px | 400 | normal | Line under the idle headline |
+| Blocking Label | Inter | 14px | 500 | 0.12em UPPERCASE | "blocked" |
+| Toast Body | Inter | 13.5px | 400 | normal | Both toasts |
+| Snooze Item | Inter | 12.5px | 400 | normal | Snooze menu |
+| Toast Label | Inter, time in JetBrains Mono | 11px | 500 | 0.08em UPPERCASE | State and time, "drifting · 3m 12s" |
+| Idle Hint | Inter | 11px | 400 | 0.04em | Line at the bottom of the idle overlay |
+
+### Named Rules
+**The Every-Number-Is-Mono Rule.** Any digit the user reads as data — a countdown, an elapsed time, a switch count, a drift duration — is JetBrains Mono with `tabular-nums`. Inter never renders live data numbers. A number inside a nudge sentence ("you're 14 min into...") is copy, not live data, so it stays in Inter.
+
+**The No-Display-Type Rule.** The ceiling is 34px and that's only for full-interrupt nudge headlines. The heading ceiling in the main window is 12px. No clamp(), no hero type.
 
 **Letter-spacing matters.** Eyebrow labels track out (0.08–0.12em, UPPERCASE). Large mono numbers track in (-0.02em). Headers track in slightly (-0.01em).
 
 ## 4. Elevation
 
-The system is **flat by default**. Depth comes entirely from tonal layering (`#111` app → `#1a1a1a` surface → `#0f1419` nudge panel) and `0.5px` hairline white-alpha borders. No drop-shadows on cards, chips, popups, or buttons. The **one exception** is glow: the ghost mascot and active accent elements carry a colored `drop-shadow` in the accent hue. This glow signals life and attention — it belongs only to the ghost and active accent state.
+The system is **flat by default**. In the main window, depth comes entirely from tonal layering (`#111` app → `#1a1a1a` surface) and `0.5px` hairline white-alpha borders. No drop-shadows on its cards, chips, or buttons.
+
+Nudges that float over other apps are the exception, because they need to separate from whatever is behind them. Only these cast a shadow, and it is always black:
+
+| surface | shadow |
+| --- | --- |
+| toast | `0 12px 40px rgba(0,0,0,0.45)` |
+| snooze menu (part of the toast) | `0 8px 26px rgba(0,0,0,0.5)` |
+| blocking card | `0 28px 80px rgba(0,0,0,0.55)` |
+
+Glow is separate from shadow: the ghost mascot and active accent elements carry a colored `drop-shadow` in the accent hue. On nudges the ghost's glow is always cyan, like its body. This glow signals life and attention — it belongs only to the ghost and active accent state.
 
 ### Borders
 All borders inside the app window are `0.5px`. Popup window buttons may use `1px` since they sit on a larger surface.
@@ -254,7 +315,7 @@ All borders inside the app window are `0.5px`. Popup window buttons may use `1px
 | `border-strong` | `rgba(255,255,255,0.25)` | emphasis |
 
 ### Named Rules
-**The Glow-Is-The-Ghost's Rule.** Colored glow is reserved for the ghost mascot and active accent state only. If a card has a box-shadow, remove it.
+**The Glow-Is-The-Ghost's Rule.** Colored glow is reserved for the ghost mascot and active accent state only. If anything other than the toast, its snooze menu, or the blocking card has a box-shadow, remove it.
 
 ## 5. Components
 
@@ -264,21 +325,23 @@ All borders inside the app window are `0.5px`. Popup window buttons may use `1px
 | 3px | category badge |
 | 5px | small chips, metric tiles |
 | 6px | inputs, duration pills, activity rows, default buttons |
-| 8px | trail card, stuck card, popup window buttons |
-| 10px | chat bubbles (asymmetric — see below) |
-| 14px | "tell me which" chips |
+| 8px | trail card, stuck card, old popup window buttons |
+| 10px | chat bubbles (asymmetric — see below), snooze menu |
+| 14px | "tell me which" chips, toast, blocking card buttons |
 | 18px | chat composer pill |
+| 24px | blocking card |
 | 999px | toggles, status dots |
 
 ### Buttons
-- **Primary:** Accent fill, `#0a0a0a` text, Inter 600 10px, `11px 0` padding, `6px` radius, full-width. Start button and primary nudge CTAs.
+- **Primary (main window):** Accent fill, `#0a0a0a` text, Inter 600 12px, `11px 0` padding, `6px` radius, full-width. Start button.
+- **Primary (nudges):** `#5dd8e6` fill, `#08222a` text, Inter 500. On the blocking card: 18px, 54px tall, `14px` radius.
 - **Disabled:** `#1a1a1a` fill, hairline border, `#525252` text, `not-allowed` cursor.
 - **Ghost / Icon:** Transparent, no border, `#525252`–`#737373` icon. Hover lifts color, not fill.
 - **Hover / Focus:** ~150ms transitions. `focus-visible` shows accent border (WCAG AA requirement).
 
 ### Chips (Metrics & Categories)
 - **Metric Chip:** `#1a1a1a` fill, `0.5px` hairline border, `5px` radius, `8px 9px` padding. Uppercase 9px `#737373` label over JetBrains Mono 11px value; value tints by session state color.
-- **Category Badge:** State-colored dot + low-alpha tinted fill + matching text. Fill is always the state color at `0.10–0.12` alpha, never solid. States: focused (`#2dd4bf`), drifting (`#facc15`), blocked (`#f87171`), neutral (`#737373`).
+- **Category Badge:** State-colored dot + low-alpha tinted fill + matching text. Fill is always the state color at `0.10–0.12` alpha, never solid. States: focused (`#2dd4bf`), drifting (`#facc15`), blocked (`#f87171`), neutral (`#94a3b8`).
 
 ### Duration Pills
 - **Unselected:** `#1a1a1a` fill, hairline border, `#a3a3a3` text, `6px` radius.
@@ -303,73 +366,83 @@ An animated SVG companion that reacts to `GhostMascotState`. It is the only elem
 | GhostMascotState | trigger / context | body tint |
 | --- | --- | --- |
 | `calm` | ambient — user focused | `#5dd8e6` |
-| `concerned` | drifting nudge (stage B toast) | `#7dc8d8` |
+| `concerned` | drifting nudge (stage B toast: calm eyes, blush) | `#7dc8d8` |
 | `thinking` | user declared "i'm stuck" | `#6fc4d4` |
 | `happy` | post-idle welcome back, milestone | `#6fe0d4` |
 | `sleepy` | idle nudge (fullscreen overlay) | `#6fb8c8` |
-| `angry` | blocking nudge — **state not yet defined; add to mascot SVG before implementing blocking nudge** | TBD |
-
-Open: the neutral idle nudge has no clear mascot state. Closest candidates are `thinking` or `concerned` at lower intensity. Decide before implementation.
+| `angry` | blocking nudge (narrowed eyes, blush, 💢) | `#7dc8d8` |
+| `neutral` | neutral toast (calm eyes, no blush) | `#6fb8c8` |
 
 ### Nudge Surfaces
 
-Nudges are separate Electron windows, not in-app modals. All except the idle overlay use `showInactive` — they never steal focus from the user's work. **One visible nudge window at a time.** Priority: `idle >= blocking > drifting > neutral > milestone`. A global quiet period (~60–90s) after any toast/overlay prevents stacking. A 2–3s debounce prevents double-firing on back-to-back poll ticks.
+Nudges are separate Electron windows, not in-app modals. Toasts use `showInactive`, so they never steal focus from the user's work. The idle overlay and blocking card do take focus, so they can react to the keyboard.
+
+- **One visible nudge window at a time.** Priority: `idle >= blocking > drifting = pattern > neutral > stuck, clarify > milestone`. Pattern, stuck, and clarify are the old popups. A higher nudge replaces a lower one.
+- **Quiet period:** 60s after any nudge closes. Idle and blocking skip it.
+- **Debounce:** 2–3s, to prevent double-firing on back-to-back poll ticks.
+- **Silent:** the idle overlay, blocking card, and toasts play no sound or voice.
+- Trigger times are in PRODUCT.md, Nudge System.
 
 ---
 
 **Idle Overlay** (level 4 — full interrupt)
 - Fullscreen dim across all monitors: `alwaysOnTop: 'screen-saver'`, `visibleOnAllWorkspaces`
-- Background: `rgba(10,10,10,0.92)` — near-opaque, dark
+- Background: `rgba(8,10,14,0.82)`, dark but see-through
 - Ghost: `sleepy` — large, centered, breathing loop animation, drifting zzz particles
-- Headline: "still there?" (22px, Inter 700, `#ffffff`)
-- Body: "paused for you. pick up when you're ready." (11px, Inter 400, `#a3a3a3`)
+- Headline: "still there?" (34px, Inter 500, `#ffffff`)
+- Body: "paused for you. pick up when you're ready." (17px, Inter 400, `#94a3b8`)
+- Hint at the bottom: "move your mouse or press a key to come back" (11px, Inter 400, `#94a3b8`)
 - No CTAs. No auto-pause countdown. No auto-dismiss.
 - Dismiss: any keyboard/mouse input → overlay fades out
 - On return: ghost transitions to `happy`, main window shows transient "welcome back" line that auto-fades. No second OS notification.
 - Session timer pauses for the full idle stretch; idle time logged as its own category.
-- Suppress if foreground app is actively playing media/audio (passive media edge case).
+- Known limit: watching a video without touching the mouse or keyboard counts as idle (see PRODUCT.md).
 
 ---
 
 **Blocking Card** (level 4 — full interrupt)
-- Frameless centered window: `frame: false`, `alwaysOnTop: 'screen-saver'`, `visibleOnAllWorkspaces(visibleOnFullScreen: true)`
-- Background: `#0f1419` (Nudge Bg), `0.5px` hairline border, `8px` radius
-- Ghost: `angry` — animated (state TBD; see open flag above)
-- Headline: "[app] is on your blocked list" (Inter 600, 12px, `#e5e5e5`)
-- Body: rotating line from per-nudge list, e.g. "[app] again. [task] misses you." — no two identical consecutive lines; dynamic text uses actual app name and declared task.
-- CTA 1: "back to focus" — primary button (accent fill, Ink Void text). Dismisses the card.
-- CTA 2: "end session" — ghost/text button. Navigates to session summary.
-- No auto-dismiss. No cooldown. If dismissed and user returns to the blocked app past threshold, card fires again.
-- ElevenLabs ping plays on trigger.
-- Trigger: near-immediate on blocked app detection, but with a short delay (~5–10s) to avoid firing on accidental tab switches.
+- Fullscreen transparent window that dims the screen, with the card centered in it: `frame: false`, `alwaysOnTop: 'screen-saver'`, `visibleOnAllWorkspaces(visibleOnFullScreen: true)`
+- Dimming: black, from `0.30` alpha in the center to `0.62` at the edges
+- Card: 660px wide, `#1a1a1a`, `0.5px` border in `rgba(248,113,113,0.18)`, `24px` radius, shadow (see Section 4)
+- Ghost: `angry`, large, wobbling. Click opens AI chat in the main window.
+- Label: red dot and "blocked" (14px, Inter 500, `#f87171`)
+- Headline: "[app] is on your blocked list." (34px, Inter 500, `#ffffff`)
+- Body (20px, Inter 400, `#94a3b8`, task name in `#ffffff`): rotating line from per-nudge list, e.g. "[app] pulled you away. [task] misses you." Never say "again". No two identical consecutive lines; dynamic text uses actual app name and declared task.
+- CTA 1: "back to focus" — nudge primary button (`#5dd8e6` fill, `#08222a` text, 18px). Dismisses the card, and so does Esc.
+- CTA 2: "end session" — quiet outlined button, `#94a3b8` text, turning `#f87171` on hover. Navigates to session summary.
+- No auto-dismiss. No cooldown. If the user stays on the blocked app or returns to it, the card fires again after the same delay.
+- Trigger: 5s on a blocked app, so an accidental tab switch doesn't fire it.
 
 ---
 
 **Drifting Toast** (level 3 — active; stage B of drifting escalation)
 - Stage A (immediate, no window): dock bounce (`flashFrame()`) + ambient status shifts to amber. Stage B fires after threshold from stage A.
-- Frameless window centered on screen: `showInactive`, `focusable: false`, `skipTaskbar: true`
-- Background: `#1a1a1a`, `0.5px` hairline border, `8px` radius
-- Ghost: `concerned` — small, inline
-- Copy: same rotating-line format as blocking card; references actual drifting app and task.
-- CTA 1: "okay" (dismiss)
-- CTA 2: "snooze" — extends the threshold for this specific site/app for the remainder of the session
-- CTA 3: ghost icon — opens AI chat in main window (same behavior as main window ghost icon)
-- Auto-dismisses after ~10s if no interaction. No audio ping. Never steals focus.
-- Timer semantics: each new drifting destination restarts its own clock. Snooze extends the clock for that destination only.
+- Frameless window in the top-right corner of the screen: `showInactive`, `focusable: false`, `skipTaskbar: true`
+- Card: 384px wide, `#1a1a1a`, `0.5px` hairline border, `14px` radius, shadow (see Section 4)
+- Ghost: `concerned`, on the left at full card height
+- Label: amber dot, "drifting", and the live time on the app (11px, `#facc15`, time in mono)
+- Title: short rotating line, e.g. "[app] snuck in." (20px, Inter 500, `#ffffff`). Never say "again".
+- Body: names the actual app and task (13.5px, Inter 400, `#94a3b8`, task name in `#ffffff`)
+- Close icon, top-right of the card: dismisses
+- Snooze icon, next to it: opens a menu with "5 minutes", "15 minutes", "rest of session", and "add to exempt list" (184px wide, `#202024`, `0.5px` hairline border, `10px` radius). Applies to this app or site only.
+- Ghost click: opens AI chat in main window (same behavior as main window ghost icon)
+- Auto-dismisses after ~10s if no interaction, with a thin progress line along the bottom edge. Never steals focus.
+- Timer semantics: each new drifting destination restarts its own clock. Snoozing one destination doesn't silence another.
 
 ---
 
 **Neutral Idle Toast** (level 3 — active)
 - Identical Electron config, surface, sizing, and positioning to Drifting Toast.
-- Ghost: `neutral` state (TBD — see open flag above)
+- Ghost: `neutral`
+- Label: "neutral" and the live time, in `#94a3b8`. No title and no snooze.
 - Fires after threshold of sustained neutral activity without switching to a focused or drifting app. Timer counts the neutral state as a whole — switching between neutral surfaces (empty tab → file explorer → desktop) does not reset the clock.
-- CTA 1: "okay" (dismiss)
-- CTA 2: ghost icon — opens AI chat
-- Auto-dismisses after ~10s. No audio ping. Never steals focus.
+- Close icon, top-right of the card: dismisses
+- Ghost click: opens AI chat
+- Auto-dismisses after ~10s. Never steals focus.
 
 ## 6. Motion
 
-Fades and slides only. No bounces, no spring overshoot beyond ~1.02× scale.
+Fades and slides only, apart from the nudge motion below. No bounces, no spring overshoot beyond ~1.02× scale.
 
 | timing | use |
 | --- | --- |
@@ -379,6 +452,18 @@ Fades and slides only. No bounces, no spring overshoot beyond ~1.02× scale.
 | 4s loop, ~2px travel, ±1° rotation | ghost idle float |
 
 Gentle infinite loops on the ghost mascot, the "live" pulse dot, and chat thinking dots. The launch portal animation is the *only* showy moment — it plays once on app open and never again. Don't add more of these.
+
+**Nudge motion.** Nudges may also use these:
+
+| surface | motion |
+| --- | --- |
+| toast | slides in from the right (420ms), ghost floats ~4px, progress line drains over the ~10s before it closes |
+| blocking card | scales in from 0.94 (260ms), one 420ms shake on entry, ghost wobbles ±2.5°, 💢 pulses |
+| idle overlay | fades in (500ms), ghost breathes (4.5s loop), zzz float, one pulse ring |
+
+The ghost on a toast or blocking card grows to 1.05× on hover.
+
+With reduced motion, each nudge only fades in and out. The toast's progress line still drains, because it shows the time left.
 
 All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant state. The ghost float, portal, and trail already do this — maintain it for every new animation.
 
@@ -396,7 +481,7 @@ Three sources. No icon font, no third-party library.
 - **Do** keep every border inside the app window `0.5px` and use white-alpha hairlines.
 - **Do** render every data number in JetBrains Mono with `tabular-nums`.
 - **Do** use session state colors (teal/amber/red/gray) only to describe current user state — nowhere else.
-- **Do** convey depth with tone (`#111` → `#1a1a1a` → `#0f1419`) and hairlines, not shadows.
+- **Do** convey depth in the main window with tone (`#111` → `#1a1a1a`) and hairlines, not shadows.
 - **Do** let the ghost be the one warm, glowing, characterful element.
 - **Do** honor `prefers-reduced-motion` on every animation.
 - **Do** meet WCAG AA contrast on every surface.
@@ -404,11 +489,11 @@ Three sources. No icon font, no third-party library.
 - **Do** keep copy lowercase. The only exceptions are proper app names and user-typed input.
 
 ### Don't:
-- **Don't** ship the **blocker/nanny** look — no full-bleed red panels, no lock-out chrome, no "you failed" states. Red means drifting/blocked at low alpha.
+- **Don't** ship the **blocker/nanny** look — no full-bleed red panels, no lock-out chrome, no "you failed" states. Red means blocked, at low alpha.
 - **Don't** build a **corporate productivity dashboard** — no dense chart grids, no KPI hero tiles.
 - **Don't** let the ghost degrade into a **generic AI-chatbot wrapper** — it is ambient and contextual.
-- **Don't** put a box-shadow on a card, chip, popup, or button. Glow belongs only to the ghost and active accent.
-- **Don't** use display-scale type in the main window. Ceiling is 12px for headers, 22px for full-interrupt nudge headlines only.
+- **Don't** put a box-shadow on anything except the toast, its snooze menu, and the blocking card. Glow belongs only to the ghost and active accent.
+- **Don't** use display-scale type in the main window. Ceiling is 12px for headers. 34px is for full-interrupt nudge headlines only.
 - **Don't** introduce a second UI font. Inter for text, JetBrains Mono for numbers.
 - **Don't** use the accent as a background texture or gradient fill — it is a signal, not a surface.
 - **Don't** introduce a fifth session state color. teal / amber / red / gray is the complete vocabulary.
