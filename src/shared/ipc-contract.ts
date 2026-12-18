@@ -174,7 +174,7 @@ export interface AppSettings {
   voiceEnabled: boolean;
   personality: "supportive" | "playful" | "drill-sergeant";
   opacity: number;
-  accentColor: "teal" | "violet" | "amber";
+  accentColor: "teal" | "violet";
   nudgeSensitivity: "gentle" | "balanced" | "strict";
   alwaysOnTop: boolean;
   autoCollapse: boolean;

@@ -142,7 +142,7 @@ const isAppSettings = (value: unknown): value is AppSettings =>
     "drill-sergeant",
   ] as const) &&
   isNumber(value.opacity) &&
-  isOneOf(value.accentColor, ["teal", "violet", "amber"] as const) &&
+  isOneOf(value.accentColor, ["teal", "violet"] as const) &&
   isOneOf(value.nudgeSensitivity, ["gentle", "balanced", "strict"] as const) &&
   isBoolean(value.alwaysOnTop) &&
   isBoolean(value.autoCollapse) &&

@@ -61,7 +61,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 const ACCENT_COLORS: Record<AppSettings['accentColor'], string> = {
   teal:   '#2dd4bf',
   violet: '#a78bfa',
-  amber:  '#facc15',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -104,7 +103,7 @@ export default function Settings({ settings, onBack, onChange }: Props) {
         <div style={{ marginBottom: 18 }}>
           <div style={{ fontSize: 12, color: '#e5e5e5', marginBottom: 8 }}>accent</div>
           <div style={{ display: 'flex', gap: 6 }}>
-            {(['teal', 'violet', 'amber'] as const).map(c => {
+            {(['teal', 'violet'] as const).map(c => {
               const col = ACCENT_COLORS[c];
               const sel = settings.accentColor === c;
               return (

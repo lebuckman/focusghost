@@ -7,7 +7,6 @@ import { isAppSettings, isNudgePayload } from "../../shared/ipc-validators";
 const ACCENT_MAP: Record<AppSettings["accentColor"], string> = {
   teal: "#2dd4bf",
   violet: "#a78bfa",
-  amber: "#facc15",
 };
 
 export default function NudgeView() {

@@ -41,7 +41,6 @@ const isWindows = window.electronAPI.platform === "win32";
 const ACCENT_MAP: Record<AppSettings["accentColor"], string> = {
   teal: "#2dd4bf",
   violet: "#a78bfa",
-  amber: "#facc15",
 };
 
 // ─── Custom frameless title bar ───────────────────────────────────────────────
