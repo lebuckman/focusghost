@@ -350,7 +350,10 @@ async function pollActiveWindow() {
 
   try {
     const win = (await getActiveWin()) as
-      | { owner: { name: string; bundleId?: string }; title?: string }
+      | {
+          owner: { name: string; bundleId?: string; processId?: number };
+          title?: string;
+        }
       | undefined;
 
     if (!win) {
@@ -485,13 +488,17 @@ async function pollActiveWindow() {
       await Promise.all([
         checkInactivity(now),
         checkFrequencyDrift(now),
-        checkDistractionDrift(
-          appName,
-          distractionKey,
-          trueCategory,
-          activityCategory,
-          now,
-        ),
+        // Skip FocusGhost's own windows. Otherwise closing a popup would count
+        // as leaving the app behind it and coming back.
+        win.owner.processId === process.pid
+          ? undefined
+          : checkDistractionDrift(
+              appName,
+              distractionKey,
+              trueCategory,
+              activityCategory,
+              now,
+            ),
         activityCategory === "needs-clarification"
           ? checkClarification(appName, bundleId, tabTitle)
           : undefined,
@@ -584,6 +591,7 @@ function registerIPC() {
       lastAppChangeTime: now,
       lastSwitchTime: now,
       distractionStartTime: null,
+      driftDestination: null,
       distractionHistory: {},
       nudgeSnoozedUntil: {},
       milestonesFired: new Set(),

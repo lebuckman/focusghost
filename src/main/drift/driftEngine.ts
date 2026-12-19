@@ -63,8 +63,19 @@ export function createDriftEngine({
 
     if (category !== "distraction") {
       session.distractionStartTime = null;
+      session.driftDestination = null;
       return;
     }
+
+    const windowStart = now - PATTERN_WINDOW_SEC * 1000;
+    const recentVisits = (
+      session.distractionHistory[distractionKey] ?? []
+    ).filter((t) => t >= windowStart);
+    if (session.driftDestination !== distractionKey) {
+      session.driftDestination = distractionKey;
+      recentVisits.push(now);
+    }
+    session.distractionHistory[distractionKey] = recentVisits;
 
     const isHard = activityCategory === "hard-distraction";
     const blockedUntil =
@@ -82,9 +93,8 @@ export function createDriftEngine({
     const consecutiveSec = (now - session.distractionStartTime) / 1000;
     if (consecutiveSec < triggerSec) return;
 
-    const windowStart = now - PATTERN_WINDOW_SEC * 1000;
-    const history = session.distractionHistory[distractionKey] ?? [];
-    const recentOccurrences = history.filter((t) => t >= windowStart).length;
+    // A blocked app skips this, because the pattern nudge offers to block it
+    const isPattern = !isBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
 
     let fired: boolean;
     if (isHard) {
@@ -99,7 +109,7 @@ export function createDriftEngine({
           ...sessionContext(),
         },
       });
-    } else if (recentOccurrences >= PATTERN_VISIT_COUNT) {
+    } else if (isPattern) {
       fired = await fireNudge({
         type: "pattern-observational",
         tier: 2,
@@ -108,7 +118,7 @@ export function createDriftEngine({
         context: {
           appName: distractionKey,
           driftDurationSec: Math.round(consecutiveSec),
-          occurrences: recentOccurrences + 1,
+          occurrences: recentVisits.length,
           ...sessionContext(),
         },
       });
@@ -136,11 +146,9 @@ export function createDriftEngine({
     // only a shown one restarts the timer. Null instead of now, because the
     // text can take seconds and the popup may already have focus.
     if (!fired) return;
-    session.distractionHistory[distractionKey] = [
-      ...history.filter((t) => t >= windowStart),
-      now,
-    ];
     session.distractionStartTime = null;
+    // Start counting over, so staying doesn't repeat the pattern nudge
+    if (!isHard && isPattern) session.distractionHistory[distractionKey] = [];
   }
 
   async function checkStuckDrift(now: number) {

@@ -25,7 +25,8 @@ export interface SessionState {
   lastAppChangeTime: number;
   lastSwitchTime: number;
   distractionStartTime: number | null;
-  distractionHistory: Record<string, number[]>;
+  driftDestination: string | null; // drifting app or site the user is on now
+  distractionHistory: Record<string, number[]>; // arrival times per drifting app or site
   nudgeSnoozedUntil: Partial<Record<NudgeType, number>>;
   milestonesFired: Set<string>;
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog

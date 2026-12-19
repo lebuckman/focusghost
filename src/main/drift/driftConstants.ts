@@ -65,13 +65,12 @@ export const NUDGE_TIMINGS =
 // Games and apps the user blocked get the old popup almost right away.
 export const QUICK_TRIGGER_SEC = 1;
 
-// Number of repeat visits needed before showing the pattern nudge.
-// Demo: 1 means it can fire very quickly. Production idea: 2.
-export const PATTERN_VISIT_COUNT = 1;
+// Arrivals at the same drifting app or site, counting the current one, before
+// the pattern nudge shows instead of the drifting one.
+export const PATTERN_VISIT_COUNT = 3;
 
-// Time window for counting repeat distraction visits.
-// Demo: last 90 seconds.
-export const PATTERN_WINDOW_SEC = 90;
+// Time window for counting those arrivals.
+export const PATTERN_WINDOW_SEC = 10 * 60;
 
 // Number of quick app/tab switches needed before checking for “stuck” behavior.
 export const STUCK_SWITCH_COUNT = 3;
