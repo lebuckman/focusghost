@@ -198,8 +198,8 @@ export interface AppStore {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  driftThreshold: 7,
-  inactivityThreshold: 10, // demo: 10s — raise to 300 (5min) for production
+  driftThreshold: 120, // seconds
+  inactivityThreshold: 240, // seconds
   nudgeEnabled: true,
   voiceEnabled: true,
   personality: "supportive",

@@ -377,7 +377,7 @@ An animated SVG companion that reacts to `GhostMascotState`. It is the only elem
 Nudges are separate Electron windows, not in-app modals. Toasts use `showInactive`, so they never steal focus from the user's work. The idle overlay and blocking card do take focus, so they can react to the keyboard.
 
 - **One visible nudge window at a time.** Priority: `idle >= blocking > drifting = pattern > neutral > stuck, clarify > milestone`. Pattern, stuck, and clarify are the old popups. A higher nudge replaces a lower one.
-- **Quiet period:** 60s after any nudge closes. Idle and blocking skip it.
+- **Quiet period:** 60s after any nudge closes. Idle and blocking skip it. Nudge sensitivity scales it (see PRODUCT.md).
 - **Debounce:** 2–3s, to prevent double-firing on back-to-back poll ticks.
 - **Silent:** the idle overlay, blocking card, and toasts play no sound or voice.
 - Trigger times are in PRODUCT.md, Nudge System.

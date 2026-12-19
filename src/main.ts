@@ -24,7 +24,6 @@ import type {
 import {
   showInterruptNudge,
   closeNudgeWindow,
-  isNudgeWindowOpen,
   isNudgeWindowSender,
 } from "./main/nudge-window";
 import path from "path";
@@ -53,8 +52,9 @@ import {
 } from "./main/settings/settingsService";
 import { buildRecap } from "./main/session/recapService";
 import type { SessionState } from "./main/session/sessionTypes";
-import { NUDGE_COOLDOWNS } from "./main/drift/driftConstants";
+import { OLD_POPUP_TYPES, QUIET_PERIOD_MS } from "./main/drift/driftConstants";
 import { createDriftEngine } from "./main/drift/driftEngine";
+import { createNudgeGate } from "./main/drift/nudgeGate";
 import {
   initializeAIOrchestrator,
   generateChatResponse,
@@ -101,6 +101,7 @@ let settings: AppSettings = loadSettings(store);
 let mainWindow: BrowserWindow | null = null;
 let titleSettleTimer: ReturnType<typeof setTimeout> | null = null;
 let preCheckinHeight = 620;
+let onCheckinClosed: (() => void) | null = null;
 
 // Cache the activeWin function after first dynamic import to avoid re-importing each tick
 let activeWinFn: (() => Promise<unknown>) | null = null;
@@ -127,8 +128,10 @@ function deriveGhostState(
 function showCheckinNudge(
   win: BrowserWindow | null,
   payload: NudgePayload,
+  onClosed?: () => void,
 ): void {
   if (!win || win.isDestroyed()) return;
+  onCheckinClosed = onClosed ?? null;
   preCheckinHeight = win.getBounds().height;
   win.setSize(380, 300, true); // true = native macOS animate
   win.webContents.send(IPC.TRIGGER_NUDGE, payload);
@@ -140,6 +143,13 @@ function restoreMainWindow(win: BrowserWindow | null): void {
   win.webContents.send(IPC.NUDGE_DISMISSED);
 }
 
+function closeCheckinNudge(): void {
+  restoreMainWindow(mainWindow);
+  const onClosed = onCheckinClosed;
+  onCheckinClosed = null;
+  onClosed?.();
+}
+
 function sessionContext() {
   if (!session) return {};
   const now = Date.now();
@@ -148,37 +158,82 @@ function sessionContext() {
   return { task: session.task, investedSec, remainingSec };
 }
 
-async function fireNudge(
+const nudgeGate = createNudgeGate({
+  now: () => Date.now(),
+  getQuietPeriodMs: () => QUIET_PERIOD_MS[settings.nudgeSensitivity],
+});
+
+// Longer than Gemini's own 10s limit. Covers calls that never finish, because
+// a nudge waiting for its text keeps other nudges from opening.
+const NUDGE_TEXT_TIMEOUT_MS = 15 * 1000;
+
+async function getOldPopupText(
+  activeSession: SessionState,
   payload: NudgePayload,
-  force = false,
-): Promise<boolean> {
+): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve(payload.message), NUDGE_TEXT_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([
+      generateNudgeMessage(activeSession, payload.driftType),
+      timeout,
+    ]);
+  } catch (err) {
+    console.error("[Nudge] text failed, using the built-in message:", err);
+    return payload.message;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fireNudge(payload: NudgePayload): Promise<boolean> {
   if (!session) return false;
   const isInterrupt = payload.tier === 2;
   if (!isInterrupt && !mainWindow) return false;
-  // Non-force interrupts are blocked if a popup is already visible.
-  // idle-soft (force=true) closes and replaces whatever is showing.
-  if (isInterrupt && !force && isNudgeWindowOpen()) return false;
 
-  const now = Date.now();
-  const cooldownExpiry = session.nudgeCooldownUntil[payload.type];
-  if (cooldownExpiry !== undefined && now < cooldownExpiry) return false;
+  const snoozedUntil = session.nudgeSnoozedUntil[payload.type];
+  if (snoozedUntil !== undefined && Date.now() < snoozedUntil) return false;
 
-  const sensitivityMult =
-    settings.nudgeSensitivity === "gentle"
-      ? 2
-      : settings.nudgeSensitivity === "strict"
-        ? 0.5
-        : 1;
-  session.nudgeCooldownUntil[payload.type] =
-    now + (NUDGE_COOLDOWNS[payload.type] ?? 5 * 60 * 1000) * sensitivityMult;
+  // An app the user blocked still uses the drifting popup until #28, but it
+  // follows the blocking rules, like the game popup.
+  const gateType = payload.context?.blockUntil
+    ? "distraction-hard"
+    : payload.type;
+  const ticket = nudgeGate.claim(gateType);
+  if (!ticket) return false;
 
-  const aiMessage = await generateNudgeMessage(session, payload.driftType);
-  const finalPayload: NudgePayload = { ...payload, message: aiMessage };
+  const activeSession = session;
+  const isOldPopup = OLD_POPUP_TYPES.has(payload.type);
+  const message = isOldPopup
+    ? await getOldPopupText(activeSession, payload)
+    : payload.message;
 
-  session.nudgeLog.push({
+  // While the text was loading, a higher nudge may have taken over, the session
+  // may have ended, or the main window may have closed.
+  if (
+    !nudgeGate.isCurrent(ticket) ||
+    session !== activeSession ||
+    (!isInterrupt && !mainWindow)
+  ) {
+    nudgeGate.cancel(ticket);
+    return false;
+  }
+
+  const finalPayload: NudgePayload = { ...payload, message };
+  const onClosed = () => nudgeGate.markClosed(ticket);
+  if (isInterrupt) {
+    nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
+  } else {
+    showCheckinNudge(mainWindow, finalPayload, onClosed);
+    nudgeGate.markShown(ticket, closeCheckinNudge);
+  }
+
+  activeSession.nudgeLog.push({
     message: finalPayload.message,
     driftType: payload.driftType,
-    timestamp: now,
+    timestamp: Date.now(),
   });
 
   console.debug("[Nudge] fired", {
@@ -187,12 +242,7 @@ async function fireNudge(
     messageLen: finalPayload.message?.length ?? 0,
   });
 
-  if (isInterrupt) {
-    // Pass force so showInterruptNudge can close an existing popup for idle-soft
-    showInterruptNudge(finalPayload, force);
-  } else {
-    showCheckinNudge(mainWindow, finalPayload);
-  }
+  if (!isOldPopup) return true;
 
   // Audible ping to alert the user that a nudge arrived. Keep this
   // host-level so we don't duplicate pings from other places.
@@ -228,7 +278,7 @@ async function checkClarification(
   if (!session) return;
   const clarifyKey = `${appName}:${tabTitle}`;
   if (session.pendingClarifications.has(clarifyKey)) return;
-  session.pendingClarifications.add(clarifyKey);
+  const activeSession = session;
 
   const siteName = extractSiteName(tabTitle);
   const titleKeywords = extractTitleKeywords(tabTitle, siteName);
@@ -236,7 +286,7 @@ async function checkClarification(
     ? tabTitle.replace(/\s*[-|]\s*\w[\w\s]*$/i, "").trim() || tabTitle
     : tabTitle;
 
-  await fireNudge({
+  const fired = await fireNudge({
     type: "clarify",
     tier: 1,
     message: `looks like it could be related — count it as focus time?`,
@@ -252,6 +302,7 @@ async function checkClarification(
       ...sessionContext(),
     },
   });
+  if (fired) activeSession.pendingClarifications.add(clarifyKey);
 }
 
 // ── Drift detection ───────────────────────────────────────────────────────────
@@ -268,7 +319,6 @@ const {
   checkDistractionDrift,
   checkStuckDrift,
   checkInactivity,
-  checkMilestone,
 } = driftEngine;
 
 // ── Poll loop ─────────────────────────────────────────────────────────────────
@@ -304,7 +354,10 @@ async function pollActiveWindow() {
 
   try {
     const win = (await getActiveWin()) as
-      | { owner: { name: string; bundleId?: string }; title?: string }
+      | {
+          owner: { name: string; bundleId?: string; processId?: number };
+          title?: string;
+        }
       | undefined;
 
     if (!win) {
@@ -432,21 +485,29 @@ async function pollActiveWindow() {
       ),
     );
 
+    // Highest priority first, so the right nudge wins when two are due at once.
+    // Started together, because each one claims its place before it waits for
+    // text. Waiting in between would run the later checks on old data.
     if (settings.nudgeEnabled) {
-      await checkFrequencyDrift(now);
-      await checkDistractionDrift(
-        appName,
-        distractionKey,
-        trueCategory,
-        activityCategory,
-        now,
-      );
-      if (activityCategory === "needs-clarification") {
-        await checkClarification(appName, bundleId, tabTitle);
-      }
-      await checkStuckDrift(now);
-      await checkInactivity(now);
-      await checkMilestone(now);
+      await Promise.all([
+        checkInactivity(now),
+        checkFrequencyDrift(now),
+        // Skip FocusGhost's own windows. Otherwise closing a popup would count
+        // as leaving the app behind it and coming back.
+        win.owner.processId === process.pid
+          ? undefined
+          : checkDistractionDrift(
+              appName,
+              distractionKey,
+              trueCategory,
+              activityCategory,
+              now,
+            ),
+        activityCategory === "needs-clarification"
+          ? checkClarification(appName, bundleId, tabTitle)
+          : undefined,
+        checkStuckDrift(now),
+      ]);
     }
 
     // Persist live session state so teammates can read it
@@ -533,12 +594,11 @@ function registerIPC() {
       lastAppChangeTime: now,
       lastSwitchTime: now,
       distractionStartTime: null,
+      driftDestination: null,
       distractionHistory: {},
-      nudgeCooldownUntil: {},
-      milestonesFired: new Set(),
+      nudgeSnoozedUntil: {},
       stuckRollingLog: [],
       idleSoftFired: false,
-      focusStreakStart: null,
       blockedApps: new Map(),
       sessionCorrections: [],
       pendingClarifications: new Set(),
@@ -598,8 +658,8 @@ function registerIPC() {
   ipcMain.handle(IPC.DISMISS_NUDGE, (event) => {
     if (isNudgeWindowSender(event.sender)) {
       closeNudgeWindow();
-    } else {
-      restoreMainWindow(mainWindow);
+    } else if (event.sender === mainWindow?.webContents) {
+      closeCheckinNudge();
     }
   });
 
@@ -619,16 +679,16 @@ function registerIPC() {
   ipcMain.handle(IPC.SNOOZE_NUDGE, (_e, appName?: string) => {
     if (!session) return;
     const snoozeUntil = Date.now() + 60 * 1000;
-    // Extend distraction cooldowns so neither distraction-firm nor pattern fires for 60s
-    session.nudgeCooldownUntil["distraction-firm"] = Math.max(
-      session.nudgeCooldownUntil["distraction-firm"] ?? 0,
+    // Snooze both, so neither distraction-firm nor pattern fires for 60s
+    session.nudgeSnoozedUntil["distraction-firm"] = Math.max(
+      session.nudgeSnoozedUntil["distraction-firm"] ?? 0,
       snoozeUntil,
     );
-    session.nudgeCooldownUntil["pattern-observational"] = Math.max(
-      session.nudgeCooldownUntil["pattern-observational"] ?? 0,
+    session.nudgeSnoozedUntil["pattern-observational"] = Math.max(
+      session.nudgeSnoozedUntil["pattern-observational"] ?? 0,
       snoozeUntil,
     );
-    // Reset entry timer so the 8s window starts fresh after the snooze expires
+    // Reset entry timer so the drifting time starts fresh after the snooze expires
     if (appName) session.distractionStartTime = null;
   });
 
@@ -748,7 +808,7 @@ function registerIPC() {
     // If there's no active session, fall back to the old debug behavior that
     // directly shows the nudge window + plays sound so devs can test without
     // starting a session. If a session exists, route through fireNudge so
-    // the normal pipeline (cooldowns, logs, TTS) is used.
+    // the normal pipeline (quiet period, logs, TTS) is used.
     if (!session) {
       const isInterrupt =
         payload.driftType === "distraction" || payload.driftType === "stuck";
@@ -781,7 +841,7 @@ function registerIPC() {
       return;
     }
 
-    // Use the same fireNudge pipeline so debug nudges honor cooldowns, TTS,
+    // Use the same fireNudge pipeline so debug nudges honor the quiet period, TTS,
     // and logging just like real drift events when a session exists.
     void fireNudge(payload).catch((err) =>
       console.error("[DEBUG_NUDGE] failed to fire nudge:", err),
@@ -827,6 +887,7 @@ const createWindow = () => {
   //mainWindow.webContents.openDevTools(); Open devtools
   mainWindow.on("closed", () => {
     mainWindow = null;
+    closeCheckinNudge();
   });
 };
 

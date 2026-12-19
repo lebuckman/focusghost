@@ -54,7 +54,7 @@ Active nudge types:
 
 One visible nudge window at a time. Priority when two fire on the same tick: idle >= blocking > drifting = pattern > neutral > stuck, clarify > milestone. Pattern, stuck, and clarify are the old popups.
 
-A global quiet period of 60s after any nudge closes prevents stacking. Idle and blocking skip it.
+A global quiet period of 60s after any nudge closes prevents stacking. Idle and blocking skip it. Nudge sensitivity scales it: gentle 120s, balanced 60s (default), strict 30s.
 
 Production timings:
 
