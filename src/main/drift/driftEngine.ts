@@ -2,7 +2,7 @@ import type { ActivityCategory } from "../../shared/classificationTypes";
 import type { NudgePayload, WindowCategory } from "../../shared/ipc-contract";
 import type { SessionState } from "../session/sessionTypes";
 import {
-  NUDGE_TIMINGS,
+  type NudgeTimings,
   QUICK_TRIGGER_SEC,
   PATTERN_VISIT_COUNT,
   PATTERN_WINDOW_SEC,
@@ -21,6 +21,7 @@ type DriftEngineDeps = {
   fireNudge: FireNudge;
   sessionContext: () => SessionContext;
   getSystemIdleTime: () => number;
+  getTimings: () => NudgeTimings; // read on every check, so slider changes apply right away
 };
 
 export type DriftEngine = {
@@ -41,6 +42,7 @@ export function createDriftEngine({
   fireNudge,
   sessionContext,
   getSystemIdleTime,
+  getTimings,
 }: DriftEngineDeps): DriftEngine {
   async function checkFrequencyDrift(_now: number) {
     // Frequency data is tracked via session.switchLog/switchCount for stats.
@@ -90,7 +92,7 @@ export function createDriftEngine({
     }
 
     const triggerSec =
-      isHard || isBlocked ? QUICK_TRIGGER_SEC : NUDGE_TIMINGS.driftingSec;
+      isHard || isBlocked ? QUICK_TRIGGER_SEC : getTimings().driftingSec;
     const consecutiveSec = (now - session.distractionStartTime) / 1000;
     if (consecutiveSec < triggerSec) return;
 
@@ -222,7 +224,7 @@ export function createDriftEngine({
     }
 
     // Fire once per idle stretch
-    if (idleSec >= NUDGE_TIMINGS.idleSec && !session.idleSoftFired) {
+    if (idleSec >= getTimings().idleSec && !session.idleSoftFired) {
       const fired = await fireNudge({
         type: "idle-soft",
         tier: 2,

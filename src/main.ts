@@ -52,7 +52,11 @@ import {
 } from "./main/settings/settingsService";
 import { buildRecap } from "./main/session/recapService";
 import type { SessionState } from "./main/session/sessionTypes";
-import { OLD_POPUP_TYPES, QUIET_PERIOD_MS } from "./main/drift/driftConstants";
+import {
+  OLD_POPUP_TYPES,
+  QUIET_PERIOD_MS,
+  getNudgeTimings,
+} from "./main/drift/driftConstants";
 import { createDriftEngine } from "./main/drift/driftEngine";
 import { createNudgeGate } from "./main/drift/nudgeGate";
 import {
@@ -312,6 +316,7 @@ const driftEngine = createDriftEngine({
   fireNudge,
   sessionContext,
   getSystemIdleTime: () => powerMonitor.getSystemIdleTime(),
+  getTimings: () => getNudgeTimings(settings),
 });
 
 const {
