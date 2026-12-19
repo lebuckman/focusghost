@@ -1,4 +1,4 @@
-import { BrowserWindow, screen } from "electron";
+import { app, BrowserWindow, screen } from "electron";
 import path from "path";
 import type { NudgePayload } from "../shared/ipc-contract";
 
@@ -11,6 +11,43 @@ const WINDOW_WIDTH = 460;
 const WINDOW_HEIGHT = 320;
 
 let toastWindow: BrowserWindow | null = null;
+let becameActiveAt = 0;
+let tookFocus = false;
+
+// On macOS 27, clicking an Electron panel still switches to FocusGhost, so
+// remember when that happens and give focus back afterwards.
+if (process.platform === "darwin") {
+  app.on("did-become-active", () => {
+    becameActiveAt = Date.now();
+  });
+  app.on("did-resign-active", () => {
+    tookFocus = false;
+  });
+}
+
+// Only a click that just switched apps counts. Someone who opened FocusGhost
+// themselves should stay in it.
+const CLICK_SWITCH_MS = 500;
+function noteToastClick(): void {
+  if (Date.now() - becameActiveAt < CLICK_SWITCH_MS) tookFocus = true;
+}
+
+// Hiding the app is the only way Electron can return to the previous app. The
+// windows come straight back, without focus.
+function giveBackFocus(): void {
+  if (!tookFocus) return;
+  tookFocus = false;
+  const windows = BrowserWindow.getAllWindows().filter((w) => w.isVisible());
+  app.once("did-resign-active", () => {
+    for (const w of windows) if (!w.isDestroyed()) w.showInactive();
+  });
+  app.hide();
+}
+
+// For clicks that are meant to open FocusGhost, like the ghost.
+export function keepToastFocus(): void {
+  tookFocus = false;
+}
 
 // Opens the toast in the top-right corner without taking focus. onClosed runs
 // however it closes. Returns a function that closes this toast.
@@ -38,8 +75,8 @@ export function showToastWindow(
     focusable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
-    // On macOS, a panel can be clicked without switching to FocusGhost, and
-    // acceptFirstMouse makes that first click count.
+    // On macOS, a panel shouldn't switch to FocusGhost when clicked (see
+    // giveBackFocus), and acceptFirstMouse makes that first click count.
     ...(process.platform === "darwin" && {
       type: "panel",
       acceptFirstMouse: true,
@@ -77,12 +114,18 @@ export function showToastWindow(
     );
   }
 
+  // macOS switches apps on mouse down, so by mouse up it's known
+  win.webContents.on("before-mouse-event", (_e, mouse) => {
+    if (mouse.type === "mouseUp") noteToastClick();
+  });
+
   win.once("ready-to-show", () => win.showInactive());
   // A broken toast is invisible and would keep other nudges from opening
   win.webContents.once("did-fail-load", () => win.destroy());
   win.webContents.once("render-process-gone", () => win.destroy());
   win.on("closed", () => {
     if (toastWindow === win) toastWindow = null;
+    giveBackFocus();
     onClosed?.();
   });
 
@@ -109,4 +152,5 @@ export function isToastWindowSender(sender: Electron.WebContents): boolean {
 export function setToastHover(hovering: boolean): void {
   if (!toastWindow || toastWindow.isDestroyed()) return;
   toastWindow.setIgnoreMouseEvents(!hovering, { forward: true });
+  if (!hovering) giveBackFocus();
 }

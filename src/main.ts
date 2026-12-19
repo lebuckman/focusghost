@@ -32,6 +32,7 @@ import {
   closeToastWindow,
   isToastWindowSender,
   setToastHover,
+  keepToastFocus,
 } from "./main/toast-window";
 import path from "path";
 import started from "electron-squirrel-startup";
@@ -712,6 +713,7 @@ function registerIPC() {
       trigger: isToastWindowSender(event.sender) ? "distraction" : "stuck",
       prefillMessage: reason,
     });
+    keepToastFocus();
     // It may be minimized or behind other apps
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
