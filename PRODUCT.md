@@ -65,7 +65,7 @@ Production timings:
 | drifting | 120s on a drifting app/site (stage B toast) |
 | neutral | 180s on neutral surfaces |
 
-Idle and drifting are defaults. The "inactivity timeout" and "drift threshold" sliders in settings change them, from 1 to 10 minutes.
+Idle and drifting are defaults. The "inactivity timeout" and "drift threshold" sliders in settings change them, from 1 to 10 minutes. Focus time stops counting at the idle time too.
 
 Dev timings are separate. They are shorter, only for testing, and win over the sliders.
 
