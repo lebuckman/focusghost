@@ -63,6 +63,7 @@ export function createDriftEngine({
 
     if (category !== "distraction") {
       session.distractionStartTime = null;
+      session.driftingSince = null;
       // A tutorial on a drifting site isn't a departure, so going back to another
       // page there isn't a new arrival
       if (session.driftDestination !== distractionKey)
@@ -77,6 +78,9 @@ export function createDriftEngine({
     if (session.driftDestination !== distractionKey) {
       session.driftDestination = distractionKey;
       recentVisits.push(now);
+      // Each app or site gets its own clock
+      session.distractionStartTime = null;
+      session.driftingSince = null;
     }
     session.distractionHistory[distractionKey] = recentVisits;
 
@@ -86,6 +90,7 @@ export function createDriftEngine({
       session.blockedApps.get(processName);
     const isBlocked = blockedUntil !== undefined && now < blockedUntil;
 
+    session.driftingSince ??= now;
     if (session.distractionStartTime === null) {
       session.distractionStartTime = now;
       return;
@@ -95,6 +100,8 @@ export function createDriftEngine({
       isHard || isBlocked ? QUICK_TRIGGER_SEC : getTimings().driftingSec;
     const consecutiveSec = (now - session.distractionStartTime) / 1000;
     if (consecutiveSec < triggerSec) return;
+
+    const driftedSec = Math.floor((now - session.driftingSince) / 1000);
 
     // A blocked app skips this, because the pattern nudge offers to block it
     const isPattern = !isBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
@@ -108,7 +115,7 @@ export function createDriftEngine({
         driftType: "distraction",
         context: {
           appName: distractionKey,
-          driftDurationSec: Math.round(consecutiveSec),
+          driftDurationSec: driftedSec,
           ...sessionContext(),
         },
       });
@@ -120,7 +127,7 @@ export function createDriftEngine({
         driftType: "distraction",
         context: {
           appName: distractionKey,
-          driftDurationSec: Math.round(consecutiveSec),
+          driftDurationSec: driftedSec,
           occurrences: recentVisits.length,
           ...sessionContext(),
         },
@@ -129,7 +136,7 @@ export function createDriftEngine({
       const blockMsg =
         isBlocked && blockedUntil
           ? `${distractionKey.toLowerCase()} is blocked — back to "${session.task}"?`
-          : `you've been on ${distractionKey.toLowerCase()} for ${Math.round(consecutiveSec)}s. "${session.task}" is still waiting.`;
+          : `you've been on ${distractionKey.toLowerCase()} for ${driftedSec}s. "${session.task}" is still waiting.`;
       fired = await fireNudge({
         type: "distraction-firm",
         tier: 2,
@@ -137,7 +144,7 @@ export function createDriftEngine({
         driftType: "distraction",
         context: {
           appName: distractionKey,
-          driftDurationSec: Math.round(consecutiveSec),
+          driftDurationSec: driftedSec,
           occurrences: 1,
           blockUntil: isBlocked ? blockedUntil : undefined,
           ...sessionContext(),

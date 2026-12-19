@@ -23,8 +23,9 @@ export interface SessionState {
   endTimer: ReturnType<typeof setTimeout> | null;
   // drift detection
   lastSwitchTime: number;
-  distractionStartTime: number | null;
+  distractionStartTime: number | null; // nudge clock, restarts after each nudge
   driftDestination: string | null; // drifting app or site the user is on now
+  driftingSince: number | null; // when the user got to it, for the time shown on nudges
   distractionHistory: Record<string, number[]>; // arrival times per drifting app or site
   nudgeSnoozedUntil: Partial<Record<NudgeType, number>>;
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog

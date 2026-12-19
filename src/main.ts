@@ -16,6 +16,7 @@ import {
   isBrowserApp,
   extractSiteName,
   extractTitleKeywords,
+  DISTRACTION_SITE_KEYWORDS,
 } from "./main/classification/activityClassifier";
 import type {
   ActivityCategory,
@@ -400,10 +401,15 @@ async function pollActiveWindow() {
     const trueCategory = mapActivityToWindow(activityCategory);
     let category = trueCategory;
 
-    // Distraction tracking key: site name for browsers, app name for desktop apps
+    // Distraction tracking key: site name for browsers, app name for desktop apps.
+    // The title is the last resort, because it changes on every page of a site.
     const isCurrentlyBrowser = isBrowserApp(appName, bundleId);
     const distractionKey = isCurrentlyBrowser
-      ? (extractSiteName(tabTitle) ?? tabTitle.slice(0, 50))
+      ? (extractSiteName(tabTitle) ??
+        DISTRACTION_SITE_KEYWORDS.find((site) =>
+          tabTitle.toLowerCase().includes(site),
+        ) ??
+        tabTitle.slice(0, 50))
       : appName;
 
     // For browsers: use extracted tab title; for everything else (Discord, etc.): use raw OS title.
@@ -433,6 +439,7 @@ async function pollActiveWindow() {
       session.lastCategory = category;
       session.lastSwitchTime = now;
       session.distractionStartTime = null;
+      session.driftingSince = null;
     } else if (titleChanged) {
       // Debounce: wait 1.5 s for the title to settle before recording (handles "Connecting…" flicker)
       if (titleSettleTimer) clearTimeout(titleSettleTimer);
@@ -595,6 +602,7 @@ function registerIPC() {
       lastSwitchTime: now,
       distractionStartTime: null,
       driftDestination: null,
+      driftingSince: null,
       distractionHistory: {},
       nudgeSnoozedUntil: {},
       stuckRollingLog: [],
