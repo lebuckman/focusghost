@@ -314,7 +314,6 @@ const {
   checkDistractionDrift,
   checkStuckDrift,
   checkInactivity,
-  checkMilestone,
 } = driftEngine;
 
 // ── Poll loop ─────────────────────────────────────────────────────────────────
@@ -503,7 +502,6 @@ async function pollActiveWindow() {
           ? checkClarification(appName, bundleId, tabTitle)
           : undefined,
         checkStuckDrift(now),
-        checkMilestone(now),
       ]);
     }
 
@@ -594,10 +592,8 @@ function registerIPC() {
       driftDestination: null,
       distractionHistory: {},
       nudgeSnoozedUntil: {},
-      milestonesFired: new Set(),
       stuckRollingLog: [],
       idleSoftFired: false,
-      focusStreakStart: null,
       blockedApps: new Map(),
       sessionCorrections: [],
       pendingClarifications: new Set(),

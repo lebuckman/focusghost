@@ -80,7 +80,3 @@ export const STUCK_WINDOW_SEC = 45;
 
 // The latest switch must be this recent to count as actively stuck.
 export const STUCK_RECENCY_SEC = 15;
-
-// Continuous focus time needed before showing a positive milestone.
-// Demo: 20 seconds. Production idea: 25 minutes.
-export const MILESTONE_STREAK_SEC = 20;

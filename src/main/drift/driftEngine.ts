@@ -9,7 +9,6 @@ import {
   STUCK_SWITCH_COUNT,
   STUCK_WINDOW_SEC,
   STUCK_RECENCY_SEC,
-  MILESTONE_STREAK_SEC,
 } from "./driftConstants";
 
 type SessionContext = Record<string, unknown>;
@@ -35,7 +34,6 @@ export type DriftEngine = {
   ) => Promise<void>;
   checkStuckDrift: (now: number) => Promise<void>;
   checkInactivity: (now: number) => Promise<void>;
-  checkMilestone: (now: number) => Promise<void>;
 };
 
 export function createDriftEngine({
@@ -233,40 +231,10 @@ export function createDriftEngine({
     }
   }
 
-  async function checkMilestone(now: number) {
-    const session = getSession();
-    if (!session) return;
-    if (session.milestonesFired.has("25min")) return;
-
-    if (session.lastCategory !== "focus") {
-      // Reset streak whenever the user leaves a focus app
-      session.focusStreakStart = null;
-      return;
-    }
-
-    // Start the streak timer on first focus tick
-    if (session.focusStreakStart === null) {
-      session.focusStreakStart = now;
-      return;
-    }
-
-    if (now - session.focusStreakStart >= MILESTONE_STREAK_SEC * 1000) {
-      session.milestonesFired.add("25min");
-      await fireNudge({
-        type: "milestone-positive",
-        tier: 2,
-        message: `${MILESTONE_STREAK_SEC}s of continuous focus — solid work. keep it going.`,
-        driftType: "frequency",
-        context: { ...sessionContext() },
-      });
-    }
-  }
-
   return {
     checkFrequencyDrift,
     checkDistractionDrift,
     checkStuckDrift,
     checkInactivity,
-    checkMilestone,
   };
 }

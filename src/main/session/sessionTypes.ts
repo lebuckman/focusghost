@@ -28,10 +28,8 @@ export interface SessionState {
   driftDestination: string | null; // drifting app or site the user is on now
   distractionHistory: Record<string, number[]>; // arrival times per drifting app or site
   nudgeSnoozedUntil: Partial<Record<NudgeType, number>>;
-  milestonesFired: Set<string>;
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog
   idleSoftFired: boolean; // true after idle-soft fires; reset when user is active
-  focusStreakStart: number | null; // timestamp when current focus streak began
   blockedApps: Map<string, number>; // appName → blockedUntil timestamp
   sessionCorrections: import("../../shared/classificationTypes").SessionCorrection[]; // user overrides for this session only
   pendingClarifications: Set<string>; // keys already asked about ("appName:tabTitle")
