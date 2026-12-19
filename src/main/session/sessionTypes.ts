@@ -22,7 +22,6 @@ export interface SessionState {
   pollTimer: ReturnType<typeof setInterval> | null;
   endTimer: ReturnType<typeof setTimeout> | null;
   // drift detection
-  lastAppChangeTime: number;
   lastSwitchTime: number;
   distractionStartTime: number | null;
   driftDestination: string | null; // drifting app or site the user is on now

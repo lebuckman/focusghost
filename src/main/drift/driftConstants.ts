@@ -36,20 +36,23 @@ export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
 
 // ── Drift detection thresholds ────────────────────────────────────────────────
 
-// Seconds before each nudge fires. Production values come from PRODUCT.md.
-const PRODUCTION_TIMINGS = {
-  // No mouse or keyboard input.
-  idleSec: 240,
-  // On a blocked app or site. Used once the blocking card ships (#28).
+// Seconds before each nudge fires.
+export type NudgeTimings = {
+  idleSec: number; // no mouse or keyboard input
+  blockingSec: number; // on a blocked app or site, used once #28 ships
+  driftingSec: number; // on a drifting app or site
+  neutralSec: number; // on neutral surfaces, used once #30 ships
+};
+
+// Production values from PRODUCT.md. Idle and drifting come from the settings
+// sliders, so their defaults are in DEFAULT_SETTINGS.
+const FIXED_TIMINGS = {
   blockingSec: 5,
-  // On a drifting app or site.
-  driftingSec: 120,
-  // On neutral surfaces. Used once the neutral toast ships (#30).
   neutralSec: 180,
 };
 
 // Short values for testing. Set NUDGE_PROFILE=dev in .env to use them.
-const DEV_TIMINGS: typeof PRODUCTION_TIMINGS = {
+const DEV_TIMINGS: NudgeTimings = {
   idleSec: 10,
   blockingSec: 1,
   driftingSec: 8,
@@ -57,10 +60,20 @@ const DEV_TIMINGS: typeof PRODUCTION_TIMINGS = {
 };
 
 // main.ts imports dotenv first, so .env is already loaded here.
-export const NUDGE_TIMINGS =
-  process.env.NUDGE_PROFILE?.trim().toLowerCase() === "dev"
-    ? DEV_TIMINGS
-    : PRODUCTION_TIMINGS;
+const isDevProfile = process.env.NUDGE_PROFILE?.trim().toLowerCase() === "dev";
+
+// The dev profile wins over saved settings. It's applied here and not when
+// settings load, because saving any setting would then store the dev values.
+export function getNudgeTimings(
+  settings: Pick<AppSettings, "driftThreshold" | "inactivityThreshold">,
+): NudgeTimings {
+  if (isDevProfile) return DEV_TIMINGS;
+  return {
+    ...FIXED_TIMINGS,
+    driftingSec: settings.driftThreshold,
+    idleSec: settings.inactivityThreshold,
+  };
+}
 
 // Games and apps the user blocked get the old popup almost right away.
 export const QUICK_TRIGGER_SEC = 1;

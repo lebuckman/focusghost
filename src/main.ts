@@ -52,7 +52,11 @@ import {
 } from "./main/settings/settingsService";
 import { buildRecap } from "./main/session/recapService";
 import type { SessionState } from "./main/session/sessionTypes";
-import { OLD_POPUP_TYPES, QUIET_PERIOD_MS } from "./main/drift/driftConstants";
+import {
+  OLD_POPUP_TYPES,
+  QUIET_PERIOD_MS,
+  getNudgeTimings,
+} from "./main/drift/driftConstants";
 import { createDriftEngine } from "./main/drift/driftEngine";
 import { createNudgeGate } from "./main/drift/nudgeGate";
 import {
@@ -312,6 +316,7 @@ const driftEngine = createDriftEngine({
   fireNudge,
   sessionContext,
   getSystemIdleTime: () => powerMonitor.getSystemIdleTime(),
+  getTimings: () => getNudgeTimings(settings),
 });
 
 const {
@@ -426,7 +431,6 @@ async function pollActiveWindow() {
       session.switchCount += 1;
       session.lastApp = appName;
       session.lastCategory = category;
-      session.lastAppChangeTime = now;
       session.lastSwitchTime = now;
       session.distractionStartTime = null;
     } else if (titleChanged) {
@@ -451,18 +455,15 @@ async function pollActiveWindow() {
           timestamp: t,
         });
         session.switchCount += 1;
-        session.lastAppChangeTime = t;
         session.lastSwitchTime = t;
         // Don't reset distractionStartTime here — channel switches within Discord shouldn't
         // restart the 90s distraction accumulation. checkDistractionDrift handles resets.
       }, 1500);
     }
 
-    // Override category to inactive if no window change for inactivity threshold
-    if (
-      now - session.lastAppChangeTime >=
-      settings.inactivityThreshold * 1000
-    ) {
+    // Stop counting once there's been no mouse or keyboard input for the idle
+    // time. Staying in one window still counts.
+    if (powerMonitor.getSystemIdleTime() >= getNudgeTimings(settings).idleSec) {
       category = "inactive";
     }
 
@@ -591,7 +592,6 @@ function registerIPC() {
       switchCount: 0,
       pollTimer: setInterval(pollActiveWindow, 1000),
       endTimer: setTimeout(endSession, payload.durationMin * 60 * 1000),
-      lastAppChangeTime: now,
       lastSwitchTime: now,
       distractionStartTime: null,
       driftDestination: null,

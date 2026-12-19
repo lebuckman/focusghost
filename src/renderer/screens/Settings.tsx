@@ -62,7 +62,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function Settings({ settings, onBack, onChange, accent }: Props) {
-  const thresholdMin = Math.max(1, Math.round(settings.inactivityThreshold / 60));
+  const driftMin = Math.max(1, Math.round(settings.driftThreshold / 60));
+  const inactivityMin = Math.max(1, Math.round(settings.inactivityThreshold / 60));
 
   return (
     <div style={{
@@ -158,13 +159,13 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>drift threshold</div>
             <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: accent, fontVariantNumeric: 'tabular-nums' }}>
-              {thresholdMin} min
+              {driftMin} min
             </div>
           </div>
-          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long you spend on a distraction before a nudge fires</div>
+          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long you can be drifting before the ghost nudges you</div>
           <input
-            type="range" min={1} max={10} value={thresholdMin}
-            onChange={e => onChange({ inactivityThreshold: Number(e.target.value) * 60 })}
+            type="range" min={1} max={10} value={driftMin}
+            onChange={e => onChange({ driftThreshold: Number(e.target.value) * 60 })}
             style={{ width: '100%', accentColor: accent, cursor: 'pointer' }}
           />
         </div>
@@ -174,12 +175,12 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>inactivity timeout</div>
             <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: accent, fontVariantNumeric: 'tabular-nums' }}>
-              {thresholdMin} min
+              {inactivityMin} min
             </div>
           </div>
-          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>marks you as inactive if no window changes for this long</div>
+          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long without mouse or keyboard input before focus time pauses</div>
           <input
-            type="range" min={1} max={10} value={thresholdMin}
+            type="range" min={1} max={10} value={inactivityMin}
             onChange={e => onChange({ inactivityThreshold: Number(e.target.value) * 60 })}
             style={{ width: '100%', accentColor: accent, cursor: 'pointer' }}
           />
