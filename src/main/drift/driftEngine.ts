@@ -61,7 +61,10 @@ export function createDriftEngine({
 
     if (category !== "distraction") {
       session.distractionStartTime = null;
-      session.driftDestination = null;
+      // A tutorial on a drifting site isn't a departure, so going back to another
+      // page there isn't a new arrival
+      if (session.driftDestination !== distractionKey)
+        session.driftDestination = null;
       return;
     }
 
