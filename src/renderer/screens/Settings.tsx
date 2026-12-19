@@ -5,6 +5,7 @@ interface Props {
   settings: AppSettings;
   onBack: () => void;
   onChange: (patch: Partial<AppSettings>) => void;
+  accent: string;
 }
 
 // ─── Exported icon — imported by other screens ───────────────────────────────
@@ -58,16 +59,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-const ACCENT_COLORS: Record<AppSettings['accentColor'], string> = {
-  teal:   '#2dd4bf',
-  violet: '#a78bfa',
-  amber:  '#facc15',
-};
-
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function Settings({ settings, onBack, onChange }: Props) {
-  const accent = ACCENT_COLORS[settings.accentColor] ?? '#2dd4bf';
+export default function Settings({ settings, onBack, onChange, accent }: Props) {
   const thresholdMin = Math.max(1, Math.round(settings.inactivityThreshold / 60));
 
   return (
@@ -99,32 +93,6 @@ export default function Settings({ settings, onBack, onChange }: Props) {
 
         {/* ── APPEARANCE ─────────────────────────────────────────────────────── */}
         <SectionLabel>appearance</SectionLabel>
-
-        {/* Accent color */}
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 12, color: '#e5e5e5', marginBottom: 8 }}>accent</div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {(['teal', 'violet', 'amber'] as const).map(c => {
-              const col = ACCENT_COLORS[c];
-              const sel = settings.accentColor === c;
-              return (
-                <button
-                  key={c}
-                  onClick={() => onChange({ accentColor: c })}
-                  style={{
-                    flex: 1, background: sel ? `${col}18` : '#1a1a1a',
-                    border: `0.5px solid ${sel ? col : 'rgba(255,255,255,0.08)'}`,
-                    borderRadius: 5, padding: '7px 0', fontSize: 11,
-                    color: sel ? col : '#737373', fontFamily: 'inherit',
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         {/* Always on top */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>

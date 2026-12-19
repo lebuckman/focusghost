@@ -20,6 +20,7 @@ import {
   isSessionRecapPayload,
   isSessionUpdate,
 } from "../shared/ipc-validators";
+import { ACCENT } from "./theme";
 
 const isOpenGhostChatPayload = (
   value: unknown,
@@ -37,12 +38,6 @@ const isOpenGhostChatPayload = (
 const isNudgeView =
   new URLSearchParams(window.location.search).get("view") === "nudge";
 const isWindows = window.electronAPI.platform === "win32";
-
-const ACCENT_MAP: Record<AppSettings["accentColor"], string> = {
-  teal: "#2dd4bf",
-  violet: "#a78bfa",
-  amber: "#facc15",
-};
 
 // ─── Custom frameless title bar ───────────────────────────────────────────────
 
@@ -196,8 +191,6 @@ export default function App() {
     ghostState: "calm",
     recentSwitches: [],
   });
-
-  const accent = ACCENT_MAP[settings.accentColor] ?? "#2dd4bf";
 
   // ── Window collapse/expand ────────────────────────────────────────────────────
   const collapse = () => {
@@ -412,7 +405,7 @@ export default function App() {
               setScreen("session");
             }}
             onOpenSettings={() => openSettings("declare")}
-            accent={accent}
+            accent={ACCENT}
           />
         )}
         {screen === "session" && (
@@ -425,7 +418,7 @@ export default function App() {
             collapsed={collapsed}
             onCollapse={collapse}
             onExpand={expand}
-            accent={accent}
+            accent={ACCENT}
           />
         )}
         {screen === "chat" && (
@@ -445,7 +438,7 @@ export default function App() {
               setScreen("session");
               collapse();
             }}
-            accent={accent}
+            accent={ACCENT}
           />
         )}
         {screen === "recap" && recap && (
@@ -456,7 +449,7 @@ export default function App() {
               setScreen("declare");
             }}
             onOpenSettings={() => openSettings("recap")}
-            accent={accent}
+            accent={ACCENT}
           />
         )}
         {screen === "settings" && (
@@ -464,6 +457,7 @@ export default function App() {
             settings={settings}
             onBack={() => setScreen(prevScreen)}
             onChange={handleSettingsChange}
+            accent={ACCENT}
           />
         )}
 
@@ -482,7 +476,7 @@ export default function App() {
               dismissNudge();
               window.electronAPI.endSession();
             }}
-            accent={accent}
+            accent={ACCENT}
           />
         )}
       </div>

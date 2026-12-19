@@ -1,28 +1,14 @@
 import { useEffect, useState } from "react";
 import { NudgeContent } from "../components/NudgePopup";
-import type { NudgePayload, AppSettings } from "../../shared/ipc-contract";
+import type { NudgePayload } from "../../shared/ipc-contract";
 import { IPC } from "../../shared/ipc-contract";
-import { isAppSettings, isNudgePayload } from "../../shared/ipc-validators";
-
-const ACCENT_MAP: Record<AppSettings["accentColor"], string> = {
-  teal: "#2dd4bf",
-  violet: "#a78bfa",
-  amber: "#facc15",
-};
+import { isNudgePayload } from "../../shared/ipc-validators";
+import { ACCENT } from "../theme";
 
 export default function NudgeView() {
   const [nudge, setNudge] = useState<NudgePayload | null>(null);
-  const [accent, setAccent] = useState("#2dd4bf");
 
   useEffect(() => {
-    window.electronAPI.getSettings().then((s) => {
-      if (!isAppSettings(s)) {
-        console.warn("[electronAPI] Ignored invalid GET_SETTINGS payload");
-        return;
-      }
-
-      if (s.accentColor) setAccent(ACCENT_MAP[s.accentColor] ?? "#2dd4bf");
-    });
     window.electronAPI.onNudge((d) => {
       if (!isNudgePayload(d)) {
         console.warn("[electronAPI] Ignored invalid TRIGGER_NUDGE payload");
@@ -85,7 +71,7 @@ export default function NudgeView() {
           onEndSession={endSession}
           onSnooze={snooze}
           onBlock={block}
-          accent={accent}
+          accent={ACCENT}
         />
       ) : (
         <div style={{ fontSize: 11, color: "#525252", padding: 20 }}>

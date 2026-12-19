@@ -49,7 +49,6 @@ colors:
 
   # Legacy / supplementary
   signal-blue: "#60a5fa"   # No longer a session state color. Available for future UI use.
-  accent-violet: "#a78bfa" # Theme alternate
 typography:
   heading:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -210,7 +209,7 @@ A near-monochrome dark palette where session state colors and a single accent do
 - **Ink Void** (`#0a0a0a`): Text on main window accent buttons; the deepest tone.
 
 ### Nudge Colors
-- **Nudge Action** (`#5dd8e6`) with **Nudge Action Ink** (`#08222a`) text: the primary button on a nudge, and the "add to exempt list" item in the snooze menu. It stays cyan whichever accent theme is selected.
+- **Nudge Action** (`#5dd8e6`) with **Nudge Action Ink** (`#08222a`) text: the primary button on a nudge, and the "add to exempt list" item in the snooze menu. It stays cyan, not the teal accent.
 - **Nudge Text Muted** (`#94a3b8`): nudge body copy, quiet buttons, and hints. It is the dimmest text allowed on a nudge, because it has to stay above AA contrast even when the idle overlay dims a bright screen. Headlines and the task name are `#ffffff`.
 
 ### Session State Colors
@@ -228,7 +227,7 @@ These are the only fully-saturated colors in the palette. They appear exclusivel
 
 **Signal Blue** (`#60a5fa`): No longer a session state color. The old "research" category is retired in favor of focused/drifting/neutral. Available for future non-state UI use.
 
-**Accent themes are teal and violet.** There is no amber accent, because it would be the same color as `state-drifting` (`#facc15`). Amber only ever means drifting.
+**The accent is always teal** (`#2dd4bf`). There is no accent setting. Amber can never be the accent, because it would be the same color as `state-drifting` (`#facc15`). Amber only ever means drifting.
 
 ### Ghost Mascot Tints
 The ghost's body color is intentionally a touch desaturated from the focus-teal accent, so it reads as a character with its own color, not as a brand button.
