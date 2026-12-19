@@ -134,7 +134,7 @@ export function createDriftEngine({
           appName: distractionKey,
           driftDurationSec: Math.round(consecutiveSec),
           occurrences: 1,
-          blockUntil: blockedUntil,
+          blockUntil: isBlocked ? blockedUntil : undefined,
           ...sessionContext(),
         },
       });

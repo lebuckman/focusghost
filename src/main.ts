@@ -196,7 +196,12 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
   const snoozedUntil = session.nudgeSnoozedUntil[payload.type];
   if (snoozedUntil !== undefined && Date.now() < snoozedUntil) return false;
 
-  const ticket = nudgeGate.claim(payload.type);
+  // An app the user blocked still uses the drifting popup until #28, but it
+  // follows the blocking rules, like the game popup.
+  const gateType = payload.context?.blockUntil
+    ? "distraction-hard"
+    : payload.type;
+  const ticket = nudgeGate.claim(gateType);
   if (!ticket) return false;
 
   const activeSession = session;
