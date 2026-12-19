@@ -6,6 +6,7 @@ import SessionRecap from "./screens/SessionRecap";
 import Settings from "./screens/Settings";
 import NudgePopup from "./components/NudgePopup";
 import NudgeView from "./screens/NudgeView";
+import NudgePreview from "./nudges/NudgePreview";
 import type {
   SessionRecapPayload,
   NudgePayload,
@@ -163,6 +164,7 @@ export default function App() {
     ...DEFAULT_SETTINGS,
   });
   const [collapsed, setCollapsed] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false); // dev only
   const dimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoDimRef = useRef(settings.autoDim);
 
@@ -478,6 +480,31 @@ export default function App() {
             }}
             accent={ACCENT}
           />
+        )}
+
+        {import.meta.env.DEV && !previewOpen && !collapsed && (
+          <button
+            onClick={() => setPreviewOpen(true)}
+            style={{
+              position: "absolute",
+              right: 6,
+              bottom: 6,
+              zIndex: 9,
+              padding: "3px 7px",
+              fontSize: 9,
+              fontFamily: "inherit",
+              color: "#737373",
+              background: "#1a1a1a",
+              border: "0.5px solid rgba(255,255,255,0.08)",
+              borderRadius: 5,
+              cursor: "pointer",
+            }}
+          >
+            nudges
+          </button>
+        )}
+        {import.meta.env.DEV && previewOpen && (
+          <NudgePreview onClose={() => setPreviewOpen(false)} />
         )}
       </div>
     </div>

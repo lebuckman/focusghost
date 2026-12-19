@@ -761,7 +761,7 @@ function registerIPC() {
 
   // DEBUG: Person 3 can call window.electronAPI.debugNudge('drifting') from DevTools
   // to trigger any popup type without waiting for real drift to fire.
-  ipcMain.handle(IPC.DEBUG_NUDGE, (_e, type: NudgeType) => {
+  ipcMain.handle(IPC.DEBUG_NUDGE, (_e, type: NudgeType, context = {}) => {
     const fallbacks: Record<NudgeType, NudgePayload> = {
       "in-app": {
         type: "in-app",
@@ -785,7 +785,6 @@ function registerIPC() {
           appName: "twitter",
           investedSec: 14 * 60,
           driftDurationSec: 192,
-          ...sessionContext(),
         },
       },
       neutral: {
@@ -796,7 +795,6 @@ function registerIPC() {
         context: {
           task: "finish calc problem set",
           driftDurationSec: 242,
-          ...sessionContext(),
         },
       },
       "distraction-hard": {
@@ -858,7 +856,11 @@ function registerIPC() {
         },
       },
     };
-    const payload = fallbacks[type] ?? fallbacks["in-app"];
+    const fallback = fallbacks[type] ?? fallbacks["in-app"];
+    const payload = {
+      ...fallback,
+      context: { ...fallback.context, ...context },
+    };
 
     // Toasts always open directly. They're silent, and shouldn't count as a real
     // nudge in the session.

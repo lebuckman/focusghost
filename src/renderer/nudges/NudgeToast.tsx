@@ -95,7 +95,8 @@ function IconButton({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        transition: "opacity 0.15s ease, background 0.15s ease, color 0.15s ease",
+        transition:
+          "opacity 0.15s ease, background 0.15s ease, color 0.15s ease",
       }}
     >
       {children}

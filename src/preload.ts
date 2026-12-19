@@ -82,7 +82,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ),
   onNudgeDismissed: (cb: () => void) =>
     ipcRenderer.on(IPC.NUDGE_DISMISSED, () => cb()),
-  debugNudge: (type: NudgeType) => ipcRenderer.invoke(IPC.DEBUG_NUDGE, type),
+  debugNudge: (type: NudgeType, context?: NudgePayload["context"]) =>
+    ipcRenderer.invoke(IPC.DEBUG_NUDGE, type, context),
   removeAllListeners: (channel: IPCChannel) =>
     ipcRenderer.removeAllListeners(channel),
   closeWindow: () => ipcRenderer.send(IPC.WINDOW_CLOSE),

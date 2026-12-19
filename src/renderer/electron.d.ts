@@ -21,7 +21,10 @@ declare global {
       endSession: () => Promise<void>;
       sendChat: (payload: ChatMessagePayload) => Promise<void>;
       dismissNudge: () => Promise<void>;
-      debugNudge: (type: NudgeType) => Promise<void>;
+      debugNudge: (
+        type: NudgeType,
+        context?: NudgePayload["context"],
+      ) => Promise<void>;
       updateSettings: (payload: Partial<AppSettings>) => Promise<void>;
       onSessionUpdate: (cb: (data: SessionUpdate) => void) => void;
       onNudge: (cb: (data: NudgePayload) => void) => void;
