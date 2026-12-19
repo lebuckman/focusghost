@@ -2,13 +2,13 @@ import type { ActivityCategory } from "../../shared/classificationTypes";
 import type { NudgePayload, WindowCategory } from "../../shared/ipc-contract";
 import type { SessionState } from "../session/sessionTypes";
 import {
-  DISTRACTION_FIRM_SEC,
+  NUDGE_TIMINGS,
+  QUICK_TRIGGER_SEC,
   PATTERN_VISIT_COUNT,
   PATTERN_WINDOW_SEC,
   STUCK_SWITCH_COUNT,
   STUCK_WINDOW_SEC,
   STUCK_RECENCY_SEC,
-  IDLE_TRIGGER_SEC,
   MILESTONE_STREAK_SEC,
 } from "./driftConstants";
 
@@ -72,15 +72,14 @@ export function createDriftEngine({
     const isBlocked = blockedUntil !== undefined && now < blockedUntil;
 
     if (session.distractionStartTime === null) {
-      // Hard distraction and blocked apps fire quickly — pre-subtract threshold to trigger next tick
-      session.distractionStartTime =
-        isHard || isBlocked ? now - DISTRACTION_FIRM_SEC * 1000 : now;
+      session.distractionStartTime = now;
       return;
     }
 
+    const triggerSec =
+      isHard || isBlocked ? QUICK_TRIGGER_SEC : NUDGE_TIMINGS.driftingSec;
     const consecutiveSec = (now - session.distractionStartTime) / 1000;
-    if (consecutiveSec < (isHard || isBlocked ? 1 : DISTRACTION_FIRM_SEC))
-      return;
+    if (consecutiveSec < triggerSec) return;
 
     const windowStart = now - PATTERN_WINDOW_SEC * 1000;
     const history = session.distractionHistory[distractionKey] ?? [];
@@ -209,7 +208,7 @@ export function createDriftEngine({
     }
 
     // Fire once per idle stretch; force-replaces any existing popup
-    if (idleSec >= IDLE_TRIGGER_SEC && !session.idleSoftFired) {
+    if (idleSec >= NUDGE_TIMINGS.idleSec && !session.idleSoftFired) {
       session.idleSoftFired = true;
       await fireNudge(
         {

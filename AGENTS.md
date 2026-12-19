@@ -38,9 +38,8 @@ archive. No new features.
   `active-win` with a dynamic `import()`.
 - On macOS, `active-win` needs Accessibility and Screen Recording permission.
 - On Windows, native modules may need Visual Studio Build Tools.
-- Timings in `src/main/drift/driftConstants.ts` and `DEFAULT_SETTINGS` are demo
-  values until the nudge infrastructure PR adds a dev profile; production
-  defaults live in PRODUCT.md.
+- Nudges use production timings by default. Set `NUDGE_PROFILE=dev` in `.env` and
+  restart for short ones. Both sets are in `src/main/drift/driftConstants.ts`.
 
 ## Every nudge PR
 

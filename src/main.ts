@@ -628,7 +628,7 @@ function registerIPC() {
       session.nudgeCooldownUntil["pattern-observational"] ?? 0,
       snoozeUntil,
     );
-    // Reset entry timer so the 8s window starts fresh after the snooze expires
+    // Reset entry timer so the drifting time starts fresh after the snooze expires
     if (appName) session.distractionStartTime = null;
   });
 

@@ -33,11 +33,35 @@ export const NUDGE_COOLDOWNS: Record<string, number> = {
 };
 
 // ── Drift detection thresholds ────────────────────────────────────────────────
-// These are demo/testing values, so nudges trigger quickly.
-// For production, increase them so the app feels less annoying.
-// Time spent continuously on a distraction before a firm nudge appears.
-// Demo: 8 seconds
-export const DISTRACTION_FIRM_SEC = 8;
+
+// Seconds before each nudge fires. Production values come from PRODUCT.md.
+const PRODUCTION_TIMINGS = {
+  // No mouse or keyboard input.
+  idleSec: 240,
+  // On a blocked app or site. Used once the blocking card ships (#28).
+  blockingSec: 5,
+  // On a drifting app or site.
+  driftingSec: 120,
+  // On neutral surfaces. Used once the neutral toast ships (#30).
+  neutralSec: 180,
+};
+
+// Short values for testing. Set NUDGE_PROFILE=dev in .env to use them.
+const DEV_TIMINGS: typeof PRODUCTION_TIMINGS = {
+  idleSec: 10,
+  blockingSec: 1,
+  driftingSec: 8,
+  neutralSec: 10,
+};
+
+// main.ts imports dotenv first, so .env is already loaded here.
+export const NUDGE_TIMINGS =
+  process.env.NUDGE_PROFILE?.trim().toLowerCase() === "dev"
+    ? DEV_TIMINGS
+    : PRODUCTION_TIMINGS;
+
+// Games and apps the user blocked get the old popup almost right away.
+export const QUICK_TRIGGER_SEC = 1;
 
 // Number of repeat visits needed before showing the pattern nudge.
 // Demo: 1 means it can fire very quickly. Production idea: 2.
@@ -55,9 +79,6 @@ export const STUCK_WINDOW_SEC = 45;
 
 // The latest switch must be this recent to count as actively stuck.
 export const STUCK_RECENCY_SEC = 15;
-
-// Idle time before FocusGhost asks if the user is still there.
-export const IDLE_TRIGGER_SEC = 10;
 
 // Continuous focus time needed before showing a positive milestone.
 // Demo: 20 seconds. Production idea: 25 minutes.
