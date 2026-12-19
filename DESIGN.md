@@ -422,6 +422,8 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 - Label: amber dot, "drifting", and the live time on the app (11px, `#facc15`, time in mono)
 - Title: short rotating line, e.g. "[app] snuck in." (20px, Inter 500, `#ffffff`). Never say "again".
 - Body: names the actual app and task (13.5px, Inter 400, `#94a3b8`, task name in `#ffffff`)
+- Long names: an app name over 14 characters or a task name over 26 is left out, and the title and body switch to shorter lines.
+- Under a minute of drifting (dev timings only), the body doesn't mention minutes.
 - Close icon, top-right of the card: dismisses
 - Snooze icon, next to it: opens a menu with "5 minutes", "15 minutes", "rest of session", and "add to exempt list" (184px wide, `#202024`, `0.5px` hairline border, `10px` radius). Applies to this app or site only.
 - Ghost click: opens AI chat in main window (same behavior as main window ghost icon)
