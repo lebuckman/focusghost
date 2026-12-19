@@ -1,36 +1,38 @@
+import type { AppSettings, NudgeType } from "../../shared/ipc-contract";
+
 // ── Nudge timing rules ────────────────────────────────────────────────────────
-// These values control how often nudges can appear and how quickly FocusGhost
-// detects different drift patterns.
+// How often nudges can appear, whatever their type. nudgeGate.ts applies these.
 
-// Cooldowns prevent the same nudge type from firing repeatedly too fast.
-// Values are in milliseconds, so 10 * 1000 = 10 seconds.
-export const NUDGE_COOLDOWNS: Record<string, number> = {
-  // Small in-app reminder shown inside the main FocusGhost window.
-  "in-app": 10 * 1000,
+// No new nudge for this long after any nudge closes, by nudge sensitivity.
+// Idle and blocking skip it.
+export const QUIET_PERIOD_MS: Record<AppSettings["nudgeSensitivity"], number> =
+  {
+    gentle: 120 * 1000,
+    balanced: 60 * 1000,
+    strict: 30 * 1000,
+  };
 
-  // Firm popup when the user stays on a distraction too long.
-  "distraction-firm": 15 * 1000,
+// The same nudge can't fire twice within this long.
+export const NUDGE_DEBOUNCE_MS = 2 * 1000;
 
-  // Stronger popup for hard distractions like games/social/video apps.
+// Longer gaps for nudges that need one. The game popup skips the quiet period
+// and triggers after 1s, so without this it would return as soon as it closed.
+export const NUDGE_MIN_GAP_MS: Partial<Record<NudgeType, number>> = {
   "distraction-hard": 15 * 1000,
-
-  // Popup when the user keeps switching apps like they are stuck.
-  "stuck-helpful": 20 * 1000,
-
-  // Popup when the user has been idle/away.
-  "idle-soft": 20 * 1000,
-
-  // Popup when the user keeps returning to the same distraction.
-  "pattern-observational": 20 * 1000,
-
-  // Positive milestone should only fire once per session.
-  "milestone-positive": Infinity,
-
-  // Clarification nudge asks whether an unclear activity should count as focus.
-  // pendingClarifications prevents asking about the same app/tab repeatedly;
-  // this cooldown is an extra safety backup.
-  clarify: 30 * 1000,
 };
+
+// Old popups use Gemini text, a sound, and voice. New nudges are silent and
+// write their own text, so don't add them here.
+export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
+  "distraction-firm",
+  "distraction-hard",
+  "stuck-helpful",
+  "idle-soft",
+  "pattern-observational",
+  "milestone-positive",
+  "in-app",
+  "clarify",
+]);
 
 // ── Drift detection thresholds ────────────────────────────────────────────────
 

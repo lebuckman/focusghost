@@ -14,7 +14,8 @@ import {
 
 type SessionContext = Record<string, unknown>;
 
-type FireNudge = (payload: NudgePayload, force?: boolean) => Promise<boolean>;
+// Resolves to true only if the nudge was shown.
+type FireNudge = (payload: NudgePayload) => Promise<boolean>;
 
 type DriftEngineDeps = {
   getSession: () => SessionState | null;
@@ -85,15 +86,9 @@ export function createDriftEngine({
     const history = session.distractionHistory[distractionKey] ?? [];
     const recentOccurrences = history.filter((t) => t >= windowStart).length;
 
-    // Record occurrence and reset timer — prevents re-fire until threshold elapses again
-    session.distractionHistory[distractionKey] = [
-      ...history.filter((t) => t >= windowStart),
-      now,
-    ];
-    session.distractionStartTime = now;
-
+    let fired: boolean;
     if (isHard) {
-      await fireNudge({
+      fired = await fireNudge({
         type: "distraction-hard",
         tier: 2,
         message: `${distractionKey.toLowerCase()} — eyes on me. back to "${session.task}".`,
@@ -105,7 +100,7 @@ export function createDriftEngine({
         },
       });
     } else if (recentOccurrences >= PATTERN_VISIT_COUNT) {
-      await fireNudge({
+      fired = await fireNudge({
         type: "pattern-observational",
         tier: 2,
         message: `${distractionKey.toLowerCase()} again — want me to block it for the rest of the session?`,
@@ -122,7 +117,7 @@ export function createDriftEngine({
         isBlocked && blockedUntil
           ? `${distractionKey.toLowerCase()} is blocked — back to "${session.task}"?`
           : `you've been on ${distractionKey.toLowerCase()} for ${Math.round(consecutiveSec)}s. "${session.task}" is still waiting.`;
-      await fireNudge({
+      fired = await fireNudge({
         type: "distraction-firm",
         tier: 2,
         message: blockMsg,
@@ -136,6 +131,16 @@ export function createDriftEngine({
         },
       });
     }
+
+    // A nudge held back by the quiet period tries again on the next tick, so
+    // only a shown one restarts the timer. Null instead of now, because the
+    // text can take seconds and the popup may already have focus.
+    if (!fired) return;
+    session.distractionHistory[distractionKey] = [
+      ...history.filter((t) => t >= windowStart),
+      now,
+    ];
+    session.distractionStartTime = null;
   }
 
   async function checkStuckDrift(now: number) {
@@ -207,19 +212,16 @@ export function createDriftEngine({
       return;
     }
 
-    // Fire once per idle stretch; force-replaces any existing popup
+    // Fire once per idle stretch
     if (idleSec >= NUDGE_TIMINGS.idleSec && !session.idleSoftFired) {
-      session.idleSoftFired = true;
-      await fireNudge(
-        {
-          type: "idle-soft",
-          tier: 2,
-          message: `still there? you've been away for ${Math.round(idleSec)}s.`,
-          driftType: "distraction",
-          context: { ...sessionContext() },
-        },
-        true /* force — idle overrides any existing popup */,
-      );
+      const fired = await fireNudge({
+        type: "idle-soft",
+        tier: 2,
+        message: `still there? you've been away for ${Math.round(idleSec)}s.`,
+        driftType: "distraction",
+        context: { ...sessionContext() },
+      });
+      if (fired) session.idleSoftFired = true;
     }
   }
 

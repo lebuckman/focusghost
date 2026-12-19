@@ -1,6 +1,7 @@
 import type {
   SwitchEntry,
   NudgeEntry,
+  NudgeType,
   ChatEntry,
   WindowCategory,
 } from "../../shared/ipc-contract";
@@ -25,7 +26,7 @@ export interface SessionState {
   lastSwitchTime: number;
   distractionStartTime: number | null;
   distractionHistory: Record<string, number[]>;
-  nudgeCooldownUntil: Partial<Record<string, number>>;
+  nudgeSnoozedUntil: Partial<Record<NudgeType, number>>;
   milestonesFired: Set<string>;
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog
   idleSoftFired: boolean; // true after idle-soft fires; reset when user is active
