@@ -174,7 +174,6 @@ export interface AppSettings {
   voiceEnabled: boolean;
   personality: "supportive" | "playful" | "drill-sergeant";
   opacity: number;
-  accentColor: "teal" | "violet";
   nudgeSensitivity: "gentle" | "balanced" | "strict";
   alwaysOnTop: boolean;
   autoCollapse: boolean;
@@ -205,7 +204,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceEnabled: true,
   personality: "supportive",
   opacity: 0.9,
-  accentColor: "teal",
   nudgeSensitivity: "balanced",
   alwaysOnTop: true,
   autoCollapse: false,
