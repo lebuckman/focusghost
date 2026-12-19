@@ -128,6 +128,7 @@ function MenuItem({
         color,
         fontFamily: "inherit",
         fontSize: 12.5,
+        lineHeight: "normal",
         padding: "8px 10px",
         borderRadius: 7,
         cursor: "pointer",
