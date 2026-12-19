@@ -88,8 +88,9 @@ export function buildToastBody({
   return ["you've drifted off for a bit. your task is still waiting."];
 }
 
-// "3m 12s"
+// "3m 12s", or "9s" under a minute
 export function formatStateTime(totalSec: number): string {
   const sec = Math.max(0, Math.floor(totalSec));
+  if (sec < 60) return `${sec}s`;
   return `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, "0")}s`;
 }

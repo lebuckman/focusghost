@@ -27,6 +27,12 @@ import {
   closeNudgeWindow,
   isNudgeWindowSender,
 } from "./main/nudge-window";
+import {
+  showToastWindow,
+  closeToastWindow,
+  isToastWindowSender,
+  setToastHover,
+} from "./main/toast-window";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -45,6 +51,8 @@ import {
   type NudgePayload,
   type NudgeType,
 } from "./shared/ipc-contract";
+import { isSnoozeOption } from "./shared/ipc-validators";
+import { SNOOZE_MS } from "./shared/nudge.config";
 import { registerWindowControls } from "./main/window/windowControls";
 import {
   loadSettings,
@@ -193,20 +201,24 @@ async function getOldPopupText(
   }
 }
 
+// The app or site the open toast is about. Snooze and exempt apply to it, even if
+// the user has moved on since. Null for a debug toast.
+let toastTarget: string | null = null;
+
+// Bounces the Dock icon on macOS and flashes the taskbar icon on Windows.
+let isDriftAlertOn = false;
+function setDriftAlert(on: boolean): void {
+  if (!on && !isDriftAlertOn) return;
+  isDriftAlertOn = on;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(on);
+}
+
 async function fireNudge(payload: NudgePayload): Promise<boolean> {
   if (!session) return false;
   const isInterrupt = payload.tier === 2;
   if (!isInterrupt && !mainWindow) return false;
 
-  const snoozedUntil = session.nudgeSnoozedUntil[payload.type];
-  if (snoozedUntil !== undefined && Date.now() < snoozedUntil) return false;
-
-  // An app the user blocked still uses the drifting popup until #28, but it
-  // follows the blocking rules, like the game popup.
-  const gateType = payload.context?.blockUntil
-    ? "distraction-hard"
-    : payload.type;
-  const ticket = nudgeGate.claim(gateType);
+  const ticket = nudgeGate.claim(payload.type);
   if (!ticket) return false;
 
   const activeSession = session;
@@ -228,7 +240,10 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
 
   const finalPayload: NudgePayload = { ...payload, message };
   const onClosed = () => nudgeGate.markClosed(ticket);
-  if (isInterrupt) {
+  if (payload.type === "drifting") {
+    toastTarget = payload.context?.appName ?? null;
+    nudgeGate.markShown(ticket, showToastWindow(finalPayload, onClosed));
+  } else if (isInterrupt) {
     nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
   } else {
     showCheckinNudge(mainWindow, finalPayload, onClosed);
@@ -318,6 +333,7 @@ const driftEngine = createDriftEngine({
   sessionContext,
   getSystemIdleTime: () => powerMonitor.getSystemIdleTime(),
   getTimings: () => getNudgeTimings(settings),
+  setDriftAlert,
 });
 
 const {
@@ -398,8 +414,6 @@ async function pollActiveWindow() {
       sessionCorrections: session.sessionCorrections,
     });
     const activityCategory = classification.category;
-    const trueCategory = mapActivityToWindow(activityCategory);
-    let category = trueCategory;
 
     // Distraction tracking key: site name for browsers, app name for desktop apps.
     // The title is the last resort, because it changes on every page of a site.
@@ -411,6 +425,15 @@ async function pollActiveWindow() {
         ) ??
         tabTitle.slice(0, 50))
       : appName;
+
+    // Exempt apps and sites count as focus. Games can't be exempt yet (#28).
+    const isExempt =
+      activityCategory !== "hard-distraction" &&
+      session.exemptApps.has(distractionKey);
+    const trueCategory = isExempt
+      ? "focus"
+      : mapActivityToWindow(activityCategory);
+    let category: WindowCategory = trueCategory;
 
     // For browsers: use extracted tab title; for everything else (Discord, etc.): use raw OS title.
     // This lets us detect both browser tab switches and Discord channel switches via one comparison.
@@ -511,7 +534,7 @@ async function pollActiveWindow() {
               activityCategory,
               now,
             ),
-        activityCategory === "needs-clarification"
+        activityCategory === "needs-clarification" && !isExempt
           ? checkClarification(appName, bundleId, tabTitle)
           : undefined,
         checkStuckDrift(now),
@@ -555,6 +578,8 @@ function endSession() {
     titleSettleTimer = null;
   }
   void stopNudgeSpeech();
+  closeToastWindow();
+  setDriftAlert(false);
   session = null;
 
   void (async () => {
@@ -582,6 +607,7 @@ function registerIPC() {
     if (session) {
       if (session.pollTimer) clearInterval(session.pollTimer);
       if (session.endTimer) clearTimeout(session.endTimer);
+      closeToastWindow();
     }
     const now = Date.now();
     session = {
@@ -604,7 +630,8 @@ function registerIPC() {
       driftDestination: null,
       driftingSince: null,
       distractionHistory: {},
-      nudgeSnoozedUntil: {},
+      snoozedUntil: new Map(),
+      exemptApps: new Set(),
       stuckRollingLog: [],
       idleSoftFired: false,
       blockedApps: new Map(),
@@ -664,7 +691,9 @@ function registerIPC() {
   );
 
   ipcMain.handle(IPC.DISMISS_NUDGE, (event) => {
-    if (isNudgeWindowSender(event.sender)) {
+    if (isToastWindowSender(event.sender)) {
+      closeToastWindow();
+    } else if (isNudgeWindowSender(event.sender)) {
       closeNudgeWindow();
     } else if (event.sender === mainWindow?.webContents) {
       closeCheckinNudge();
@@ -677,27 +706,33 @@ function registerIPC() {
 
   ipcMain.handle(IPC.GET_SETTINGS, () => getSettingsSnapshot(settings));
 
-  ipcMain.handle(IPC.REQUEST_GHOST_CHAT, (_e, reason?: string) => {
-    mainWindow?.webContents.send(IPC.OPEN_GHOST_CHAT, {
-      trigger: "stuck",
+  ipcMain.handle(IPC.REQUEST_GHOST_CHAT, (event, reason?: string) => {
+    if (!mainWindow) return;
+    mainWindow.webContents.send(IPC.OPEN_GHOST_CHAT, {
+      trigger: isToastWindowSender(event.sender) ? "distraction" : "stuck",
       prefillMessage: reason,
     });
+    // It may be minimized or behind other apps
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    app.focus({ steal: true });
   });
 
-  ipcMain.handle(IPC.SNOOZE_NUDGE, (_e, appName?: string) => {
-    if (!session) return;
-    const snoozeUntil = Date.now() + 60 * 1000;
-    // Snooze both, so neither distraction-firm nor pattern fires for 60s
-    session.nudgeSnoozedUntil["distraction-firm"] = Math.max(
-      session.nudgeSnoozedUntil["distraction-firm"] ?? 0,
-      snoozeUntil,
-    );
-    session.nudgeSnoozedUntil["pattern-observational"] = Math.max(
-      session.nudgeSnoozedUntil["pattern-observational"] ?? 0,
-      snoozeUntil,
-    );
-    // Reset entry timer so the drifting time starts fresh after the snooze expires
-    if (appName) session.distractionStartTime = null;
+  ipcMain.handle(IPC.SNOOZE_NUDGE, (event, option: unknown) => {
+    if (!isToastWindowSender(event.sender) || !isSnoozeOption(option)) return;
+    if (!session || toastTarget === null) return;
+    session.snoozedUntil.set(toastTarget, Date.now() + SNOOZE_MS[option]);
+    setDriftAlert(false);
+  });
+
+  ipcMain.handle(IPC.EXEMPT_APP, (event) => {
+    if (!isToastWindowSender(event.sender)) return;
+    if (!session || toastTarget === null) return;
+    session.exemptApps.add(toastTarget);
+  });
+
+  ipcMain.on(IPC.TOAST_HOVER, (event, hovering: unknown) => {
+    if (isToastWindowSender(event.sender)) setToastHover(hovering === true);
   });
 
   ipcMain.handle(IPC.BLOCK_APP, (_e, appName: string, until: number) => {
@@ -724,7 +759,7 @@ function registerIPC() {
     session.sessionCorrections.push(payload);
   });
 
-  // DEBUG: Person 3 can call window.electronAPI.debugNudge('distraction-firm') from DevTools
+  // DEBUG: Person 3 can call window.electronAPI.debugNudge('drifting') from DevTools
   // to trigger any popup type without waiting for real drift to fire.
   ipcMain.handle(IPC.DEBUG_NUDGE, (_e, type: NudgeType) => {
     const fallbacks: Record<NudgeType, NudgePayload> = {
@@ -740,15 +775,27 @@ function registerIPC() {
           ...sessionContext(),
         },
       },
-      "distraction-firm": {
-        type: "distraction-firm",
+      drifting: {
+        type: "drifting",
         tier: 2,
-        message: "you've been here for 2 minutes. your task is still waiting.",
+        message: "drifting on twitter",
         driftType: "distraction",
         context: {
-          appName: "Twitter",
-          driftDurationSec: 120,
-          occurrences: 3,
+          task: "finish calc problem set",
+          appName: "twitter",
+          investedSec: 14 * 60,
+          driftDurationSec: 192,
+          ...sessionContext(),
+        },
+      },
+      neutral: {
+        type: "neutral",
+        tier: 2,
+        message: "on a neutral surface",
+        driftType: "distraction",
+        context: {
+          task: "finish calc problem set",
+          driftDurationSec: 242,
           ...sessionContext(),
         },
       },
@@ -812,6 +859,14 @@ function registerIPC() {
       },
     };
     const payload = fallbacks[type] ?? fallbacks["in-app"];
+
+    // Toasts always open directly. They're silent, and shouldn't count as a real
+    // nudge in the session.
+    if (type === "drifting" || type === "neutral") {
+      toastTarget = null;
+      showToastWindow(payload);
+      return;
+    }
 
     // If there's no active session, fall back to the old debug behavior that
     // directly shows the nudge window + plays sound so devs can test without
@@ -896,6 +951,7 @@ const createWindow = () => {
   mainWindow.on("closed", () => {
     mainWindow = null;
     closeCheckinNudge();
+    closeToastWindow();
   });
 };
 

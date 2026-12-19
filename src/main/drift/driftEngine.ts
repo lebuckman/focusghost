@@ -22,6 +22,7 @@ type DriftEngineDeps = {
   sessionContext: () => SessionContext;
   getSystemIdleTime: () => number;
   getTimings: () => NudgeTimings; // read on every check, so slider changes apply right away
+  setDriftAlert: (on: boolean) => void;
 };
 
 export type DriftEngine = {
@@ -43,6 +44,7 @@ export function createDriftEngine({
   sessionContext,
   getSystemIdleTime,
   getTimings,
+  setDriftAlert,
 }: DriftEngineDeps): DriftEngine {
   async function checkFrequencyDrift(_now: number) {
     // Frequency data is tracked via session.switchLog/switchCount for stats.
@@ -64,6 +66,7 @@ export function createDriftEngine({
     if (category !== "distraction") {
       session.distractionStartTime = null;
       session.driftingSince = null;
+      setDriftAlert(false);
       // A tutorial on a drifting site isn't a departure, so going back to another
       // page there isn't a new arrival
       if (session.driftDestination !== distractionKey)
@@ -71,30 +74,39 @@ export function createDriftEngine({
       return;
     }
 
+    const isHard = activityCategory === "hard-distraction";
+    const blockedUntil =
+      session.blockedApps.get(distractionKey) ??
+      session.blockedApps.get(processName);
+    const isBlocked = blockedUntil !== undefined && now < blockedUntil;
+    // Games and blocked apps have no snooze
+    const isSnoozed =
+      !isHard &&
+      !isBlocked &&
+      now < (session.snoozedUntil.get(distractionKey) ?? 0);
+
     const windowStart = now - PATTERN_WINDOW_SEC * 1000;
     const recentVisits = (
       session.distractionHistory[distractionKey] ?? []
     ).filter((t) => t >= windowStart);
     if (session.driftDestination !== distractionKey) {
       session.driftDestination = distractionKey;
-      recentVisits.push(now);
+      if (!isSnoozed) recentVisits.push(now);
       // Each app or site gets its own clock
       session.distractionStartTime = null;
       session.driftingSince = null;
+      setDriftAlert(!isHard && !isBlocked && !isSnoozed);
     }
     session.distractionHistory[distractionKey] = recentVisits;
-
-    const isHard = activityCategory === "hard-distraction";
-    const blockedUntil =
-      session.blockedApps.get(distractionKey) ??
-      session.blockedApps.get(processName);
-    const isBlocked = blockedUntil !== undefined && now < blockedUntil;
 
     session.driftingSince ??= now;
     if (session.distractionStartTime === null) {
       session.distractionStartTime = now;
       return;
     }
+    // The clock keeps running, so staying put brings the nudge back as soon as
+    // the snooze ends
+    if (isSnoozed) return;
 
     const triggerSec =
       isHard || isBlocked ? QUICK_TRIGGER_SEC : getTimings().driftingSec;
@@ -107,7 +119,8 @@ export function createDriftEngine({
     const isPattern = !isBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
 
     let fired: boolean;
-    if (isHard) {
+    if (isHard || isBlocked) {
+      // Apps the user blocked share the game popup until #28
       fired = await fireNudge({
         type: "distraction-hard",
         tier: 2,
@@ -133,20 +146,14 @@ export function createDriftEngine({
         },
       });
     } else {
-      const blockMsg =
-        isBlocked && blockedUntil
-          ? `${distractionKey.toLowerCase()} is blocked — back to "${session.task}"?`
-          : `you've been on ${distractionKey.toLowerCase()} for ${driftedSec}s. "${session.task}" is still waiting.`;
       fired = await fireNudge({
-        type: "distraction-firm",
+        type: "drifting",
         tier: 2,
-        message: blockMsg,
+        message: `drifting on ${distractionKey}`, // for the log, the toast writes its own
         driftType: "distraction",
         context: {
           appName: distractionKey,
           driftDurationSec: driftedSec,
-          occurrences: 1,
-          blockUntil: isBlocked ? blockedUntil : undefined,
           ...sessionContext(),
         },
       });

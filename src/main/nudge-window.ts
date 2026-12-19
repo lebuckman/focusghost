@@ -8,7 +8,6 @@ declare const MAIN_WINDOW_VITE_NAME: string;
 let nudgeWindow: BrowserWindow | null = null;
 
 const NUDGE_DIMS: Partial<Record<NudgeType, { width: number; height: number }>> = {
-  'distraction-firm':      { width: 480, height: 380 },
   'distraction-hard':      { width: 480, height: 380 },
   'stuck-helpful':         { width: 480, height: 380 },
   'idle-soft':             { width: 480, height: 380 },

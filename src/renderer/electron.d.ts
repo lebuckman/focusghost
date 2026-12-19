@@ -11,6 +11,7 @@ import type {
   StartSessionPayload,
   NudgeType,
 } from "../shared/ipc-contract";
+import type { SnoozeOption } from "../shared/nudge.config";
 
 export {};
 declare global {
@@ -36,7 +37,9 @@ declare global {
       expandWindow: () => void;
       getSettings: () => Promise<AppSettings | undefined>;
       requestGhostChat: (reason?: string) => Promise<void>;
-      snoozeNudge: (appName?: string) => Promise<void>;
+      snoozeNudge: (option: SnoozeOption) => Promise<void>;
+      exemptApp: () => Promise<void>;
+      setToastHover: (hovering: boolean) => void;
       blockApp: (appName: string, until: number) => Promise<void>;
       classifyCorrection: (payload: unknown) => Promise<void>;
       setWindowDim: (dimmed: boolean) => Promise<void>;

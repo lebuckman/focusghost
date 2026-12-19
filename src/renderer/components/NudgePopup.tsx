@@ -10,7 +10,6 @@ interface Props {
   onDismiss: () => void;
   onStuck: (reason?: string) => void;
   onEndSession: () => void;
-  onSnooze?: () => void;
   onBlock?: () => void;
   accent?: string;
 }
@@ -19,11 +18,6 @@ interface Props {
 
 function fmtMin(sec: number): string {
   return `${Math.floor(sec / 60)}m`;
-}
-
-function fmtCountdown(sec: number): string {
-  const s = Math.max(0, sec);
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
 // Window IS the card — PopupShell is a transparent pass-through.
@@ -63,65 +57,6 @@ function Btn({ primary, accent = '#5dd8e6', onClick, children, style }: {
 }
 
 // ── Popup variants ────────────────────────────────────────────────────────────
-
-function DistractionFirm({ nudge, task, remainingSec, onDismiss, onStuck, onSnooze, accent }: Props) {
-  const appName = nudge.context?.appName ?? 'that app';
-  const taskLabel = task || nudge.context?.task || 'your task';
-  const driftSec = nudge.context?.driftDurationSec ?? 0;
-  const driftLabel = driftSec >= 60
-    ? `${Math.floor(driftSec / 60)}m ${driftSec % 60}s`
-    : `${driftSec}s`;
-
-  return (
-    <PopupShell accent="#f87171">
-      <div style={{ padding: '32px 24px 28px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 16 }}>
-          <div style={{ flexShrink: 0 }}>
-            <GhostMascot state="concerned" size={72} tint={accent} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 11, color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#f87171', boxShadow: '0 0 8px #f87171', display: 'inline-block' }} />
-              distraction · {driftLabel}
-            </div>
-            <div style={{ fontSize: 22, color: '#ffffff', fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.01em', marginBottom: 6 }}>
-              {appName.toLowerCase()} again?
-            </div>
-            <div style={{ fontSize: 14, color: '#94a3b8', lineHeight: 1.4 }}>
-              {nudge.message}
-            </div>
-          </div>
-        </div>
-
-        <div style={{
-          background: 'rgba(248,113,113,0.06)',
-          borderLeft: '2px solid #f87171',
-          borderRadius: '0 5px 5px 0',
-          padding: '8px 14px',
-          marginBottom: 16,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-        }}>
-          <div>
-            <div style={{ fontSize: 10, color: '#64748b', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 3 }}>you were working on</div>
-            <div style={{ fontSize: 15, color: '#ffffff', fontWeight: 500 }}>{taskLabel}</div>
-          </div>
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 15, color: '#5dd8e6', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
-            {fmtCountdown(remainingSec)}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Btn onClick={onSnooze ?? onDismiss}>1 more min</Btn>
-          <Btn onClick={onStuck}>i'm stuck</Btn>
-          <Btn primary accent="#5dd8e6" onClick={onDismiss}>back to work</Btn>
-        </div>
-      </div>
-    </PopupShell>
-  );
-}
 
 function DistractionHard({ nudge, investedSec, remainingSec, onDismiss, onEndSession, accent }: Props) {
   const appName = nudge.context?.appName ?? 'that app';
@@ -359,7 +294,6 @@ function PatternObservational({ nudge, onDismiss, onBlock, accent }: Props) {
 
 export function NudgeContent(props: Props) {
   switch (props.nudge.type) {
-    case 'distraction-firm':      return <DistractionFirm      {...props} />;
     case 'distraction-hard':      return <DistractionHard      {...props} />;
     case 'stuck-helpful':         return <StuckHelpful         {...props} />;
     case 'idle-soft':             return <IdleSoft             {...props} />;

@@ -24,7 +24,6 @@ export const NUDGE_MIN_GAP_MS: Partial<Record<NudgeType, number>> = {
 // Old popups use Gemini text, a sound, and voice. New nudges are silent and
 // write their own text, so don't add them here.
 export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
-  "distraction-firm",
   "distraction-hard",
   "stuck-helpful",
   "idle-soft",

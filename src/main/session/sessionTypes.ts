@@ -1,7 +1,6 @@
 import type {
   SwitchEntry,
   NudgeEntry,
-  NudgeType,
   ChatEntry,
   WindowCategory,
 } from "../../shared/ipc-contract";
@@ -27,7 +26,8 @@ export interface SessionState {
   driftDestination: string | null; // drifting app or site the user is on now
   driftingSince: number | null; // when the user got to it, for the time shown on nudges
   distractionHistory: Record<string, number[]>; // arrival times per drifting app or site
-  nudgeSnoozedUntil: Partial<Record<NudgeType, number>>;
+  snoozedUntil: Map<string, number>; // drifting app or site → when its nudges come back
+  exemptApps: Set<string>; // apps and sites that count as focus this session
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog
   idleSoftFired: boolean; // true after idle-soft fires; reset when user is active
   blockedApps: Map<string, number>; // appName → blockedUntil timestamp

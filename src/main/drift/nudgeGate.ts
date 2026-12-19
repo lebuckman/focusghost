@@ -12,9 +12,9 @@ import { NUDGE_DEBOUNCE_MS, NUDGE_MIN_GAP_MS } from "./driftConstants";
 const NUDGE_RANK: Record<NudgeType, number> = {
   "idle-soft": 5,
   "distraction-hard": 4, // the blocking card replaces this popup in #28
-  "distraction-firm": 3,
+  drifting: 3,
   "pattern-observational": 3,
-  // 2 is for the neutral toast (#30)
+  neutral: 2, // nothing fires it until #30
   "stuck-helpful": 1,
   clarify: 1,
   "in-app": 1,
