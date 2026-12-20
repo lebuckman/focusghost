@@ -17,3 +17,16 @@ export interface NudgeToastProps {
   onExempt: () => void;
   onHoverChange: (hovering: boolean) => void;
 }
+
+export interface BlockingContent {
+  app: string; // blocked app or site
+  task: string;
+  line: number; // which body line, see buildBlockingBody
+}
+
+export interface NudgeBlockingProps {
+  content: BlockingContent;
+  onBackToFocus: () => void; // also Esc
+  onEndSession: () => void;
+  onGhostClick: () => void;
+}

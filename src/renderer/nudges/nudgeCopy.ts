@@ -94,3 +94,60 @@ export function formatStateTime(totalSec: number): string {
   if (sec < 60) return `${sec}s`;
   return `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, "0")}s`;
 }
+
+// ── Blocking card ───────────────────────────────────────────────────────────
+// Games are blocked without the user doing anything, so nothing here says the
+// user blocked it.
+
+export function blockingHeadline(app: string): string {
+  return fits(app, APP_NAME_MAX)
+    ? `${app} is on your blocked list.`
+    : "this one's on your blocked list.";
+}
+
+// The four lines, each with shorter versions for long names. Same order in
+// every list, so the line number means the same thing whatever fits.
+const BLOCKING_BODIES: Array<(app: string, task: string) => BodyPart[]> = [
+  (app, task) => [`you drifted off to ${app}. `, { task }, " is still waiting."],
+  (app, task) => [`${app} snuck in. let's get back to `, { task }, "."],
+  (app, task) => [`that's ${app}, not `, { task }, "."],
+  (app, task) => [`${app} pulled you away. `, { task }, " misses you."],
+];
+const BLOCKING_BODIES_NO_TASK: Array<(app: string) => string> = [
+  (app) => `you drifted off to ${app}. your task is still waiting.`,
+  (app) => `${app} snuck in. let's get back to it.`,
+  (app) => `that's ${app}, not your task.`,
+  (app) => `${app} pulled you away. your task misses you.`,
+];
+const BLOCKING_BODIES_NO_APP: Array<(task: string) => BodyPart[]> = [
+  (task) => ["you drifted off. ", { task }, " is still waiting."],
+  (task) => ["something blocked snuck in. let's get back to ", { task }, "."],
+  (task) => ["that's not ", { task }, "."],
+  (task) => ["you got pulled away. ", { task }, " misses you."],
+];
+const BLOCKING_BODIES_NEITHER = [
+  "you drifted off. your task is still waiting.",
+  "something blocked snuck in. let's get back to it.",
+  "that's not your task.",
+  "you got pulled away. your task misses you.",
+];
+
+export const BLOCKING_LINE_COUNT = BLOCKING_BODIES.length;
+
+// line picks one of the four. The main process moves it on every time, so the
+// same line never shows twice in a row.
+export function buildBlockingBody(
+  app: string,
+  task: string,
+  line: number,
+): BodyPart[] {
+  const i =
+    ((Math.floor(line) % BLOCKING_LINE_COUNT) + BLOCKING_LINE_COUNT) %
+    BLOCKING_LINE_COUNT;
+  const hasApp = fits(app, APP_NAME_MAX);
+  const hasTask = fits(task, TASK_NAME_MAX);
+  if (hasApp && hasTask) return BLOCKING_BODIES[i](app, task);
+  if (hasApp) return [BLOCKING_BODIES_NO_TASK[i](app)];
+  if (hasTask) return BLOCKING_BODIES_NO_APP[i](task);
+  return [BLOCKING_BODIES_NEITHER[i]];
+}

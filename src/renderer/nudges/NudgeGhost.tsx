@@ -2,14 +2,21 @@ interface Props {
   tint: string; // body color
   size?: number; // width in px
   blush?: boolean;
+  mood?: "calm" | "angry"; // angry is the blocking card's ghost
 }
 
 // The ghost on nudge windows, drawn from the mockups. The main window keeps its
 // own GhostMascot. Its glow is always cyan, whatever the tint (DESIGN.md).
-export default function NudgeGhost({ tint, size = 68, blush = false }: Props) {
+export default function NudgeGhost({
+  tint,
+  size = 68,
+  blush = false,
+  mood = "calm",
+}: Props) {
+  const isAngry = mood === "angry";
   return (
     <svg
-      className="fg-nudge-ghost"
+      className={isAngry ? "fg-nudge-ghost-angry" : "fg-nudge-ghost"}
       viewBox="0 0 100 110"
       width={size}
       height={(size * 110) / 100}
@@ -27,12 +34,34 @@ export default function NudgeGhost({ tint, size = 68, blush = false }: Props) {
         fill="currentColor"
         opacity={0.95}
       />
-      <ellipse cx={38} cy={46.2} rx={5} ry={2.4} fill="#111" />
-      <ellipse cx={62} cy={46.2} rx={5} ry={2.4} fill="#111" />
-      {blush && (
+      {isAngry ? (
         <>
-          <circle cx={28} cy={60.5} r={4} fill="#f87171" opacity={0.4} />
-          <circle cx={72} cy={60.5} r={4} fill="#f87171" opacity={0.4} />
+          {/* Narrowed eyes and a bigger blush, as in blocking.html */}
+          <ellipse cx={38} cy={47} rx={4.4} ry={3.6} fill="#111" />
+          <ellipse cx={62} cy={47} rx={4.4} ry={3.6} fill="#111" />
+          <circle cx={27} cy={58} r={4.6} fill="#f87171" opacity={0.45} />
+          <circle cx={73} cy={58} r={4.6} fill="#f87171" opacity={0.45} />
+          <text
+            className="fg-nudge-anger"
+            x={74}
+            y={20}
+            fontSize={30}
+            textAnchor="middle"
+            dominantBaseline="middle"
+          >
+            💢
+          </text>
+        </>
+      ) : (
+        <>
+          <ellipse cx={38} cy={46.2} rx={5} ry={2.4} fill="#111" />
+          <ellipse cx={62} cy={46.2} rx={5} ry={2.4} fill="#111" />
+          {blush && (
+            <>
+              <circle cx={28} cy={60.5} r={4} fill="#f87171" opacity={0.4} />
+              <circle cx={72} cy={60.5} r={4} fill="#f87171" opacity={0.4} />
+            </>
+          )}
         </>
       )}
     </svg>
