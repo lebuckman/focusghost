@@ -34,10 +34,6 @@ export default function NudgeView() {
     window.electronAPI.dismissNudge();
     window.electronAPI.endSession();
   };
-  const snooze = () => {
-    window.electronAPI.dismissNudge();
-    window.electronAPI.snoozeNudge(nudge?.context?.appName);
-  };
   const block = () => {
     window.electronAPI.dismissNudge();
     if (nudge?.context?.appName) {
@@ -69,7 +65,6 @@ export default function NudgeView() {
           onDismiss={dismiss}
           onStuck={stuck}
           onEndSession={endSession}
-          onSnooze={snooze}
           onBlock={block}
           accent={ACCENT}
         />

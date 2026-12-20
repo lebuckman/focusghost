@@ -26,6 +26,8 @@ export const IPC = {
   WINDOW_EXPAND: "WINDOW_EXPAND",
   REQUEST_GHOST_CHAT: "REQUEST_GHOST_CHAT",
   SNOOZE_NUDGE: "SNOOZE_NUDGE",
+  EXEMPT_APP: "EXEMPT_APP",
+  TOAST_HOVER: "TOAST_HOVER",
   BLOCK_APP: "BLOCK_APP",
   CLASSIFY_CORRECTION: "CLASSIFY_CORRECTION",
 } as const;
@@ -40,7 +42,8 @@ export type WindowCategory =
   | "unknown";
 export type DriftType = "frequency" | "distraction" | "stuck";
 export type NudgeType =
-  | "distraction-firm"
+  | "drifting"
+  | "neutral"
   | "distraction-hard"
   | "stuck-helpful"
   | "idle-soft"
@@ -118,7 +121,6 @@ export interface NudgePayload {
     remainingSec?: number;
     occurrences?: number;
     streakDays?: number;
-    blockUntil?: number;
     clarificationPayload?: {
       isBrowser: boolean;
       appName?: string;

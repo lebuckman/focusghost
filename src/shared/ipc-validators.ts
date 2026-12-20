@@ -11,6 +11,7 @@ import type {
   NudgeType,
   GhostMessageTrigger,
 } from "./ipc-contract";
+import { SNOOZE_MS, type SnoozeOption } from "./nudge.config";
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -48,7 +49,8 @@ const GHOST_STATES = [
 ] as const satisfies readonly GhostMascotState[];
 
 const NUDGE_TYPES = [
-  "distraction-firm",
+  "drifting",
+  "neutral",
   "distraction-hard",
   "stuck-helpful",
   "idle-soft",
@@ -119,8 +121,6 @@ const isNudgePayload = (value: unknown): value is NudgePayload =>
         isNumber(value.context.occurrences)) &&
       (value.context.streakDays === undefined ||
         isNumber(value.context.streakDays)) &&
-      (value.context.blockUntil === undefined ||
-        isNumber(value.context.blockUntil)) &&
       (value.context.clarificationPayload === undefined ||
         (isObject(value.context.clarificationPayload) &&
           isBoolean(value.context.clarificationPayload.isBrowser) &&
@@ -129,6 +129,9 @@ const isNudgePayload = (value: unknown): value is NudgePayload =>
           (value.context.clarificationPayload.siteName === undefined ||
             isString(value.context.clarificationPayload.siteName)) &&
           isStringArray(value.context.clarificationPayload.titleKeywords)))));
+
+const isSnoozeOption = (value: unknown): value is SnoozeOption =>
+  isString(value) && Object.hasOwn(SNOOZE_MS, value);
 
 const isAppSettings = (value: unknown): value is AppSettings =>
   isObject(value) &&
@@ -175,4 +178,5 @@ export {
   isNudgePayload,
   isSessionRecapPayload,
   isSessionUpdate,
+  isSnoozeOption,
 };

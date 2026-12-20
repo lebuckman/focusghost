@@ -13,6 +13,7 @@ import type {
   StartSessionPayload,
   NudgeType,
 } from "./shared/ipc-contract";
+import type { SnoozeOption } from "./shared/nudge.config";
 import {
   isAppSettings,
   isChatResponsePayload,
@@ -81,7 +82,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ),
   onNudgeDismissed: (cb: () => void) =>
     ipcRenderer.on(IPC.NUDGE_DISMISSED, () => cb()),
-  debugNudge: (type: NudgeType) => ipcRenderer.invoke(IPC.DEBUG_NUDGE, type),
+  debugNudge: (type: NudgeType, context?: NudgePayload["context"]) =>
+    ipcRenderer.invoke(IPC.DEBUG_NUDGE, type, context),
   removeAllListeners: (channel: IPCChannel) =>
     ipcRenderer.removeAllListeners(channel),
   closeWindow: () => ipcRenderer.send(IPC.WINDOW_CLOSE),
@@ -99,8 +101,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
     }),
   requestGhostChat: (reason?: string) =>
     ipcRenderer.invoke(IPC.REQUEST_GHOST_CHAT, reason),
-  snoozeNudge: (appName?: string) =>
-    ipcRenderer.invoke(IPC.SNOOZE_NUDGE, appName),
+  snoozeNudge: (option: SnoozeOption) =>
+    ipcRenderer.invoke(IPC.SNOOZE_NUDGE, option),
+  exemptApp: () => ipcRenderer.invoke(IPC.EXEMPT_APP),
+  setToastHover: (hovering: boolean) =>
+    ipcRenderer.send(IPC.TOAST_HOVER, hovering),
   blockApp: (appName: string, until: number) =>
     ipcRenderer.invoke(IPC.BLOCK_APP, appName, until),
   classifyCorrection: (payload: unknown) =>

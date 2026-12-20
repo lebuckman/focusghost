@@ -112,7 +112,7 @@ const ENTERTAINMENT_DISTRACTION_RE = /\b(official music video|music video|mukban
 const GAMING_VIDEO_RE = /\b(gameplay|playthrough|game walkthrough|boss fight|let'?s play|gaming)\b/i;
 const EDUCATIONAL_RE = /\b(tutorial|how.?to|lecture|course|lesson|guide|explained?|learning|walkthrough|crash course|introduction to|beginner.?s? guide|tips and tricks|masterclass|step.?by.?step)\b/i;
 
-const DISTRACTION_SITE_KEYWORDS = [
+export const DISTRACTION_SITE_KEYWORDS = [
   'reddit', 'twitter', 'instagram', 'tiktok', 'twitch', 'netflix',
   'hulu', 'disney+', 'disneyplus', 'peacock', 'facebook', 'snapchat',
   '9gag', 'tumblr', 'espn', 'crunchyroll', 'soundcloud', 'bandcamp',

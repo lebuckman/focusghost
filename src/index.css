@@ -7,6 +7,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Nudge tokens, from DESIGN.md */
+:root {
+  --fg-drifting: #facc15;
+  --fg-neutral: #94a3b8;
+
+  --fg-card: #1a1a1a;
+  --fg-menu: #202024;
+  --fg-border: rgba(255, 255, 255, 0.08);
+  --fg-action: #5dd8e6;
+
+  --fg-text: #e5e5e5;
+  --fg-text-strong: #ffffff;
+  --fg-text-muted: #94a3b8;
+
+  --fg-ghost-concerned: #7dc8d8;
+  --fg-ghost-neutral: #6fb8c8;
+
+  --fg-font: "Inter", system-ui, sans-serif;
+  --fg-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
 body {
   background-color: #111111;
   color: #e5e5e5;
@@ -497,5 +518,45 @@ textarea {
   }
   50% {
     transform: translateX(-50%) translateY(-2px);
+  }
+}
+
+/* ─── Nudges ──────────────────────────────────────────────────────────────────── */
+
+/* Nudge windows are transparent, so only the nudge itself shows. A drag area
+   would swallow the mouse, so they have none. */
+.fg-nudge-window,
+.fg-nudge-window body {
+  background: transparent;
+  -webkit-app-region: no-drag;
+}
+
+.fg-nudge-ghost {
+  animation: fgNudgeGhostFloat 4s ease-in-out infinite;
+}
+
+@keyframes fgNudgeGhostFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fgToastDrain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* The toast's progress line keeps draining, because it shows the time left */
+@media (prefers-reduced-motion: reduce) {
+  .fg-nudge-ghost {
+    animation: none;
   }
 }
