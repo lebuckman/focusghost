@@ -859,8 +859,14 @@ function registerIPC() {
     if (!isToastWindowSender(event.sender)) return;
     if (!session || toastTarget === null) return;
     session.exemptApps.add(toastTarget);
-    // Its time so far counts as focus too
+    // Its time so far counts as focus too, and so does the time until the
+    // next tick, which is credited to what's on screen now
     session.ledger.exempt(toastTarget);
+    if (
+      session.slice.exemptKey === toastTarget &&
+      session.slice.category === "distraction"
+    )
+      session.slice = { ...session.slice, category: "focus" };
     refreshTotals(session);
   });
 
