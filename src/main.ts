@@ -493,6 +493,10 @@ async function pollActiveWindow() {
         }
       | undefined;
 
+    // A newer tick may have paused or ended the session while this one
+    // waited. Its window and drift checks would then run on a paused session.
+    if (session !== activeSession || activeSession.pausedAt !== null) return;
+
     if (!win) {
       // No focused window — still advance the timer so the UI doesn't freeze
       mainWindow.webContents.send(
