@@ -418,6 +418,17 @@ function resumeSession(activeSession: SessionState): void {
 // System idle time just after real input
 const REAL_INPUT_MAX_IDLE_SEC = 1;
 
+// Between the suspend event and the actual sleep, a tick can still run, and
+// the user may have just pressed a key. Don't resume then. Limited in time,
+// because a sleep that's called off may never send "resume".
+const GOING_TO_SLEEP_MS = 10 * 1000;
+function isGoingToSleep(activeSession: SessionState, now: number): boolean {
+  return (
+    activeSession.suspendedAt !== null &&
+    now - activeSession.suspendedAt < GOING_TO_SLEEP_MS
+  );
+}
+
 // Pauses after the idle time without input, and resumes on the first input,
 // which is when the system idle time drops.
 function updatePause(activeSession: SessionState, now: number): void {
@@ -427,7 +438,7 @@ function updatePause(activeSession: SessionState, now: number): void {
   if (activeSession.pausedAt === null) {
     if (idleSec >= getNudgeTimings(settings).idleSec)
       pauseSession(activeSession, now - idleSec * 1000);
-  } else if (!activeSession.suspended && (idleSec < lastIdleSec || idleSec < 1)) {
+  } else if (!isGoingToSleep(activeSession, now) && (idleSec < lastIdleSec || idleSec < 1)) {
     resumeSession(activeSession);
   }
 }
@@ -745,7 +756,7 @@ function registerIPC() {
       driftSec: 0,
       idleSec: 0,
       pausedAt: null,
-      suspended: false,
+      suspendedAt: null,
       lastIdleSec: 0,
       switchCount: 0,
       // Also ends the session, once the time that counts reaches its length
@@ -1127,12 +1138,12 @@ function registerPowerEvents() {
     const now = Date.now();
     creditTime(session, now);
     pauseSession(session, now - powerMonitor.getSystemIdleTime() * 1000);
-    session.suspended = true;
+    session.suspendedAt = now;
   });
 
   powerMonitor.on("resume", () => {
     if (!session) return;
-    session.suspended = false;
+    session.suspendedAt = null;
     session.lastIdleSec = powerMonitor.getSystemIdleTime();
   });
 }

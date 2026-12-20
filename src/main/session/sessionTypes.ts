@@ -25,7 +25,7 @@ export interface SessionState {
   // Paused while the user is away. Paused time counts as idle and doesn't
   // bring the end closer.
   pausedAt: number | null; // the last input before the pause
-  suspended: boolean; // the computer is asleep, so nothing can resume it
+  suspendedAt: number | null; // when the computer went to sleep
   lastIdleSec: number; // system idle time on the last tick; a drop means input
   switchCount: number;
   pollTimer: ReturnType<typeof setInterval> | null;
