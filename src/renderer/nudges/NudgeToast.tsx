@@ -12,24 +12,10 @@ import {
   pickDriftingTitle,
 } from "./nudgeCopy";
 import type { NudgeToastProps } from "./types";
+import { useReducedMotion } from "./useReducedMotion";
 
 // The small card for the drifting and neutral nudges. Matches toast.html in the
 // mockups and Nudge Surfaces in DESIGN.md.
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(
-    () => window.matchMedia(REDUCED_MOTION).matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia(REDUCED_MOTION);
-    const update = () => setReduced(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
 
 const SnoozeIcon = () => (
   <svg

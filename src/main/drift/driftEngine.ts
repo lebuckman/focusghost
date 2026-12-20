@@ -3,7 +3,6 @@ import type { NudgePayload, WindowCategory } from "../../shared/ipc-contract";
 import type { SessionState } from "../session/sessionTypes";
 import {
   type NudgeTimings,
-  QUICK_TRIGGER_SEC,
   PATTERN_VISIT_COUNT,
   PATTERN_WINDOW_SEC,
   STUCK_SWITCH_COUNT,
@@ -74,16 +73,19 @@ export function createDriftEngine({
       return;
     }
 
-    const isHard = activityCategory === "hard-distraction";
+    // On the block list, in this order: the default list (everything the
+    // classifier calls a game), then the session list (blocked from the pattern
+    // popup). The exempt list wins over both, but never gets here: main.ts
+    // counts exempt apps as focus.
     const blockedUntil =
       session.blockedApps.get(distractionKey) ??
       session.blockedApps.get(processName);
-    const isBlocked = blockedUntil !== undefined && now < blockedUntil;
-    // Games and blocked apps have no snooze
+    const isBlocked =
+      activityCategory === "hard-distraction" ||
+      (blockedUntil !== undefined && now < blockedUntil);
+    // Blocked apps have no snooze
     const isSnoozed =
-      !isHard &&
-      !isBlocked &&
-      now < (session.snoozedUntil.get(distractionKey) ?? 0);
+      !isBlocked && now < (session.snoozedUntil.get(distractionKey) ?? 0);
 
     const windowStart = now - PATTERN_WINDOW_SEC * 1000;
     const recentVisits = (
@@ -95,7 +97,7 @@ export function createDriftEngine({
       // Each app or site gets its own clock
       session.distractionStartTime = null;
       session.driftingSince = null;
-      setDriftAlert(!isHard && !isBlocked && !isSnoozed);
+      setDriftAlert(!isBlocked && !isSnoozed);
     }
     session.distractionHistory[distractionKey] = recentVisits;
 
@@ -108,8 +110,9 @@ export function createDriftEngine({
     // the snooze ends
     if (isSnoozed) return;
 
-    const triggerSec =
-      isHard || isBlocked ? QUICK_TRIGGER_SEC : getTimings().driftingSec;
+    const triggerSec = isBlocked
+      ? getTimings().blockingSec
+      : getTimings().driftingSec;
     const consecutiveSec = (now - session.distractionStartTime) / 1000;
     if (consecutiveSec < triggerSec) return;
 
@@ -119,12 +122,11 @@ export function createDriftEngine({
     const isPattern = !isBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
 
     let fired: boolean;
-    if (isHard || isBlocked) {
-      // Apps the user blocked share the game popup until #28
+    if (isBlocked) {
       fired = await fireNudge({
-        type: "distraction-hard",
+        type: "blocking",
         tier: 2,
-        message: `${distractionKey.toLowerCase()} — eyes on me. back to "${session.task}".`,
+        message: `blocked: ${distractionKey}`, // for the log, the card writes its own
         driftType: "distraction",
         context: {
           appName: distractionKey,
@@ -165,7 +167,7 @@ export function createDriftEngine({
     if (!fired) return;
     session.distractionStartTime = null;
     // Start counting over, so staying doesn't repeat the pattern nudge
-    if (!isHard && isPattern) session.distractionHistory[distractionKey] = [];
+    if (isPattern) session.distractionHistory[distractionKey] = [];
   }
 
   async function checkStuckDrift(now: number) {

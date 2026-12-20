@@ -10,12 +10,14 @@
 /* Nudge tokens, from DESIGN.md */
 :root {
   --fg-drifting: #facc15;
+  --fg-blocked: #f87171;
   --fg-neutral: #94a3b8;
 
   --fg-card: #1a1a1a;
   --fg-menu: #202024;
   --fg-border: rgba(255, 255, 255, 0.08);
   --fg-action: #5dd8e6;
+  --fg-action-ink: #08222a;
 
   --fg-text: #e5e5e5;
   --fg-text-strong: #ffffff;
@@ -23,6 +25,7 @@
 
   --fg-ghost-concerned: #7dc8d8;
   --fg-ghost-neutral: #6fb8c8;
+  --fg-ghost-angry: #7dc8d8;
 
   --fg-font: "Inter", system-ui, sans-serif;
   --fg-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -554,9 +557,72 @@ textarea {
   }
 }
 
+/* Blocking card */
+.fg-nudge-ghost-angry {
+  animation: fgNudgeGhostWobble 1.4s ease-in-out infinite;
+}
+
+@keyframes fgNudgeGhostWobble {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.fg-nudge-anger {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fgNudgeAngerPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes fgNudgeAngerPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes fgNudgeCardShake {
+  15% {
+    transform: translateX(-7px);
+  }
+  30% {
+    transform: translateX(6px);
+  }
+  45% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  78% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Keyboard focus on nudge buttons, for WCAG AA */
+.fg-nudge-button:focus {
+  outline: none;
+}
+.fg-nudge-button:focus-visible {
+  outline: 2px solid var(--fg-action);
+  outline-offset: 3px;
+}
+
 /* The toast's progress line keeps draining, because it shows the time left */
 @media (prefers-reduced-motion: reduce) {
-  .fg-nudge-ghost {
+  .fg-nudge-ghost,
+  .fg-nudge-ghost-angry,
+  .fg-nudge-anger {
     animation: none;
   }
 }

@@ -51,7 +51,7 @@ const GHOST_STATES = [
 const NUDGE_TYPES = [
   "drifting",
   "neutral",
-  "distraction-hard",
+  "blocking",
   "stuck-helpful",
   "idle-soft",
   "pattern-observational",

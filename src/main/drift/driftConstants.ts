@@ -15,16 +15,9 @@ export const QUIET_PERIOD_MS: Record<AppSettings["nudgeSensitivity"], number> =
 // The same nudge can't fire twice within this long.
 export const NUDGE_DEBOUNCE_MS = 2 * 1000;
 
-// Longer gaps for nudges that need one. The game popup skips the quiet period
-// and triggers after 1s, so without this it would return as soon as it closed.
-export const NUDGE_MIN_GAP_MS: Partial<Record<NudgeType, number>> = {
-  "distraction-hard": 15 * 1000,
-};
-
 // Old popups use Gemini text, a sound, and voice. New nudges are silent and
 // write their own text, so don't add them here.
 export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
-  "distraction-hard",
   "stuck-helpful",
   "idle-soft",
   "pattern-observational",
@@ -38,7 +31,7 @@ export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
 // Seconds before each nudge fires.
 export type NudgeTimings = {
   idleSec: number; // no mouse or keyboard input
-  blockingSec: number; // on a blocked app or site, used once #28 ships
+  blockingSec: number; // on a blocked app or site
   driftingSec: number; // on a drifting app or site
   neutralSec: number; // on neutral surfaces, used once #30 ships
 };
@@ -73,9 +66,6 @@ export function getNudgeTimings(
     idleSec: settings.inactivityThreshold,
   };
 }
-
-// Games and apps the user blocked get the old popup almost right away.
-export const QUICK_TRIGGER_SEC = 1;
 
 // Arrivals at the same drifting app or site, counting the current one, before
 // the pattern nudge shows instead of the drifting one.

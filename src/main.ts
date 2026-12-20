@@ -34,6 +34,13 @@ import {
   setToastHover,
   keepToastFocus,
 } from "./main/toast-window";
+import {
+  showBlockingWindow,
+  closeBlockingWindow,
+  dismissBlockingWindow,
+  isBlockingWindowSender,
+  keepBlockingFocus,
+} from "./main/blocking-window";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -244,6 +251,8 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
   if (payload.type === "drifting") {
     toastTarget = payload.context?.appName ?? null;
     nudgeGate.markShown(ticket, showToastWindow(finalPayload, onClosed));
+  } else if (payload.type === "blocking") {
+    nudgeGate.markShown(ticket, showBlockingWindow(finalPayload, onClosed));
   } else if (isInterrupt) {
     nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
   } else {
@@ -324,6 +333,14 @@ async function checkClarification(
     },
   });
   if (fired) activeSession.pendingClarifications.add(clarifyKey);
+}
+
+// Brings the main window forward. It may be minimized or behind other apps.
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  app.focus({ steal: true });
 }
 
 // ── Drift detection ───────────────────────────────────────────────────────────
@@ -427,10 +444,9 @@ async function pollActiveWindow() {
         tabTitle.slice(0, 50))
       : appName;
 
-    // Exempt apps and sites count as focus. Games can't be exempt yet (#28).
-    const isExempt =
-      activityCategory !== "hard-distraction" &&
-      session.exemptApps.has(distractionKey);
+    // Exempt apps and sites count as focus. This is the last step of the
+    // block list, so it wins over games and apps blocked this session.
+    const isExempt = session.exemptApps.has(distractionKey);
     const trueCategory = isExempt
       ? "focus"
       : mapActivityToWindow(activityCategory);
@@ -580,6 +596,7 @@ function endSession() {
   }
   void stopNudgeSpeech();
   closeToastWindow();
+  closeBlockingWindow();
   setDriftAlert(false);
   session = null;
 
@@ -609,6 +626,7 @@ function registerIPC() {
       if (session.pollTimer) clearInterval(session.pollTimer);
       if (session.endTimer) clearTimeout(session.endTimer);
       closeToastWindow();
+      closeBlockingWindow();
     }
     const now = Date.now();
     session = {
@@ -649,8 +667,12 @@ function registerIPC() {
     });
   });
 
-  ipcMain.handle(IPC.END_SESSION, () => {
+  ipcMain.handle(IPC.END_SESSION, (event) => {
+    // From the blocking card, the recap should come up in front
+    const fromCard = isBlockingWindowSender(event.sender);
+    if (fromCard) keepBlockingFocus();
     endSession();
+    if (fromCard) showMainWindow();
   });
 
   ipcMain.handle(
@@ -694,6 +716,8 @@ function registerIPC() {
   ipcMain.handle(IPC.DISMISS_NUDGE, (event) => {
     if (isToastWindowSender(event.sender)) {
       closeToastWindow();
+    } else if (isBlockingWindowSender(event.sender)) {
+      dismissBlockingWindow();
     } else if (isNudgeWindowSender(event.sender)) {
       closeNudgeWindow();
     } else if (event.sender === mainWindow?.webContents) {
@@ -709,15 +733,16 @@ function registerIPC() {
 
   ipcMain.handle(IPC.REQUEST_GHOST_CHAT, (event, reason?: string) => {
     if (!mainWindow) return;
+    const fromNudge =
+      isToastWindowSender(event.sender) ||
+      isBlockingWindowSender(event.sender);
     mainWindow.webContents.send(IPC.OPEN_GHOST_CHAT, {
-      trigger: isToastWindowSender(event.sender) ? "distraction" : "stuck",
+      trigger: fromNudge ? "distraction" : "stuck",
       prefillMessage: reason,
     });
     keepToastFocus();
-    // It may be minimized or behind other apps
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    app.focus({ steal: true });
+    keepBlockingFocus();
+    showMainWindow();
   });
 
   ipcMain.handle(IPC.SNOOZE_NUDGE, (event, option: unknown) => {
@@ -740,8 +765,10 @@ function registerIPC() {
   ipcMain.handle(IPC.BLOCK_APP, (_e, appName: string, until: number) => {
     if (!session) return;
     session.blockedApps.set(appName, until);
-    // Reset distraction timer so the 1s threshold fires immediately on next visit
+    // Restart the clock, so the blocking card comes after its own delay. The
+    // app no longer counts as drifting, so stop the Dock bounce.
     session.distractionStartTime = null;
+    setDriftAlert(false);
   });
 
   ipcMain.handle(IPC.SET_WINDOW_DIM, (_e, dimmed: boolean) => {
@@ -799,16 +826,15 @@ function registerIPC() {
           driftDurationSec: 242,
         },
       },
-      "distraction-hard": {
-        type: "distraction-hard",
+      blocking: {
+        type: "blocking",
         tier: 2,
-        message:
-          "past-you set this session for a reason. future-you will thank you for getting back.",
+        message: "blocked: twitter",
         driftType: "distraction",
         context: {
-          appName: "Steam",
-          driftDurationSec: 180,
-          ...sessionContext(),
+          task: "finish calc problem set",
+          appName: "twitter",
+          driftDurationSec: 5,
         },
       },
       "stuck-helpful": {
@@ -864,11 +890,15 @@ function registerIPC() {
       context: { ...fallback.context, ...context },
     };
 
-    // Toasts always open directly. They're silent, and shouldn't count as a real
-    // nudge in the session.
+    // New nudges always open directly. They're silent, and shouldn't count as
+    // a real nudge in the session.
     if (type === "drifting" || type === "neutral") {
       toastTarget = null;
       showToastWindow(payload);
+      return;
+    }
+    if (type === "blocking") {
+      showBlockingWindow(payload);
       return;
     }
 
@@ -956,6 +986,7 @@ const createWindow = () => {
     mainWindow = null;
     closeCheckinNudge();
     closeToastWindow();
+    closeBlockingWindow();
   });
 };
 

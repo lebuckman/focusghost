@@ -1,5 +1,5 @@
 import type { NudgeType } from "../../shared/ipc-contract";
-import { NUDGE_DEBOUNCE_MS, NUDGE_MIN_GAP_MS } from "./driftConstants";
+import { NUDGE_DEBOUNCE_MS } from "./driftConstants";
 
 /**
  * Decides whether a nudge may open. It covers every nudge surface, so the old
@@ -11,7 +11,7 @@ import { NUDGE_DEBOUNCE_MS, NUDGE_MIN_GAP_MS } from "./driftConstants";
 // A higher rank replaces a lower one. Equal ranks never replace each other.
 const NUDGE_RANK: Record<NudgeType, number> = {
   "idle-soft": 5,
-  "distraction-hard": 4, // the blocking card replaces this popup in #28
+  blocking: 4,
   drifting: 3,
   "pattern-observational": 3,
   neutral: 2, // nothing fires it until #30
@@ -21,7 +21,7 @@ const NUDGE_RANK: Record<NudgeType, number> = {
   "milestone-positive": 0,
 };
 
-const SKIPS_QUIET_PERIOD = new Set<NudgeType>(["idle-soft", "distraction-hard"]);
+const SKIPS_QUIET_PERIOD = new Set<NudgeType>(["idle-soft", "blocking"]);
 
 // Held by a nudge from the moment it's allowed until it closes.
 export type NudgeTicket = {
@@ -58,8 +58,7 @@ export function createNudgeGate({
     if (active && NUDGE_RANK[type] <= NUDGE_RANK[active.type]) return null;
 
     const usedAt = lastUsedAt[type];
-    const minGapMs = NUDGE_MIN_GAP_MS[type] ?? NUDGE_DEBOUNCE_MS;
-    if (usedAt !== undefined && time - usedAt < minGapMs) return null;
+    if (usedAt !== undefined && time - usedAt < NUDGE_DEBOUNCE_MS) return null;
 
     const isQuiet =
       lastClosedAt !== null && time - lastClosedAt < getQuietPeriodMs();
