@@ -54,7 +54,6 @@ const NUDGE_TYPES = [
   "blocking",
   "idle",
   "stuck-helpful",
-  "idle-soft",
   "pattern-observational",
   "milestone-positive",
   "in-app",

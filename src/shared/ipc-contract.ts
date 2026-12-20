@@ -47,7 +47,6 @@ export type NudgeType =
   | "blocking"
   | "idle"
   | "stuck-helpful"
-  | "idle-soft"
   | "pattern-observational"
   | "milestone-positive"
   | "in-app"

@@ -958,14 +958,6 @@ function registerIPC() {
         driftType: "stuck",
         context: { ...sessionContext() },
       },
-      "idle-soft": {
-        type: "idle-soft",
-        tier: 2,
-        message:
-          "no movement for 4 minutes. taking a quick break, or did i lose you?",
-        driftType: "distraction",
-        context: { ...sessionContext() },
-      },
       "pattern-observational": {
         type: "pattern-observational",
         tier: 2,
