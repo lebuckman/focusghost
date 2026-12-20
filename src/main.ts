@@ -415,6 +415,9 @@ function resumeSession(activeSession: SessionState): void {
   activeSession.driftingSince = null;
 }
 
+// System idle time just after real input
+const REAL_INPUT_MAX_IDLE_SEC = 1;
+
 // Pauses after the idle time without input, and resumes on the first input,
 // which is when the system idle time drops.
 function updatePause(activeSession: SessionState, now: number): void {
@@ -818,8 +821,13 @@ function registerIPC() {
 
   ipcMain.handle(IPC.DISMISS_NUDGE, (event) => {
     if (isIdleWindowSender(event.sender)) {
-      // Any input on the idle overlay: the user is back
-      if (session) resumeSession(session);
+      // Input on the idle overlay. A window appearing under a still pointer
+      // can send a mouse event too, so while paused only real input, which
+      // resets the system idle time, brings the user back.
+      if (session?.pausedAt != null) {
+        if (powerMonitor.getSystemIdleTime() > REAL_INPUT_MAX_IDLE_SEC) return;
+        resumeSession(session);
+      }
       fadeOutIdleWindow();
     } else if (isToastWindowSender(event.sender)) {
       closeToastWindow();

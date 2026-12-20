@@ -8,6 +8,9 @@ const FADE_MS = 500;
 // Input this soon after opening is ignored, so the pointer still settling
 // doesn't close the overlay as it comes up
 const ARM_DELAY_MS = 700;
+// The main process ignores input that wasn't real, so keep reporting, but
+// not on every mouse event
+const REPORT_EVERY_MS = 250;
 
 // Everything inside one display's idle window: the dimming, the sleeping ghost
 // and the hint. It has no buttons and never closes by itself. Any mouse or
@@ -16,7 +19,7 @@ const ARM_DELAY_MS = 700;
 export default function NudgeIdleWindow() {
   const [show, setShow] = useState(false);
   const armed = useRef(false);
-  const reported = useRef(false);
+  const lastReport = useRef(0);
 
   // The page loads before its window is on screen. Wait for that, so the fade
   // in isn't over before anyone sees it.
@@ -33,8 +36,9 @@ export default function NudgeIdleWindow() {
   useEffect(() => {
     const armTimer = setTimeout(() => (armed.current = true), ARM_DELAY_MS);
     const onInput = () => {
-      if (!armed.current || reported.current) return;
-      reported.current = true;
+      const now = Date.now();
+      if (!armed.current || now - lastReport.current < REPORT_EVERY_MS) return;
+      lastReport.current = now;
       window.electronAPI.dismissNudge();
     };
     window.addEventListener("mousemove", onInput);
