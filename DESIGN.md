@@ -407,6 +407,7 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 - Label: red dot and "blocked" (14px, Inter 500, `#f87171`)
 - Headline: "[app] is on your blocked list." (34px, Inter 500, `#ffffff`)
 - Body (20px, Inter 400, `#94a3b8`, task name in `#ffffff`): rotating line from per-nudge list, e.g. "[app] pulled you away. [task] misses you." Never say "again". No two identical consecutive lines; dynamic text uses actual app name and declared task.
+- Long names: same limits as the toast (app over 14 characters, task over 26). The headline becomes "this one's on your blocked list.", and the body switches to a shorter line. The copy never says "site", because games are apps too.
 - CTA 1: "back to focus" — nudge primary button (`#5dd8e6` fill, `#08222a` text, 18px). Dismisses the card, and so does Esc.
 - CTA 2: "end session" — quiet outlined button, `#94a3b8` text, turning `#f87171` on hover. Navigates to session summary.
 - No auto-dismiss. No cooldown. If the user stays on the blocked app or returns to it, the card fires again after the same delay.
