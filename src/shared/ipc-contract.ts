@@ -44,7 +44,7 @@ export type DriftType = "frequency" | "distraction" | "stuck";
 export type NudgeType =
   | "drifting"
   | "neutral"
-  | "distraction-hard"
+  | "blocking"
   | "stuck-helpful"
   | "idle-soft"
   | "pattern-observational"

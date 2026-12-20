@@ -1,6 +1,7 @@
 import { app, BrowserWindow, screen } from "electron";
 import path from "path";
 import type { NudgePayload } from "../shared/ipc-contract";
+import { returnFocusToPreviousApp } from "./focus-return";
 
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string;
 declare const MAIN_WINDOW_VITE_NAME: string;
@@ -32,16 +33,10 @@ function noteToastClick(): void {
   if (Date.now() - becameActiveAt < CLICK_SWITCH_MS) tookFocus = true;
 }
 
-// Hiding the app is the only way Electron can return to the previous app. The
-// windows come straight back, without focus.
 function giveBackFocus(): void {
   if (!tookFocus) return;
   tookFocus = false;
-  const windows = BrowserWindow.getAllWindows().filter((w) => w.isVisible());
-  app.once("did-resign-active", () => {
-    for (const w of windows) if (!w.isDestroyed()) w.showInactive();
-  });
-  app.hide();
+  returnFocusToPreviousApp();
 }
 
 // For clicks that are meant to open FocusGhost, like the ghost.

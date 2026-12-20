@@ -2,12 +2,23 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './renderer/App';
 import NudgeToastWindow from './renderer/nudges/NudgeToastWindow';
+import NudgeBlockingWindow from './renderer/nudges/NudgeBlockingWindow';
 import './index.css';
 
-// The toast window loads this same page with ?view=nudge-toast
-const isToastView =
-  new URLSearchParams(window.location.search).get('view') === 'nudge-toast';
-if (isToastView) document.documentElement.classList.add('fg-nudge-window');
+// Nudge windows load this same page with ?view=nudge-toast or nudge-blocking
+const view = new URLSearchParams(window.location.search).get('view');
+const isToastView = view === 'nudge-toast';
+const isBlockingView = view === 'nudge-blocking';
+if (isToastView || isBlockingView)
+  document.documentElement.classList.add('fg-nudge-window');
 
 const root = createRoot(document.getElementById('root')!);
-root.render(isToastView ? <NudgeToastWindow /> : <App />);
+root.render(
+  isToastView ? (
+    <NudgeToastWindow />
+  ) : isBlockingView ? (
+    <NudgeBlockingWindow />
+  ) : (
+    <App />
+  ),
+);

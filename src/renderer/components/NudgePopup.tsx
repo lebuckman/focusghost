@@ -16,10 +16,6 @@ interface Props {
 
 // ── Shared primitives ─────────────────────────────────────────────────────────
 
-function fmtMin(sec: number): string {
-  return `${Math.floor(sec / 60)}m`;
-}
-
 // Window IS the card — PopupShell is a transparent pass-through.
 // OS provides the rounded corners and frame; no fake chrome needed.
 function PopupShell({ children, accent: _accent }: { accent?: string; children: React.ReactNode }) {
@@ -57,50 +53,6 @@ function Btn({ primary, accent = '#5dd8e6', onClick, children, style }: {
 }
 
 // ── Popup variants ────────────────────────────────────────────────────────────
-
-function DistractionHard({ nudge, investedSec, remainingSec, onDismiss, onEndSession, accent }: Props) {
-  const appName = nudge.context?.appName ?? 'that app';
-
-  return (
-    <PopupShell accent="#f87171">
-      <div style={{ padding: '32px 24px 28px', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 80% 20%, rgba(248,113,113,0.08), transparent 50%)', pointerEvents: 'none' }} />
-        <div style={{ position: 'relative' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-            <GhostMascot state="concerned" size={72} tint={accent} />
-            <div>
-              <div style={{ fontSize: 11, color: '#f87171', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 4 }}>hard interrupt</div>
-              <div style={{ fontSize: 22, color: '#ffffff', fontWeight: 700, letterSpacing: '-0.02em' }}>hey — eyes on me.</div>
-            </div>
-          </div>
-
-          <div style={{ fontSize: 14, color: '#94a3b8', lineHeight: 1.5, marginBottom: 16 }}>
-            you opened <span style={{ color: '#f87171', fontWeight: 500 }}>{appName}</span> during your session.{' '}
-            {nudge.message}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 16 }}>
-            {[
-              { label: 'invested',  value: fmtMin(investedSec),  color: '#5dd8e6' },
-              { label: 'remaining', value: fmtMin(remainingSec), color: '#e5e5e5' },
-              { label: 'streak',    value: '—',                  color: '#facc15' },
-            ].map(s => (
-              <div key={s.label} style={{ background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.06)', borderRadius: 6, padding: '8px 12px' }}>
-                <div style={{ fontSize: 9, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>{s.label}</div>
-                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 15, color: s.color, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', alignItems: 'center' }}>
-            <Btn onClick={onEndSession} style={{ color: '#64748b', border: '1px solid rgba(255,255,255,0.08)', fontSize: 13 }}>end session early</Btn>
-            <Btn primary accent="#5dd8e6" onClick={onDismiss}>back to focus →</Btn>
-          </div>
-        </div>
-      </div>
-    </PopupShell>
-  );
-}
 
 function StuckHelpful({ nudge, onDismiss, onStuck, accent }: Props) {
   const chips = ["don't know where to start", 'syntax/error', "logic isn't clicking", 'just thinking', "i'm fine"];
@@ -294,7 +246,6 @@ function PatternObservational({ nudge, onDismiss, onBlock, accent }: Props) {
 
 export function NudgeContent(props: Props) {
   switch (props.nudge.type) {
-    case 'distraction-hard':      return <DistractionHard      {...props} />;
     case 'stuck-helpful':         return <StuckHelpful         {...props} />;
     case 'idle-soft':             return <IdleSoft             {...props} />;
     case 'milestone-positive':    return <MilestonePositive    {...props} />;
