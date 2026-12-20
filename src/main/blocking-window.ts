@@ -53,6 +53,8 @@ export function showBlockingWindow(
     fullscreenable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
+    // macOS keeps windows below the menu bar unless this is set
+    enableLargerThanScreen: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -88,6 +90,9 @@ export function showBlockingWindow(
 
   win.once("ready-to-show", () => {
     win.show();
+    // macOS moves the window down when it shows, so put it back over the
+    // menu bar
+    win.setBounds(bounds);
     // On macOS, focus() alone doesn't bring an app in the background forward
     app.focus({ steal: true });
     win.focus();
