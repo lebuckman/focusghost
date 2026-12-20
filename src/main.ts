@@ -519,12 +519,14 @@ async function pollActiveWindow() {
     // Distraction tracking key: site name for browsers, app name for desktop apps.
     // The title is the last resort, because it changes on every page of a site.
     const isCurrentlyBrowser = isBrowserApp(appName, bundleId);
-    const distractionKey = isCurrentlyBrowser
+    const siteName = isCurrentlyBrowser
       ? (extractSiteName(tabTitle) ??
         DISTRACTION_SITE_KEYWORDS.find((site) =>
           tabTitle.toLowerCase().includes(site),
-        ) ??
-        tabTitle.slice(0, 50))
+        ))
+      : undefined;
+    const distractionKey = isCurrentlyBrowser
+      ? (siteName ?? tabTitle.slice(0, 50))
       : appName;
 
     // Exempt apps and sites count as focus. This is the last step of the
@@ -592,7 +594,13 @@ async function pollActiveWindow() {
     }
 
     // The next tick counts the time until then toward this
-    session.slice = { label: appName, exemptKey: distractionKey, category };
+    // The recap lists sites, not browsers. An unknown site goes under the
+    // browser, so each page title doesn't get its own row.
+    session.slice = {
+      label: siteName ?? appName,
+      exemptKey: distractionKey,
+      category,
+    };
 
     mainWindow.webContents.send(
       IPC.SESSION_UPDATE,
@@ -835,6 +843,9 @@ function registerIPC() {
     if (!isToastWindowSender(event.sender)) return;
     if (!session || toastTarget === null) return;
     session.exemptApps.add(toastTarget);
+    // Its time so far counts as focus too
+    session.ledger.exempt(toastTarget);
+    refreshTotals(session);
   });
 
   ipcMain.on(IPC.TOAST_HOVER, (event, hovering: unknown) => {
