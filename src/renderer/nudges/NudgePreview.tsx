@@ -27,6 +27,22 @@ const SAMPLES: Sample[] = [
     context: { driftDurationSec: 8 },
   },
   { label: "neutral", type: "neutral" },
+  { label: "blocking", type: "blocking" },
+  {
+    label: "blocking, game",
+    type: "blocking",
+    context: { appName: "Steam" },
+  },
+  {
+    label: "blocking, long app",
+    type: "blocking",
+    context: { appName: LONG_APP },
+  },
+  {
+    label: "blocking, long app and task",
+    type: "blocking",
+    context: { appName: LONG_APP, task: LONG_TASK },
+  },
 ];
 
 const button: React.CSSProperties = {
