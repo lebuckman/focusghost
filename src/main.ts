@@ -41,6 +41,12 @@ import {
   isBlockingWindowSender,
   keepBlockingFocus,
 } from "./main/blocking-window";
+import {
+  showIdleWindow,
+  closeIdleWindow,
+  fadeOutIdleWindow,
+  isIdleWindowSender,
+} from "./main/idle-window";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -254,6 +260,8 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
     nudgeGate.markShown(ticket, showToastWindow(finalPayload, onClosed));
   } else if (payload.type === "blocking") {
     nudgeGate.markShown(ticket, showBlockingWindow(finalPayload, onClosed));
+  } else if (payload.type === "idle") {
+    nudgeGate.markShown(ticket, showIdleWindow(onClosed));
   } else if (isInterrupt) {
     nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
   } else {
@@ -398,7 +406,9 @@ function pauseSession(activeSession: SessionState, from: number): void {
 
 function resumeSession(activeSession: SessionState): void {
   if (activeSession.pausedAt === null) return;
+  creditTime(activeSession, Date.now()); // the time away so far is idle
   activeSession.pausedAt = null;
+  fadeOutIdleWindow();
   // Each drifting clock starts over, so coming back to a drifting site
   // doesn't bring its toast right away
   activeSession.distractionStartTime = null;
@@ -679,6 +689,7 @@ function endSession() {
   void stopNudgeSpeech();
   closeToastWindow();
   closeBlockingWindow();
+  closeIdleWindow();
   setDriftAlert(false);
   session = null;
 
@@ -708,6 +719,7 @@ function registerIPC() {
       if (session.pollTimer) clearInterval(session.pollTimer);
       closeToastWindow();
       closeBlockingWindow();
+      closeIdleWindow();
     }
     const now = Date.now();
     session = {
@@ -739,7 +751,7 @@ function registerIPC() {
       snoozedUntil: new Map(),
       exemptApps: new Set(),
       stuckRollingLog: [],
-      idleSoftFired: false,
+      idleOverlayShown: false,
       blockedApps: new Map(),
       sessionCorrections: [],
       pendingClarifications: new Set(),
@@ -801,7 +813,11 @@ function registerIPC() {
   );
 
   ipcMain.handle(IPC.DISMISS_NUDGE, (event) => {
-    if (isToastWindowSender(event.sender)) {
+    if (isIdleWindowSender(event.sender)) {
+      // Any input on the idle overlay: the user is back
+      if (session) resumeSession(session);
+      fadeOutIdleWindow();
+    } else if (isToastWindowSender(event.sender)) {
       closeToastWindow();
     } else if (isBlockingWindowSender(event.sender)) {
       dismissBlockingWindow();
@@ -916,6 +932,13 @@ function registerIPC() {
           driftDurationSec: 242,
         },
       },
+      idle: {
+        type: "idle",
+        tier: 2,
+        message: "still there?",
+        driftType: "distraction",
+        context: { ...sessionContext() },
+      },
       blocking: {
         type: "blocking",
         tier: 2,
@@ -989,6 +1012,11 @@ function registerIPC() {
     }
     if (type === "blocking") {
       showBlockingWindow(payload);
+      return;
+    }
+    // Only the overlay. The session doesn't pause.
+    if (type === "idle") {
+      showIdleWindow();
       return;
     }
 
@@ -1077,6 +1105,7 @@ const createWindow = () => {
     closeCheckinNudge();
     closeToastWindow();
     closeBlockingWindow();
+    closeIdleWindow();
   });
 };
 

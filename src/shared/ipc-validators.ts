@@ -52,6 +52,7 @@ const NUDGE_TYPES = [
   "drifting",
   "neutral",
   "blocking",
+  "idle",
   "stuck-helpful",
   "idle-soft",
   "pattern-observational",

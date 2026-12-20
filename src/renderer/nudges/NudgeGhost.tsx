@@ -2,7 +2,7 @@ interface Props {
   tint: string; // body color
   size?: number; // width in px
   blush?: boolean;
-  mood?: "calm" | "angry"; // angry is the blocking card's ghost
+  mood?: "calm" | "angry" | "sleepy"; // angry: blocking card, sleepy: idle overlay
 }
 
 // The ghost on nudge windows, drawn from the mockups. The main window keeps its
@@ -14,9 +14,14 @@ export default function NudgeGhost({
   mood = "calm",
 }: Props) {
   const isAngry = mood === "angry";
+  const className = {
+    calm: "fg-nudge-ghost",
+    angry: "fg-nudge-ghost-angry",
+    sleepy: "fg-nudge-ghost-sleepy",
+  }[mood];
   return (
     <svg
-      className={isAngry ? "fg-nudge-ghost-angry" : "fg-nudge-ghost"}
+      className={className}
       viewBox="0 0 100 110"
       width={size}
       height={(size * 110) / 100}
@@ -34,7 +39,13 @@ export default function NudgeGhost({
         fill="currentColor"
         opacity={0.95}
       />
-      {isAngry ? (
+      {mood === "sleepy" ? (
+        <>
+          {/* Closed eyes, as in idle.html */}
+          <path d="M33 46.5 Q38 48 43 46.5" stroke="#111" strokeWidth={2.8} fill="none" strokeLinecap="round" />
+          <path d="M57 46.5 Q62 48 67 46.5" stroke="#111" strokeWidth={2.8} fill="none" strokeLinecap="round" />
+        </>
+      ) : isAngry ? (
         <>
           {/* Narrowed eyes and a bigger blush, as in blocking.html */}
           <ellipse cx={38} cy={47} rx={4.4} ry={3.6} fill="#111" />

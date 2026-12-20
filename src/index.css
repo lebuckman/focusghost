@@ -26,6 +26,7 @@
   --fg-ghost-concerned: #7dc8d8;
   --fg-ghost-neutral: #6fb8c8;
   --fg-ghost-angry: #7dc8d8;
+  --fg-ghost-sleepy: #6fb8c8;
 
   --fg-font: "Inter", system-ui, sans-serif;
   --fg-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -609,6 +610,91 @@ textarea {
   }
 }
 
+/* Idle overlay */
+.fg-nudge-ghost-sleepy {
+  animation: fgNudgeGhostBreathe 4.5s ease-in-out infinite;
+}
+
+@keyframes fgNudgeGhostBreathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.035);
+  }
+}
+
+.fg-idle-ring {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 1.5px solid var(--fg-ghost-sleepy);
+  opacity: 0;
+  animation: fgIdlePulseRing 2.4s ease-out 1 both;
+}
+
+@keyframes fgIdlePulseRing {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+.fg-idle-zzz {
+  position: absolute;
+  top: 58px;
+  right: 66px;
+}
+
+.fg-idle-zzz span {
+  position: absolute;
+  font-family: var(--fg-mono);
+  font-weight: 500;
+  color: var(--fg-ghost-sleepy);
+  opacity: 0;
+  animation: fgIdleZzz 3.6s ease-in-out infinite;
+}
+
+.fg-idle-zzz span:nth-child(1) {
+  font-size: 19px;
+}
+.fg-idle-zzz span:nth-child(2) {
+  font-size: 26px;
+  left: 17px;
+  top: -18px;
+  animation-delay: 0.5s;
+}
+.fg-idle-zzz span:nth-child(3) {
+  font-size: 34px;
+  left: 40px;
+  top: -42px;
+  animation-delay: 1s;
+}
+
+@keyframes fgIdleZzz {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  30%,
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
 /* Keyboard focus on nudge buttons, for WCAG AA */
 .fg-nudge-button:focus {
   outline: none;
@@ -622,7 +708,13 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .fg-nudge-ghost,
   .fg-nudge-ghost-angry,
+  .fg-nudge-ghost-sleepy,
   .fg-nudge-anger {
     animation: none;
+  }
+  /* The idle overlay only fades */
+  .fg-idle-ring,
+  .fg-idle-zzz {
+    display: none;
   }
 }

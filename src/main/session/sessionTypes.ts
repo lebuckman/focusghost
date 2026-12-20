@@ -38,7 +38,7 @@ export interface SessionState {
   snoozedUntil: Map<string, number>; // drifting app or site → when its nudges come back
   exemptApps: Set<string>; // apps and sites that count as focus this session
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog
-  idleSoftFired: boolean; // true after idle-soft fires; reset when user is active
+  idleOverlayShown: boolean; // the idle overlay showed during this pause
   blockedApps: Map<string, number>; // appName → blockedUntil timestamp
   sessionCorrections: import("../../shared/classificationTypes").SessionCorrection[]; // user overrides for this session only
   pendingClarifications: Set<string>; // keys already asked about ("appName:tabTitle")

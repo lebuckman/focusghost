@@ -45,6 +45,7 @@ export type NudgeType =
   | "drifting"
   | "neutral"
   | "blocking"
+  | "idle"
   | "stuck-helpful"
   | "idle-soft"
   | "pattern-observational"

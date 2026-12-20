@@ -10,6 +10,7 @@ import { NUDGE_DEBOUNCE_MS } from "./driftConstants";
 
 // A higher rank replaces a lower one. Equal ranks never replace each other.
 const NUDGE_RANK: Record<NudgeType, number> = {
+  idle: 5,
   "idle-soft": 5,
   blocking: 4,
   drifting: 3,
@@ -21,7 +22,7 @@ const NUDGE_RANK: Record<NudgeType, number> = {
   "milestone-positive": 0,
 };
 
-const SKIPS_QUIET_PERIOD = new Set<NudgeType>(["idle-soft", "blocking"]);
+const SKIPS_QUIET_PERIOD = new Set<NudgeType>(["idle", "idle-soft", "blocking"]);
 
 // Held by a nudge from the moment it's allowed until it closes.
 export type NudgeTicket = {
