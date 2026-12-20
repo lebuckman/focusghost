@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import GhostMascot from '../components/GhostMascot';
 import AppBadge from '../components/AppBadge';
 import MetricChip from '../components/MetricChip';
@@ -240,6 +240,41 @@ function groupSwitches(switches: SwitchEntry[]): ActivityGroup[] {
 }
 
 
+// ─── Welcome back ────────────────────────────────────────────────────────────
+
+const WELCOME_BACK_MS = 3000;
+
+// True for a few seconds after the session resumes from the idle overlay.
+// While paused, the main process reports the category as inactive.
+function useWelcomeBack(category: WindowCategory): boolean {
+  const [show, setShow] = useState(false);
+  const prevCategory = useRef(category);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const was = prevCategory.current;
+    prevCategory.current = category;
+    if (was === 'inactive' && category !== 'inactive') {
+      setShow(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setShow(false), WELCOME_BACK_MS);
+    } else if (category === 'inactive') {
+      setShow(false);
+    }
+  }, [category]);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  return show;
+}
+
+// Takes the place of the current app's name, and fades out on its own
+function WelcomeBack() {
+  return <span className="fg-welcome-back">welcome back</span>;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function ActiveSession({ task, durationMin, sessionUpdate, onOpenChat, onOpenSettings, collapsed, onCollapse, onExpand, accent }: Props) {
@@ -248,6 +283,8 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
   const remaining = Math.max(0, durationSec - sessionUpdate.elapsedSec);
   const progress = Math.min(1, sessionUpdate.elapsedSec / Math.max(1, durationSec));
   const groups = groupSwitches(sessionUpdate.recentSwitches);
+  const welcomeBack = useWelcomeBack(sessionUpdate.category);
+  const ghostState = welcomeBack ? 'happy' : sessionUpdate.ghostState;
 
   const statusDotColor = sessionUpdate.category === 'focus' || sessionUpdate.category === 'research'
     ? '#4ade80'
@@ -271,7 +308,7 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
           onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
           aria-label="open chat"
         >
-          <GhostMascot state={sessionUpdate.ghostState} size={28} tint={accent} category={sessionUpdate.category} />
+          <GhostMascot state={ghostState} size={28} tint={accent} category={sessionUpdate.category} />
         </button>
 
         {/* Status dot */}
@@ -294,7 +331,7 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
             fontSize: 9.5, color: '#737373', marginTop: 1,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>
-            {sessionUpdate.currentApp}
+            {welcomeBack ? <WelcomeBack /> : sessionUpdate.currentApp}
           </div>
         </div>
 
@@ -396,7 +433,7 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
       }}>
         <div style={{ fontSize: 10, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em' }}>now</div>
         <div style={{ fontSize: 12, color: '#e5e5e5', fontWeight: 500, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {sessionUpdate.currentApp}
+          {welcomeBack ? <WelcomeBack /> : sessionUpdate.currentApp}
         </div>
         <AppBadge category={sessionUpdate.category} app={sessionUpdate.currentApp} />
       </div>
@@ -528,7 +565,7 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
         onMouseLeave={e => (e.currentTarget.style.transform = 'scale(1)')}
         aria-label="open chat"
       >
-        <GhostMascot state={sessionUpdate.ghostState} size={40} tint={accent} category={sessionUpdate.category} />
+        <GhostMascot state={ghostState} size={40} tint={accent} category={sessionUpdate.category} />
       </button>
     </div>
   );

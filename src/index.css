@@ -695,6 +695,24 @@ textarea {
   }
 }
 
+/* Main window line after the idle overlay closes */
+.fg-welcome-back {
+  animation: fgWelcomeBack 3s ease both;
+}
+
+@keyframes fgWelcomeBack {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Keyboard focus on nudge buttons, for WCAG AA */
 .fg-nudge-button:focus {
   outline: none;
@@ -710,6 +728,9 @@ textarea {
   .fg-nudge-ghost-angry,
   .fg-nudge-ghost-sleepy,
   .fg-nudge-anger {
+    animation: none;
+  }
+  .fg-welcome-back {
     animation: none;
   }
   /* The idle overlay only fades */
