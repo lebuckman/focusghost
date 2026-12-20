@@ -69,6 +69,7 @@ import {
 } from "./main/settings/settingsService";
 import { buildRecap } from "./main/session/recapService";
 import type { SessionState } from "./main/session/sessionTypes";
+import { createTimeLedger } from "./main/session/timeLedger";
 import {
   OLD_POPUP_TYPES,
   QUIET_PERIOD_MS,
@@ -363,6 +364,15 @@ const {
 
 // ── Poll loop ─────────────────────────────────────────────────────────────────
 
+// Counts the time since the last tick toward what was on screen then, and
+// refreshes the totals the main window and the AI read.
+function creditTime(activeSession: SessionState, now: number): void {
+  activeSession.ledger.credit(now, activeSession.slice);
+  const { focusMs, driftMs } = activeSession.ledger.totals();
+  activeSession.focusSec = Math.round(focusMs / 1000);
+  activeSession.driftSec = Math.round(driftMs / 1000);
+}
+
 function buildSessionUpdate(
   elapsedSec: number,
   appName: string,
@@ -391,6 +401,7 @@ async function pollActiveWindow() {
   if (!session || !mainWindow) return;
   const now = Date.now();
   const elapsedSec = Math.floor((now - session.startTime) / 1000);
+  creditTime(session, now);
 
   try {
     const win = (await getActiveWin()) as
@@ -514,12 +525,8 @@ async function pollActiveWindow() {
       category = "inactive";
     }
 
-    // Accumulate focus/drift in 1-second ticks
-    if (category === "focus" || category === "research") {
-      session.focusSec += 1;
-    } else if (category === "distraction") {
-      session.driftSec += 1;
-    }
+    // The next tick counts the time until then toward this
+    session.slice = { label: appName, exemptKey: distractionKey, category };
 
     mainWindow.webContents.send(
       IPC.SESSION_UPDATE,
@@ -594,6 +601,7 @@ function endSession() {
     clearTimeout(titleSettleTimer);
     titleSettleTimer = null;
   }
+  creditTime(endedSession, Date.now());
   void stopNudgeSpeech();
   closeToastWindow();
   closeBlockingWindow();
@@ -639,6 +647,8 @@ function registerIPC() {
       lastApp: "",
       lastDisplayName: "",
       lastCategory: "unknown",
+      ledger: createTimeLedger(now),
+      slice: { label: "", exemptKey: "", category: "unknown" },
       focusSec: 0,
       driftSec: 0,
       switchCount: 0,

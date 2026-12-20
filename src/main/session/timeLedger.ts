@@ -1,0 +1,104 @@
+import type { WindowCategory } from "../../shared/ipc-contract";
+
+/**
+ * Where a session's time went, as a list of stretches. Every millisecond from
+ * the start to the last credit is in exactly one stretch, so focus, drift and
+ * idle always add up to the session's length.
+ *
+ * Nothing here imports Electron, so it can run against a fake clock.
+ */
+
+// What was on screen. The next credit counts the time until then toward it.
+export type Slice = {
+  label: string; // the row in the recap: the site for browsers, else the app
+  exemptKey: string; // the app or site that exempt and snooze use
+  category: WindowCategory; // "inactive" is idle
+};
+
+type Segment = Slice & { start: number; end: number };
+
+export type LedgerTotals = {
+  focusMs: number; // focus, plus neutral and unknown surfaces, as before
+  driftMs: number;
+  idleMs: number;
+  activeMs: number; // focus and drift: the time that counts toward the session
+};
+
+export type LedgerRow = {
+  app: string;
+  category: WindowCategory;
+  seconds: number;
+};
+
+export type TimeLedger = {
+  credit: (now: number, slice: Slice) => void;
+  totals: () => LedgerTotals;
+  breakdown: () => LedgerRow[];
+};
+
+export const IDLE_SLICE: Slice = {
+  label: "",
+  exemptKey: "",
+  category: "inactive",
+};
+
+const sameSlice = (a: Slice, b: Slice) =>
+  a.label === b.label &&
+  a.exemptKey === b.exemptKey &&
+  a.category === b.category;
+
+export function createTimeLedger(startTime: number): TimeLedger {
+  const segments: Segment[] = [];
+  let creditedUntil = startTime;
+
+  function push(segment: Segment) {
+    const last = segments[segments.length - 1];
+    if (last && last.end === segment.start && sameSlice(last, segment)) {
+      last.end = segment.end;
+    } else {
+      segments.push(segment);
+    }
+  }
+
+  // Counts the time since the last credit toward the slice.
+  function credit(now: number, slice: Slice) {
+    if (now <= creditedUntil) return;
+    push({ ...slice, start: creditedUntil, end: now });
+    creditedUntil = now;
+  }
+
+  function totals(): LedgerTotals {
+    let focusMs = 0;
+    let driftMs = 0;
+    let idleMs = 0;
+    for (const s of segments) {
+      const ms = s.end - s.start;
+      if (s.category === "inactive") idleMs += ms;
+      else if (s.category === "distraction") driftMs += ms;
+      else focusMs += ms;
+    }
+    return { focusMs, driftMs, idleMs, activeMs: focusMs + driftMs };
+  }
+
+  // Time per app or site and category, longest first. Idle isn't an app, and
+  // a stretch before anything was read has no name, so both are left out.
+  function breakdown(): LedgerRow[] {
+    const rows = new Map<string, { app: string; category: WindowCategory; ms: number }>();
+    for (const s of segments) {
+      if (s.category === "inactive" || s.label === "") continue;
+      const id = `${s.category}\u0000${s.label}`;
+      const row = rows.get(id);
+      if (row) row.ms += s.end - s.start;
+      else rows.set(id, { app: s.label, category: s.category, ms: s.end - s.start });
+    }
+    return Array.from(rows.values())
+      .map(({ app, category, ms }) => ({
+        app,
+        category,
+        seconds: Math.round(ms / 1000),
+      }))
+      .sort((a, b) => b.seconds - a.seconds);
+  }
+
+  return { credit, totals, breakdown };
+}

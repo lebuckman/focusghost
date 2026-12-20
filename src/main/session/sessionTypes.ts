@@ -4,6 +4,7 @@ import type {
   ChatEntry,
   WindowCategory,
 } from "../../shared/ipc-contract";
+import type { Slice, TimeLedger } from "./timeLedger";
 
 export interface SessionState {
   task: string;
@@ -15,6 +16,9 @@ export interface SessionState {
   lastApp: string;
   lastDisplayName: string; // comparison key: tab title for browsers, raw title for others
   lastCategory: WindowCategory;
+  // Where the time went. focusSec and driftSec are read from it on every tick.
+  ledger: TimeLedger;
+  slice: Slice; // what's on screen, credited on the next tick
   focusSec: number;
   driftSec: number;
   switchCount: number;
