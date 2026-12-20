@@ -16,14 +16,19 @@ export interface SessionState {
   lastApp: string;
   lastDisplayName: string; // comparison key: tab title for browsers, raw title for others
   lastCategory: WindowCategory;
-  // Where the time went. focusSec and driftSec are read from it on every tick.
+  // Where the time went. The totals are read from it on every tick.
   ledger: TimeLedger;
   slice: Slice; // what's on screen, credited on the next tick
   focusSec: number;
   driftSec: number;
+  idleSec: number;
+  // Paused while the user is away. Paused time counts as idle and doesn't
+  // bring the end closer.
+  pausedAt: number | null; // the last input before the pause
+  suspended: boolean; // the computer is asleep, so nothing can resume it
+  lastIdleSec: number; // system idle time on the last tick; a drop means input
   switchCount: number;
   pollTimer: ReturnType<typeof setInterval> | null;
-  endTimer: ReturnType<typeof setTimeout> | null;
   // drift detection
   lastSwitchTime: number;
   distractionStartTime: number | null; // nudge clock, restarts after each nudge

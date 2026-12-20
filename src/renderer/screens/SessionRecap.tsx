@@ -208,6 +208,27 @@ function GhostTrail({ nodes, accent }: { nodes: TrailNode[]; accent: string }) {
   );
 }
 
+// ── Metric tile ───────────────────────────────────────────────────────────────
+
+interface Metric {
+  label: string;
+  value: string | number;
+  color: string;
+}
+
+function MetricTile({ metric }: { metric: Metric }) {
+  return (
+    <div style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.02) 100%)', backdropFilter: 'blur(8px)', border: '0.5px solid rgba(255,255,255,0.09)', borderRadius: 6, padding: '10px 11px', opacity: 0.85 }}>
+      <div style={{ fontSize: 9, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
+        {metric.label}
+      </div>
+      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, color: metric.color, fontWeight: 500, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
+        {metric.value}
+      </div>
+    </div>
+  );
+}
+
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
 export default function SessionRecap({ recap, onNewSession, onOpenSettings, accent }: Props) {
@@ -216,9 +237,14 @@ export default function SessionRecap({ recap, onNewSession, onOpenSettings, acce
   const completedPct = Math.min(100, Math.round((totalSec / Math.max(1, plannedSec)) * 100));
   const earlyEnd   = totalSec < plannedSec - 5;
 
-  const metrics = [
+  // Times on the first row, counts on the second. Idle isn't a session
+  // state, so it gets no state color.
+  const timeMetrics: Metric[] = [
     { label: 'focus time', value: fmtMin(recap.focusSec),  color: accent    },
     { label: 'drift time', value: fmtMin(recap.driftSec),  color: '#f87171' },
+    { label: 'idle time',  value: fmtMin(recap.idleSec),   color: '#a3a3a3' },
+  ];
+  const countMetrics: Metric[] = [
     { label: 'switches',   value: recap.totalSwitches,     color: '#e5e5e5' },
     { label: 'nudges',     value: recap.nudgesReceived,    color: '#facc15' },
   ];
@@ -337,18 +363,12 @@ export default function SessionRecap({ recap, onNewSession, onOpenSettings, acce
 
       {/* Scrollable body */}
       <div className="fg-scroll" style={{ flex: 1, overflowY: 'auto', padding: '14px 14px' }}>
-        {/* 2×2 metric grid */}
+        {/* Metric grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 6 }}>
+          {timeMetrics.map((m) => <MetricTile key={m.label} metric={m} />)}
+        </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 14 }}>
-          {metrics.map((m) => (
-            <div key={m.label} style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.02) 100%)', backdropFilter: 'blur(8px)', border: '0.5px solid rgba(255,255,255,0.09)', borderRadius: 6, padding: '10px 11px', opacity: 0.85 }}>
-              <div style={{ fontSize: 9, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>
-                {m.label}
-              </div>
-              <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, color: m.color, fontWeight: 500, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
-                {m.value}
-              </div>
-            </div>
-          ))}
+          {countMetrics.map((m) => <MetricTile key={m.label} metric={m} />)}
         </div>
 
         {/* Ghost trail */}

@@ -25,6 +25,7 @@ export function buildRecap(currentSession: SessionState): SessionRecapPayload {
     durationMin: currentSession.durationMin,
     focusSec: currentSession.focusSec,
     driftSec: currentSession.driftSec,
+    idleSec: currentSession.idleSec,
     totalSwitches: currentSession.switchCount,
     nudgesReceived: currentSession.nudgeLog.length,
     nudgesDismissedAsBreak: 0,

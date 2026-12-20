@@ -32,6 +32,7 @@ export type LedgerRow = {
 
 export type TimeLedger = {
   credit: (now: number, slice: Slice) => void;
+  markIdleFrom: (from: number) => void;
   totals: () => LedgerTotals;
   breakdown: () => LedgerRow[];
 };
@@ -67,6 +68,22 @@ export function createTimeLedger(startTime: number): TimeLedger {
     creditedUntil = now;
   }
 
+  // Everything from `from` on becomes idle, because the user was already gone
+  // then. Used when the idle time is reached, counted from the last input.
+  function markIdleFrom(from: number) {
+    const kept = segments.splice(0);
+    for (const s of kept) {
+      if (s.end <= from || s.category === "inactive") {
+        push(s);
+      } else if (s.start >= from) {
+        push({ ...IDLE_SLICE, start: s.start, end: s.end });
+      } else {
+        push({ ...s, end: from });
+        push({ ...IDLE_SLICE, start: from, end: s.end });
+      }
+    }
+  }
+
   function totals(): LedgerTotals {
     let focusMs = 0;
     let driftMs = 0;
@@ -100,5 +117,5 @@ export function createTimeLedger(startTime: number): TimeLedger {
       .sort((a, b) => b.seconds - a.seconds);
   }
 
-  return { credit, totals, breakdown };
+  return { credit, markIdleFrom, totals, breakdown };
 }

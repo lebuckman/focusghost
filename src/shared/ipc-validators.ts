@@ -156,6 +156,7 @@ const isSessionRecapPayload = (value: unknown): value is SessionRecapPayload =>
   isNumber(value.durationMin) &&
   isNumber(value.focusSec) &&
   isNumber(value.driftSec) &&
+  isNumber(value.idleSec) &&
   isNumber(value.totalSwitches) &&
   isNumber(value.nudgesReceived) &&
   isNumber(value.nudgesDismissedAsBreak) &&
