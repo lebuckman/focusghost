@@ -9,6 +9,8 @@ import {
   Menu,
   shell,
 } from "electron";
+// get-windows needs this too. In a packaged app, Electron only finds its unpacked
+// helper once child_process has been loaded with require(), as this import is.
 import { spawn } from "child_process";
 import { extractTabTitle } from "./main/get-browser-tab";
 import {
@@ -158,8 +160,14 @@ let activeWinFn: (() => Promise<unknown>) | null = null;
 
 async function getActiveWin(): Promise<unknown> {
   if (!activeWinFn) {
-    const mod = await import("active-win");
-    activeWinFn = (mod as { default: () => Promise<unknown> }).default;
+    const { activeWindow } = await import("get-windows");
+    // Accessibility only adds browser URLs, which aren't used here. Since macOS
+    // 27.3, granting it would give FocusGhost control of other apps.
+    activeWinFn = () =>
+      activeWindow({
+        accessibilityPermission: false,
+        screenRecordingPermission: true,
+      });
   }
   return activeWinFn();
 }
@@ -792,7 +800,7 @@ async function pollActiveWindow() {
       chatHistory: session.chatHistory,
     });
   } catch {
-    // active-win throws on permission error — still advance the timer
+    // get-windows throws on permission error — still advance the timer
     if (session === activeSession)
       sendSessionUpdate(buildUnreadUpdate(activeSession));
   }

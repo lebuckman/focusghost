@@ -49,11 +49,11 @@
     "@fontsource/inter": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@google/generative-ai": "^0.24.1",
-    "active-win": "^8.2.1",
     "backboard-sdk": "^1.5.12",
     "dotenv": "^17.4.2",
     "electron-squirrel-startup": "^1.0.1",
     "electron-store": "^8.2.0",
+    "get-windows": "^9.3.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "uuid": "^14.0.0"

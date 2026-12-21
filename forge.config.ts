@@ -14,9 +14,9 @@ const shouldPackage = (file: string) =>
 
 const config: ForgeConfig = {
   packagerConfig: {
-    // active-win runs a helper program on macOS and loads a .node file on
+    // get-windows runs a helper program on macOS and loads a .node file on
     // Windows. Both need to be real files, outside the archive.
-    asar: { unpack: '**/node_modules/active-win/**' },
+    asar: { unpack: '**/node_modules/get-windows/**' },
     ignore: (file) => file !== '' && !shouldPackage(file),
     // An ad-hoc signature, because there's no Apple certificate. Without this
     // step the signature is broken, and macOS can refuse to open the app.

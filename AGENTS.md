@@ -34,16 +34,17 @@ archive. No new features.
 
 ## Gotchas
 
-- `active-win` and `electron-store` stay external in `vite.main.config.ts`. Load
-  `active-win` with a dynamic `import()`.
-- On macOS, `active-win` needs Accessibility and Screen Recording permission.
+- `get-windows` and `electron-store` stay external in `vite.main.config.ts`. Load
+  `get-windows` with a dynamic `import()`.
+- On macOS, `get-windows` needs Screen Recording permission. Keep its
+  Accessibility check off: it only adds browser URLs, which the app doesn't use.
 - On Windows, native modules may need Visual Studio Build Tools.
 - Nudges use production timings by default. Set `NUDGE_PROFILE=dev` in `.env` and
   restart for short ones. Both sets are in `src/main/drift/driftConstants.ts`.
 - Packaged builds never read `.env` and always use production timings. Without
   keys, the AI features use their built-in text.
 - `forge.config.ts` packages `node_modules` for the external modules, and unpacks
-  `active-win` because its helper must be a real file.
+  `get-windows` because its helper must be a real file.
 
 ## Every nudge PR
 
