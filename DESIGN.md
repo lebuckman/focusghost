@@ -406,6 +406,16 @@ What the main window collapses to: a small ghost floating over other apps, with 
 - Position: bottom-right of the screen at first, then wherever it was left, until the app quits. The ghost, buttons, and pill always stay on screen.
 - Hidden while the idle overlay is up. On return: `happy` tint and a "welcome back" speech bubble (12.5px, Surface fill) on the side toward the middle of the screen, for 3s.
 
+### Tray Dot
+
+The session's status in the macOS menu bar or Windows tray. It is the other half of the ambient status (level 1), for when the main window and the ghost are both out of sight. It is there only during a session.
+
+- Dot: 9px in a 16px icon, in the session state color. It always shows the same state as the collapsed ghost. Paused is `#94a3b8`, like the ghost's glow.
+- Edge: 1px, `rgba(0,0,0,0.55)`. It outlines the dot on a light bar, where amber and teal are faint. No glow and no animation.
+- macOS shows the time left next to it, "24:18", with fixed-width digits.
+- Hovering names the state, "focusghost - drifting", so it isn't shown by color alone.
+- Clicking it opens the main window.
+
 ### Nudge Surfaces
 
 Nudges are separate Electron windows, not in-app modals. Toasts use `showInactive`, so they never steal focus from the user's work. The idle overlay and blocking card do take focus, so they can react to the keyboard.

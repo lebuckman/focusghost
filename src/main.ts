@@ -59,6 +59,7 @@ import {
   setCollapsedDrag,
   setCollapsedHover,
 } from "./main/collapsed-window";
+import { showTray, updateTray, closeTray } from "./main/tray";
 import { returnFocusToPreviousApp } from "./main/focus-return";
 import path from "path";
 import started from "electron-squirrel-startup";
@@ -409,8 +410,11 @@ function collapseMainWindow(): void {
     win.setFullScreen(false);
     return;
   }
+  // The dot gets it too, so both start out the same
+  const update = buildUnreadUpdate(session);
+  updateTray(update);
   const showGhost = showCollapsedWindow({
-    update: buildUnreadUpdate(session),
+    update,
     alwaysShowTimer: settings.alwaysShowTimer,
     near: win.getBounds(),
     away: isIdleWindowOpen(),
@@ -589,6 +593,7 @@ function sendSessionUpdate(update: SessionUpdate): void {
   if (mainWindow && !mainWindow.isDestroyed())
     mainWindow.webContents.send(IPC.SESSION_UPDATE, update);
   sendToCollapsedWindow(update);
+  updateTray(update);
 }
 
 async function pollActiveWindow() {
@@ -809,6 +814,7 @@ function endSession() {
   closeIdleWindow();
   if (onCheckinClosed) closeCheckinNudge(); // it would cover the recap
   expandMainWindow(); // for the recap
+  closeTray();
   setDriftAlert(false);
   session = null;
 
@@ -876,6 +882,7 @@ function registerIPC() {
       sessionCorrections: [],
       pendingClarifications: new Set(),
     };
+    showTray(buildUnreadUpdate(session), showMainWindow);
     store.set("currentSession", {
       task: session.task,
       durationMin: session.durationMin,
@@ -1250,6 +1257,7 @@ const createWindow = () => {
     closeBlockingWindow();
     closeIdleWindow();
     closeCollapsedWindow();
+    closeTray(); // updates stop without the main window
   });
 };
 
