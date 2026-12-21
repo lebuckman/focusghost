@@ -43,6 +43,8 @@ declare global {
       snoozeNudge: (option: SnoozeOption) => Promise<void>;
       exemptApp: () => Promise<void>;
       setToastHover: (hovering: boolean) => void;
+      setCollapsedHover: (hovering: boolean) => void;
+      setCollapsedDrag: (dragging: boolean) => void;
       blockApp: (appName: string, until: number) => Promise<void>;
       classifyCorrection: (payload: unknown) => Promise<void>;
       setWindowDim: (dimmed: boolean) => Promise<void>;

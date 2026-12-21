@@ -45,8 +45,21 @@ import {
   showIdleWindow,
   closeIdleWindow,
   fadeOutIdleWindow,
+  isIdleWindowOpen,
   isIdleWindowSender,
 } from "./main/idle-window";
+import {
+  showCollapsedWindow,
+  closeCollapsedWindow,
+  isCollapsed,
+  isCollapsedWindowSender,
+  getCollapsedCenter,
+  sendToCollapsedWindow,
+  setCollapsedAway,
+  setCollapsedDrag,
+  setCollapsedHover,
+} from "./main/collapsed-window";
+import { returnFocusToPreviousApp } from "./main/focus-return";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -67,7 +80,10 @@ import {
 } from "./shared/ipc-contract";
 import { isSnoozeOption } from "./shared/ipc-validators";
 import { SNOOZE_MS } from "./shared/nudge.config";
-import { registerWindowControls } from "./main/window/windowControls";
+import {
+  fitOnScreen,
+  registerWindowControls,
+} from "./main/window/windowControls";
 import {
   loadSettings,
   applySettingsUpdate,
@@ -235,10 +251,34 @@ function setDriftAlert(on: boolean): void {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(on);
 }
 
+// The ghost hides while the overlay is open, and comes back as it fades.
+function syncGhostWithIdleOverlay(): void {
+  setCollapsedAway(isIdleWindowOpen());
+}
+
+function openIdleOverlay(onClosed?: () => void): () => void {
+  const close = showIdleWindow(() => {
+    syncGhostWithIdleOverlay(); // it may have closed without fading
+    onClosed?.();
+  });
+  syncGhostWithIdleOverlay();
+  return close;
+}
+
+function fadeOutIdleOverlay(): void {
+  fadeOutIdleWindow();
+  syncGhostWithIdleOverlay();
+}
+
+// Popups inside the main window wait while it's collapsed.
+function canShowInMainWindow(): boolean {
+  return mainWindow !== null && !isCollapsed();
+}
+
 async function fireNudge(payload: NudgePayload): Promise<boolean> {
   if (!session) return false;
   const isInterrupt = payload.tier === 2;
-  if (!isInterrupt && !mainWindow) return false;
+  if (!isInterrupt && !canShowInMainWindow()) return false;
 
   const ticket = nudgeGate.claim(payload.type);
   if (!ticket) return false;
@@ -250,11 +290,11 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
     : payload.message;
 
   // While the text was loading, a higher nudge may have taken over, the session
-  // may have ended, or the main window may have closed.
+  // may have ended, or the main window may have closed or collapsed.
   if (
     !nudgeGate.isCurrent(ticket) ||
     session !== activeSession ||
-    (!isInterrupt && !mainWindow)
+    (!isInterrupt && !canShowInMainWindow())
   ) {
     nudgeGate.cancel(ticket);
     return false;
@@ -268,7 +308,7 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
   } else if (payload.type === "blocking") {
     nudgeGate.markShown(ticket, showBlockingWindow(finalPayload, onClosed));
   } else if (payload.type === "idle") {
-    nudgeGate.markShown(ticket, showIdleWindow(onClosed));
+    nudgeGate.markShown(ticket, openIdleOverlay(onClosed));
   } else if (isInterrupt) {
     nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
   } else {
@@ -351,9 +391,51 @@ async function checkClarification(
   if (fired) activeSession.pendingClarifications.add(clarifyKey);
 }
 
-// Brings the main window forward. It may be minimized or behind other apps.
+// Swaps the main window for the floating ghost.
+function collapseMainWindow(): void {
+  const win = mainWindow;
+  if (!session || !win || win.isDestroyed() || isCollapsed()) return;
+  // The popup is inside the main window, so it would be hidden too
+  if (win.isMinimized() || onCheckinClosed) return;
+  // Hiding a full-screen window on macOS leaves its empty screen behind
+  if (win.isFullScreen()) {
+    win.once("leave-full-screen", collapseMainWindow);
+    win.setFullScreen(false);
+    return;
+  }
+  showCollapsedWindow({
+    update: buildUnreadUpdate(session),
+    near: win.getBounds(),
+    away: isIdleWindowOpen(),
+    onReady: () => {
+      if (win.isDestroyed()) return;
+      const wasFocused = win.isFocused();
+      win.hide();
+      // Otherwise FocusGhost stays the active app with no window to use
+      if (wasFocused) returnFocusToPreviousApp();
+    },
+    onFailed: () => expandMainWindow(),
+  });
+}
+
+// Brings the main window back where the ghost was, without taking focus.
+function expandMainWindow(): void {
+  const center = getCollapsedCenter();
+  if (!center) return;
+  // Still visible if the ghost hadn't loaded yet, so it stays where it is
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+    mainWindow.setBounds(fitOnScreen(center, mainWindow.getBounds()));
+    mainWindow.setOpacity(1); // auto-dim may have run while it was hidden
+    mainWindow.showInactive();
+  }
+  closeCollapsedWindow();
+}
+
+// Brings the main window forward. It may be collapsed, minimized or behind
+// other apps.
 function showMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  expandMainWindow();
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   app.focus({ steal: true });
@@ -415,7 +497,7 @@ function resumeSession(activeSession: SessionState): void {
   if (activeSession.pausedAt === null) return;
   creditTime(activeSession, Date.now()); // the time away so far is idle
   activeSession.pausedAt = null;
-  fadeOutIdleWindow();
+  fadeOutIdleOverlay();
   // Each drifting clock starts over, so coming back to a drifting site
   // doesn't bring its toast right away
   activeSession.distractionStartTime = null;
@@ -494,6 +576,7 @@ function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
 function sendSessionUpdate(update: SessionUpdate): void {
   if (mainWindow && !mainWindow.isDestroyed())
     mainWindow.webContents.send(IPC.SESSION_UPDATE, update);
+  sendToCollapsedWindow(update);
 }
 
 async function pollActiveWindow() {
@@ -712,6 +795,8 @@ function endSession() {
   closeToastWindow();
   closeBlockingWindow();
   closeIdleWindow();
+  if (onCheckinClosed) closeCheckinNudge(); // it would cover the recap
+  expandMainWindow(); // for the recap
   setDriftAlert(false);
   session = null;
 
@@ -790,11 +875,13 @@ function registerIPC() {
   });
 
   ipcMain.handle(IPC.END_SESSION, (event) => {
-    // From the blocking card, the recap should come up in front
+    // From the blocking card or the collapsed ghost, the recap should come up
+    // in front
     const fromCard = isBlockingWindowSender(event.sender);
+    const fromGhost = isCollapsedWindowSender(event.sender);
     if (fromCard) keepBlockingFocus();
     endSession();
-    if (fromCard) showMainWindow();
+    if (fromCard || fromGhost) showMainWindow();
   });
 
   ipcMain.handle(
@@ -844,7 +931,7 @@ function registerIPC() {
         if (powerMonitor.getSystemIdleTime() > REAL_INPUT_MAX_IDLE_SEC) return;
         resumeSession(session);
       }
-      fadeOutIdleWindow();
+      fadeOutIdleOverlay();
     } else if (isToastWindowSender(event.sender)) {
       closeToastWindow();
     } else if (isBlockingWindowSender(event.sender)) {
@@ -864,11 +951,14 @@ function registerIPC() {
 
   ipcMain.handle(IPC.REQUEST_GHOST_CHAT, (event, reason?: string) => {
     if (!mainWindow) return;
-    const fromNudge =
+    // From a ghost the user clicked, chat opens with its usual greeting.
+    // Otherwise it asks what they're stuck on.
+    const fromGhost =
       isToastWindowSender(event.sender) ||
-      isBlockingWindowSender(event.sender);
+      isBlockingWindowSender(event.sender) ||
+      isCollapsedWindowSender(event.sender);
     mainWindow.webContents.send(IPC.OPEN_GHOST_CHAT, {
-      trigger: fromNudge ? "distraction" : "stuck",
+      trigger: fromGhost ? "distraction" : "stuck",
       prefillMessage: reason,
     });
     keepToastFocus();
@@ -900,6 +990,16 @@ function registerIPC() {
 
   ipcMain.on(IPC.TOAST_HOVER, (event, hovering: unknown) => {
     if (isToastWindowSender(event.sender)) setToastHover(hovering === true);
+  });
+
+  ipcMain.on(IPC.COLLAPSED_HOVER, (event, hovering: unknown) => {
+    if (isCollapsedWindowSender(event.sender))
+      setCollapsedHover(hovering === true);
+  });
+
+  ipcMain.on(IPC.COLLAPSED_DRAG, (event, dragging: unknown) => {
+    if (isCollapsedWindowSender(event.sender))
+      setCollapsedDrag(dragging === true);
   });
 
   ipcMain.handle(IPC.BLOCK_APP, (_e, appName: string, until: number) => {
@@ -1042,7 +1142,7 @@ function registerIPC() {
     }
     // Only the overlay. The session doesn't pause.
     if (type === "idle") {
-      showIdleWindow();
+      openIdleOverlay();
       return;
     }
 
@@ -1092,7 +1192,10 @@ function registerIPC() {
 
 // ── Window controls ───────────────────────────────────────────────────────────
 
-registerWindowControls(() => mainWindow);
+registerWindowControls(() => mainWindow, {
+  onCollapse: collapseMainWindow,
+  onExpand: showMainWindow,
+});
 
 // ── Window ────────────────────────────────────────────────────────────────────
 
@@ -1132,6 +1235,7 @@ const createWindow = () => {
     closeToastWindow();
     closeBlockingWindow();
     closeIdleWindow();
+    closeCollapsedWindow();
   });
 };
 
@@ -1166,4 +1270,5 @@ app.on("window-all-closed", () => {
 
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  else if (isCollapsed()) showMainWindow(); // a click on the Dock icon
 });

@@ -1,23 +1,31 @@
+// angry: blocking card, sleepy: idle overlay, happy and neutral: collapsed ghost
+export type GhostMood = "calm" | "angry" | "sleepy" | "happy" | "neutral";
+
 interface Props {
   tint: string; // body color
   size?: number; // width in px
   blush?: boolean;
-  mood?: "calm" | "angry" | "sleepy"; // angry: blocking card, sleepy: idle overlay
+  mood?: GhostMood;
+  glow?: string; // only the collapsed ghost's glow follows the session state
 }
 
 // The ghost on nudge windows, drawn from the mockups. The main window keeps its
-// own GhostMascot. Its glow is always cyan, whatever the tint (DESIGN.md).
+// own GhostMascot. On nudges its glow is always cyan, whatever the tint
+// (DESIGN.md).
 export default function NudgeGhost({
   tint,
   size = 68,
   blush = false,
   mood = "calm",
+  glow,
 }: Props) {
   const isAngry = mood === "angry";
   const className = {
     calm: "fg-nudge-ghost",
     angry: "fg-nudge-ghost-angry",
     sleepy: "fg-nudge-ghost-sleepy",
+    happy: "fg-nudge-ghost",
+    neutral: "fg-nudge-ghost",
   }[mood];
   return (
     <svg
@@ -28,8 +36,9 @@ export default function NudgeGhost({
       aria-hidden="true"
       style={{
         color: tint,
-        filter:
-          "drop-shadow(0 0 7px rgba(93,216,230,0.5)) drop-shadow(0 0 16px rgba(93,216,230,0.25))",
+        filter: glow
+          ? `drop-shadow(0 0 6px ${glow}) drop-shadow(0 0 16px ${glow})`
+          : "drop-shadow(0 0 7px rgba(93,216,230,0.5)) drop-shadow(0 0 16px rgba(93,216,230,0.25))",
         overflow: "visible",
         display: "block",
       }}
@@ -44,6 +53,19 @@ export default function NudgeGhost({
           {/* Closed eyes, as in idle.html */}
           <path d="M33 46.5 Q38 48 43 46.5" stroke="#111" strokeWidth={2.8} fill="none" strokeLinecap="round" />
           <path d="M57 46.5 Q62 48 67 46.5" stroke="#111" strokeWidth={2.8} fill="none" strokeLinecap="round" />
+        </>
+      ) : mood === "happy" ? (
+        <>
+          {/* Closed eyes and a smile, as in collapsed.html */}
+          <path d="M33 46.5 Q38 49.5 43 46.5" stroke="#111" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+          <path d="M57 46.5 Q62 49.5 67 46.5" stroke="#111" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+          <path d="M42 60 Q50 67 58 60" stroke="#111" strokeWidth={2} fill="none" strokeLinecap="round" />
+        </>
+      ) : mood === "neutral" ? (
+        <>
+          {/* Tall oval eyes, as in collapsed.html */}
+          <ellipse cx={38} cy={45.5} rx={3.4} ry={5.2} fill="#111" />
+          <ellipse cx={62} cy={45.5} rx={3.4} ry={5.2} fill="#111" />
         </>
       ) : isAngry ? (
         <>

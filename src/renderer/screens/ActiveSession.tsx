@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import GhostMascot from '../components/GhostMascot';
 import AppBadge from '../components/AppBadge';
 import MetricChip from '../components/MetricChip';
 import { GearIcon } from './Settings';
+import { useWelcomeBack } from '../nudges/useWelcomeBack';
 import type { SessionUpdate, SwitchEntry, WindowCategory } from '../../shared/ipc-contract';
 
 interface Props {
@@ -11,9 +12,7 @@ interface Props {
   sessionUpdate: SessionUpdate;
   onOpenChat: () => void;
   onOpenSettings: () => void;
-  collapsed: boolean;
   onCollapse: () => void;
-  onExpand: () => void;
   accent: string;
 }
 
@@ -240,36 +239,6 @@ function groupSwitches(switches: SwitchEntry[]): ActivityGroup[] {
 }
 
 
-// ─── Welcome back ────────────────────────────────────────────────────────────
-
-const WELCOME_BACK_MS = 3000;
-
-// True for a few seconds after the session resumes from the idle overlay.
-// While paused, the main process reports the category as inactive.
-function useWelcomeBack(category: WindowCategory): boolean {
-  const [show, setShow] = useState(false);
-  const prevCategory = useRef(category);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const was = prevCategory.current;
-    prevCategory.current = category;
-    if (was === 'inactive' && category !== 'inactive') {
-      setShow(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setShow(false), WELCOME_BACK_MS);
-    } else if (category === 'inactive') {
-      setShow(false);
-    }
-  }, [category]);
-
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  return show;
-}
-
 // Takes the place of the current app's name, and fades out on its own
 function WelcomeBack() {
   return <span className="fg-welcome-back">welcome back</span>;
@@ -277,7 +246,7 @@ function WelcomeBack() {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function ActiveSession({ task, durationMin, sessionUpdate, onOpenChat, onOpenSettings, collapsed, onCollapse, onExpand, accent }: Props) {
+export default function ActiveSession({ task, durationMin, sessionUpdate, onOpenChat, onOpenSettings, onCollapse, accent }: Props) {
   const durationSec = durationMin * 60;
 
   const remaining = Math.max(0, durationSec - sessionUpdate.elapsedSec);
@@ -286,93 +255,6 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
   const welcomeBack = useWelcomeBack(sessionUpdate.category);
   const ghostState = welcomeBack ? 'happy' : sessionUpdate.ghostState;
 
-  const statusDotColor = sessionUpdate.category === 'focus' || sessionUpdate.category === 'research'
-    ? '#4ade80'
-    : sessionUpdate.category === 'distraction'
-      ? '#f87171'
-      : '#737373';
-
-  // ── Collapsed bar ──────────────────────────────────────────────────────────
-  if (collapsed) {
-    return (
-      <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-        display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px',
-        fontFamily: "'Inter', sans-serif", color: '#e5e5e5',
-      }}>
-        {/* Ghost — click to chat (expand window first) */}
-        <button
-          onClick={() => { onExpand(); onOpenChat(); }}
-          style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', flexShrink: 0, display: 'flex' }}
-          onMouseEnter={e => (e.currentTarget.style.opacity = '0.8')}
-          onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
-          aria-label="open chat"
-        >
-          <GhostMascot state={ghostState} size={28} tint={accent} category={sessionUpdate.category} />
-        </button>
-
-        {/* Status dot */}
-        <span style={{
-          width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
-          background: statusDotColor,
-          boxShadow: `0 0 5px 1px ${statusDotColor}99`,
-        }} />
-
-        {/* Task + current app */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{
-            fontSize: 11, fontWeight: 500, color: '#e5e5e5',
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            letterSpacing: '-0.01em',
-          }}>
-            {task}
-          </div>
-          <div style={{
-            fontSize: 9.5, color: '#737373', marginTop: 1,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>
-            {welcomeBack ? <WelcomeBack /> : sessionUpdate.currentApp}
-          </div>
-        </div>
-
-        {/* Countdown */}
-        <div style={{
-          fontFamily: "'JetBrains Mono', monospace", fontSize: 13,
-          color: accent, fontWeight: 500, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
-        }}>
-          {fmtCountdown(remaining)}
-        </div>
-
-        {/* Expand button */}
-        <button
-          onClick={onExpand}
-          title="expand"
-          style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', color: '#525252', flexShrink: 0, display: 'flex', alignItems: 'center' }}
-          onMouseEnter={e => (e.currentTarget.style.color = '#a3a3a3')}
-          onMouseLeave={e => (e.currentTarget.style.color = '#525252')}
-          aria-label="expand"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-            <path d="M2 8.5V11H4.5M11 4.5V2H8.5M2 4.5V2H4.5M11 8.5V11H8.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
-
-        {/* Settings button — expands window first */}
-        <button
-          onClick={() => { onExpand(); onOpenSettings(); }}
-          title="settings"
-          style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', color: '#525252', flexShrink: 0, display: 'flex', alignItems: 'center' }}
-          onMouseEnter={e => (e.currentTarget.style.color = '#a3a3a3')}
-          onMouseLeave={e => (e.currentTarget.style.color = '#525252')}
-          aria-label="settings"
-        >
-          <GearIcon size={13} />
-        </button>
-      </div>
-    );
-  }
-
-  // ── Full view ──────────────────────────────────────────────────────────────
   return (
     <div style={{
       position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
