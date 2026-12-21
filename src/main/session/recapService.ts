@@ -1,37 +1,10 @@
-import type {
-  SessionRecapPayload,
-  WindowCategory,
-} from "../../shared/ipc-contract";
+import type { SessionRecapPayload } from "../../shared/ipc-contract";
 import type { SessionState } from "./sessionTypes";
 
 export function buildRecap(currentSession: SessionState): SessionRecapPayload {
-  const appTime = new Map<
-    string,
-    { seconds: number; category: WindowCategory }
-  >();
-  const entries = currentSession.switchLog;
-  for (let i = 0; i < entries.length; i++) {
-    const from = entries[i].timestamp;
-    const to = i + 1 < entries.length ? entries[i + 1].timestamp : Date.now();
-    const secs = Math.max(0, Math.floor((to - from) / 1000));
-    const existing = appTime.get(entries[i].app);
-    if (existing) {
-      existing.seconds += secs;
-    } else {
-      appTime.set(entries[i].app, {
-        seconds: secs,
-        category: entries[i].category,
-      });
-    }
-  }
-
-  const appBreakdown = Array.from(appTime.entries())
-    .map(([appName, { seconds, category }]) => ({
-      app: appName,
-      category,
-      seconds,
-    }))
-    .sort((a, b) => b.seconds - a.seconds);
+  // Each app or site gets a row per category, so time is labeled by what it
+  // was at the time, not by how the app was first seen
+  const appBreakdown = currentSession.ledger.breakdown();
 
   const totalSec = Math.max(
     1,
@@ -52,6 +25,7 @@ export function buildRecap(currentSession: SessionState): SessionRecapPayload {
     durationMin: currentSession.durationMin,
     focusSec: currentSession.focusSec,
     driftSec: currentSession.driftSec,
+    idleSec: currentSession.idleSec,
     totalSwitches: currentSession.switchCount,
     nudgesReceived: currentSession.nudgeLog.length,
     nudgesDismissedAsBreak: 0,

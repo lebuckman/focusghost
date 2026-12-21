@@ -19,7 +19,6 @@ export const NUDGE_DEBOUNCE_MS = 2 * 1000;
 // write their own text, so don't add them here.
 export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
   "stuck-helpful",
-  "idle-soft",
   "pattern-observational",
   "milestone-positive",
   "in-app",

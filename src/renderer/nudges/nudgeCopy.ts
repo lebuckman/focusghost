@@ -151,3 +151,11 @@ export function buildBlockingBody(
   if (hasTask) return BLOCKING_BODIES_NO_APP[i](task);
   return [BLOCKING_BODIES_NEITHER[i]];
 }
+
+// ── Idle overlay ──────────────────────────────────────────────────────────────
+
+export const IDLE_COPY = {
+  headline: "still there?",
+  body: "paused for you. pick up when you're ready.",
+  hint: "move your mouse or press a key to come back",
+};

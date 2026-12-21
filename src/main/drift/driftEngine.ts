@@ -228,28 +228,30 @@ export function createDriftEngine({
     if (fired) session.stuckRollingLog = [];
   }
 
+  // Shows the idle overlay once per time away. main.ts pauses the session;
+  // this only shows the overlay while it's paused.
   async function checkInactivity(_now: number) {
+    void _now;
     const session = getSession();
     if (!session) return;
-    const idleSec = getSystemIdleTime();
-
-    // Reset flag as soon as the user is active again
-    if (idleSec < 5) {
-      session.idleSoftFired = false;
+    if (session.pausedAt === null) {
+      session.idleOverlayShown = false;
       return;
     }
+    if (session.idleOverlayShown) return;
+    // A pause from sleep can end with the user already back, so check they
+    // are still away
+    if (getSystemIdleTime() < getTimings().idleSec) return;
 
-    // Fire once per idle stretch
-    if (idleSec >= getTimings().idleSec && !session.idleSoftFired) {
-      const fired = await fireNudge({
-        type: "idle-soft",
-        tier: 2,
-        message: `still there? you've been away for ${Math.round(idleSec)}s.`,
-        driftType: "distraction",
-        context: { ...sessionContext() },
-      });
-      if (fired) session.idleSoftFired = true;
-    }
+    // Held back only by another idle overlay, so try again on the next tick
+    const fired = await fireNudge({
+      type: "idle",
+      tier: 2,
+      message: "still there?", // for the log, the overlay writes its own
+      driftType: "distraction",
+      context: { ...sessionContext() },
+    });
+    if (fired) session.idleOverlayShown = true;
   }
 
   return {

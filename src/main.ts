@@ -41,6 +41,12 @@ import {
   isBlockingWindowSender,
   keepBlockingFocus,
 } from "./main/blocking-window";
+import {
+  showIdleWindow,
+  closeIdleWindow,
+  fadeOutIdleWindow,
+  isIdleWindowSender,
+} from "./main/idle-window";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -69,6 +75,7 @@ import {
 } from "./main/settings/settingsService";
 import { buildRecap } from "./main/session/recapService";
 import type { SessionState } from "./main/session/sessionTypes";
+import { createTimeLedger, IDLE_SLICE } from "./main/session/timeLedger";
 import {
   OLD_POPUP_TYPES,
   QUIET_PERIOD_MS,
@@ -173,8 +180,8 @@ function closeCheckinNudge(): void {
 
 function sessionContext() {
   if (!session) return {};
-  const now = Date.now();
-  const investedSec = Math.floor((now - session.startTime) / 1000);
+  // Time away doesn't count
+  const investedSec = Math.floor(session.ledger.totals().activeMs / 1000);
   const remainingSec = Math.max(0, session.durationMin * 60 - investedSec);
   return { task: session.task, investedSec, remainingSec };
 }
@@ -253,6 +260,8 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
     nudgeGate.markShown(ticket, showToastWindow(finalPayload, onClosed));
   } else if (payload.type === "blocking") {
     nudgeGate.markShown(ticket, showBlockingWindow(finalPayload, onClosed));
+  } else if (payload.type === "idle") {
+    nudgeGate.markShown(ticket, showIdleWindow(onClosed));
   } else if (isInterrupt) {
     nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
   } else {
@@ -363,6 +372,77 @@ const {
 
 // ── Poll loop ─────────────────────────────────────────────────────────────────
 
+// Counts the time since the last tick toward what was on screen then, or
+// toward idle while paused.
+function creditTime(activeSession: SessionState, now: number): void {
+  activeSession.ledger.credit(
+    now,
+    activeSession.pausedAt === null ? activeSession.slice : IDLE_SLICE,
+  );
+}
+
+// Refreshes the totals the main window and the AI read. Returns the time that
+// counts toward the session, which leaves out time away.
+function refreshTotals(activeSession: SessionState): number {
+  const { focusMs, driftMs, idleMs, activeMs } =
+    activeSession.ledger.totals();
+  activeSession.focusSec = Math.round(focusMs / 1000);
+  activeSession.driftSec = Math.round(driftMs / 1000);
+  activeSession.idleSec = Math.round(idleMs / 1000);
+  return activeMs;
+}
+
+// Pauses the session from the last input, so the minutes before the idle
+// time was reached count as idle too.
+function pauseSession(activeSession: SessionState, from: number): void {
+  if (activeSession.pausedAt !== null) return;
+  activeSession.pausedAt = from;
+  activeSession.ledger.markIdleFrom(from);
+  // Drifting stops while away
+  activeSession.distractionStartTime = null;
+  activeSession.driftingSince = null;
+  setDriftAlert(false);
+}
+
+function resumeSession(activeSession: SessionState): void {
+  if (activeSession.pausedAt === null) return;
+  creditTime(activeSession, Date.now()); // the time away so far is idle
+  activeSession.pausedAt = null;
+  fadeOutIdleWindow();
+  // Each drifting clock starts over, so coming back to a drifting site
+  // doesn't bring its toast right away
+  activeSession.distractionStartTime = null;
+  activeSession.driftingSince = null;
+}
+
+// System idle time just after real input
+const REAL_INPUT_MAX_IDLE_SEC = 1;
+
+// Between the suspend event and the actual sleep, a tick can still run, and
+// the user may have just pressed a key. Don't resume then. Limited in time,
+// because a sleep that's called off may never send "resume".
+const GOING_TO_SLEEP_MS = 10 * 1000;
+function isGoingToSleep(activeSession: SessionState, now: number): boolean {
+  return (
+    activeSession.suspendedAt !== null &&
+    now - activeSession.suspendedAt < GOING_TO_SLEEP_MS
+  );
+}
+
+// Pauses after the idle time without input, and resumes on the first input,
+// which is when the system idle time drops.
+function updatePause(activeSession: SessionState, now: number): void {
+  const idleSec = powerMonitor.getSystemIdleTime();
+  const lastIdleSec = activeSession.lastIdleSec;
+  activeSession.lastIdleSec = idleSec;
+  if (activeSession.pausedAt === null) {
+    if (idleSec >= getNudgeTimings(settings).idleSec)
+      pauseSession(activeSession, now - idleSec * 1000);
+  } else if (!isGoingToSleep(activeSession, now) && (idleSec < lastIdleSec || idleSec < 1)) {
+    resumeSession(activeSession);
+  }
+}
+
 function buildSessionUpdate(
   elapsedSec: number,
   appName: string,
@@ -389,8 +469,35 @@ function buildSessionUpdate(
 
 async function pollActiveWindow() {
   if (!session || !mainWindow) return;
+  const activeSession = session;
   const now = Date.now();
-  const elapsedSec = Math.floor((now - session.startTime) / 1000);
+
+  // Timing comes first and doesn't wait for the active window, so the pause
+  // and the end still work when it can't be read
+  creditTime(activeSession, now);
+  updatePause(activeSession, now);
+  const activeMs = refreshTotals(activeSession);
+  if (activeMs >= activeSession.durationMin * 60 * 1000) {
+    endSession();
+    return;
+  }
+  const elapsedSec = Math.floor(activeMs / 1000);
+
+  if (activeSession.pausedAt !== null) {
+    mainWindow.webContents.send(
+      IPC.SESSION_UPDATE,
+      buildSessionUpdate(
+        elapsedSec,
+        activeSession.lastApp,
+        "",
+        "",
+        activeSession.lastDisplayName,
+        "inactive",
+      ),
+    );
+    if (settings.nudgeEnabled) await checkInactivity(now);
+    return;
+  }
 
   try {
     const win = (await getActiveWin()) as
@@ -399,6 +506,10 @@ async function pollActiveWindow() {
           title?: string;
         }
       | undefined;
+
+    // A newer tick may have paused or ended the session while this one
+    // waited. Its window and drift checks would then run on a paused session.
+    if (session !== activeSession || activeSession.pausedAt !== null) return;
 
     if (!win) {
       // No focused window — still advance the timer so the UI doesn't freeze
@@ -436,12 +547,14 @@ async function pollActiveWindow() {
     // Distraction tracking key: site name for browsers, app name for desktop apps.
     // The title is the last resort, because it changes on every page of a site.
     const isCurrentlyBrowser = isBrowserApp(appName, bundleId);
-    const distractionKey = isCurrentlyBrowser
+    const siteName = isCurrentlyBrowser
       ? (extractSiteName(tabTitle) ??
         DISTRACTION_SITE_KEYWORDS.find((site) =>
           tabTitle.toLowerCase().includes(site),
-        ) ??
-        tabTitle.slice(0, 50))
+        ))
+      : undefined;
+    const distractionKey = isCurrentlyBrowser
+      ? (siteName ?? tabTitle.slice(0, 50))
       : appName;
 
     // Exempt apps and sites count as focus. This is the last step of the
@@ -450,7 +563,7 @@ async function pollActiveWindow() {
     const trueCategory = isExempt
       ? "focus"
       : mapActivityToWindow(activityCategory);
-    let category: WindowCategory = trueCategory;
+    const category: WindowCategory = trueCategory;
 
     // For browsers: use extracted tab title; for everything else (Discord, etc.): use raw OS title.
     // This lets us detect both browser tab switches and Discord channel switches via one comparison.
@@ -508,18 +621,14 @@ async function pollActiveWindow() {
       }, 1500);
     }
 
-    // Stop counting once there's been no mouse or keyboard input for the idle
-    // time. Staying in one window still counts.
-    if (powerMonitor.getSystemIdleTime() >= getNudgeTimings(settings).idleSec) {
-      category = "inactive";
-    }
-
-    // Accumulate focus/drift in 1-second ticks
-    if (category === "focus" || category === "research") {
-      session.focusSec += 1;
-    } else if (category === "distraction") {
-      session.driftSec += 1;
-    }
+    // The next tick counts the time until then toward this
+    // The recap lists sites, not browsers. An unknown site goes under the
+    // browser, so each page title doesn't get its own row.
+    session.slice = {
+      label: siteName ?? appName,
+      exemptKey: distractionKey,
+      category,
+    };
 
     mainWindow.webContents.send(
       IPC.SESSION_UPDATE,
@@ -589,14 +698,16 @@ function endSession() {
   if (!session) return;
   const endedSession = session;
   if (endedSession.pollTimer) clearInterval(endedSession.pollTimer);
-  if (endedSession.endTimer) clearTimeout(endedSession.endTimer);
   if (titleSettleTimer) {
     clearTimeout(titleSettleTimer);
     titleSettleTimer = null;
   }
+  creditTime(endedSession, Date.now());
+  refreshTotals(endedSession);
   void stopNudgeSpeech();
   closeToastWindow();
   closeBlockingWindow();
+  closeIdleWindow();
   setDriftAlert(false);
   session = null;
 
@@ -624,9 +735,9 @@ function registerIPC() {
   ipcMain.handle(IPC.START_SESSION, (_e, payload: StartSessionPayload) => {
     if (session) {
       if (session.pollTimer) clearInterval(session.pollTimer);
-      if (session.endTimer) clearTimeout(session.endTimer);
       closeToastWindow();
       closeBlockingWindow();
+      closeIdleWindow();
     }
     const now = Date.now();
     session = {
@@ -639,11 +750,17 @@ function registerIPC() {
       lastApp: "",
       lastDisplayName: "",
       lastCategory: "unknown",
+      ledger: createTimeLedger(now),
+      slice: { label: "", exemptKey: "", category: "unknown" },
       focusSec: 0,
       driftSec: 0,
+      idleSec: 0,
+      pausedAt: null,
+      suspendedAt: null,
+      lastIdleSec: 0,
       switchCount: 0,
+      // Also ends the session, once the time that counts reaches its length
       pollTimer: setInterval(pollActiveWindow, 1000),
-      endTimer: setTimeout(endSession, payload.durationMin * 60 * 1000),
       lastSwitchTime: now,
       distractionStartTime: null,
       driftDestination: null,
@@ -652,7 +769,7 @@ function registerIPC() {
       snoozedUntil: new Map(),
       exemptApps: new Set(),
       stuckRollingLog: [],
-      idleSoftFired: false,
+      idleOverlayShown: false,
       blockedApps: new Map(),
       sessionCorrections: [],
       pendingClarifications: new Set(),
@@ -714,7 +831,16 @@ function registerIPC() {
   );
 
   ipcMain.handle(IPC.DISMISS_NUDGE, (event) => {
-    if (isToastWindowSender(event.sender)) {
+    if (isIdleWindowSender(event.sender)) {
+      // Input on the idle overlay. A window appearing under a still pointer
+      // can send a mouse event too, so while paused only real input, which
+      // resets the system idle time, brings the user back.
+      if (session?.pausedAt != null) {
+        if (powerMonitor.getSystemIdleTime() > REAL_INPUT_MAX_IDLE_SEC) return;
+        resumeSession(session);
+      }
+      fadeOutIdleWindow();
+    } else if (isToastWindowSender(event.sender)) {
       closeToastWindow();
     } else if (isBlockingWindowSender(event.sender)) {
       dismissBlockingWindow();
@@ -756,6 +882,15 @@ function registerIPC() {
     if (!isToastWindowSender(event.sender)) return;
     if (!session || toastTarget === null) return;
     session.exemptApps.add(toastTarget);
+    // Its time so far counts as focus too, and so does the time until the
+    // next tick, which is credited to what's on screen now
+    session.ledger.exempt(toastTarget);
+    if (
+      session.slice.exemptKey === toastTarget &&
+      session.slice.category === "distraction"
+    )
+      session.slice = { ...session.slice, category: "focus" };
+    refreshTotals(session);
   });
 
   ipcMain.on(IPC.TOAST_HOVER, (event, hovering: unknown) => {
@@ -826,6 +961,13 @@ function registerIPC() {
           driftDurationSec: 242,
         },
       },
+      idle: {
+        type: "idle",
+        tier: 2,
+        message: "still there?",
+        driftType: "distraction",
+        context: { ...sessionContext() },
+      },
       blocking: {
         type: "blocking",
         tier: 2,
@@ -843,14 +985,6 @@ function registerIPC() {
         message:
           "you've been on the same line of code for 8 minutes — but i can help if you want to talk it out.",
         driftType: "stuck",
-        context: { ...sessionContext() },
-      },
-      "idle-soft": {
-        type: "idle-soft",
-        tier: 2,
-        message:
-          "no movement for 4 minutes. taking a quick break, or did i lose you?",
-        driftType: "distraction",
         context: { ...sessionContext() },
       },
       "pattern-observational": {
@@ -899,6 +1033,11 @@ function registerIPC() {
     }
     if (type === "blocking") {
       showBlockingWindow(payload);
+      return;
+    }
+    // Only the overlay. The session doesn't pause.
+    if (type === "idle") {
+      showIdleWindow();
       return;
     }
 
@@ -987,12 +1126,32 @@ const createWindow = () => {
     closeCheckinNudge();
     closeToastWindow();
     closeBlockingWindow();
+    closeIdleWindow();
   });
 };
+
+// A sleeping computer runs no ticks, so pause before it sleeps. Otherwise the
+// first tick after waking would count the whole sleep toward the last app.
+function registerPowerEvents() {
+  powerMonitor.on("suspend", () => {
+    if (!session) return;
+    const now = Date.now();
+    creditTime(session, now);
+    pauseSession(session, now - powerMonitor.getSystemIdleTime() * 1000);
+    session.suspendedAt = now;
+  });
+
+  powerMonitor.on("resume", () => {
+    if (!session) return;
+    session.suspendedAt = null;
+    session.lastIdleSec = powerMonitor.getSystemIdleTime();
+  });
+}
 
 app.on("ready", async () => {
   await initializeAIOrchestrator();
   registerIPC();
+  registerPowerEvents(); // powerMonitor only works once the app is ready
   createWindow();
 });
 

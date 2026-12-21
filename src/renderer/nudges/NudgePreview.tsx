@@ -43,6 +43,7 @@ const SAMPLES: Sample[] = [
     type: "blocking",
     context: { appName: LONG_APP, task: LONG_TASK },
   },
+  { label: "idle", type: "idle" },
 ];
 
 const button: React.CSSProperties = {

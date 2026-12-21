@@ -4,6 +4,7 @@ import type {
   ChatEntry,
   WindowCategory,
 } from "../../shared/ipc-contract";
+import type { Slice, TimeLedger } from "./timeLedger";
 
 export interface SessionState {
   task: string;
@@ -15,11 +16,19 @@ export interface SessionState {
   lastApp: string;
   lastDisplayName: string; // comparison key: tab title for browsers, raw title for others
   lastCategory: WindowCategory;
+  // Where the time went. The totals are read from it on every tick.
+  ledger: TimeLedger;
+  slice: Slice; // what's on screen, credited on the next tick
   focusSec: number;
   driftSec: number;
+  idleSec: number;
+  // Paused while the user is away. Paused time counts as idle and doesn't
+  // bring the end closer.
+  pausedAt: number | null; // the last input before the pause
+  suspendedAt: number | null; // when the computer went to sleep
+  lastIdleSec: number; // system idle time on the last tick; a drop means input
   switchCount: number;
   pollTimer: ReturnType<typeof setInterval> | null;
-  endTimer: ReturnType<typeof setTimeout> | null;
   // drift detection
   lastSwitchTime: number;
   distractionStartTime: number | null; // nudge clock, restarts after each nudge
@@ -29,7 +38,7 @@ export interface SessionState {
   snoozedUntil: Map<string, number>; // drifting app or site → when its nudges come back
   exemptApps: Set<string>; // apps and sites that count as focus this session
   stuckRollingLog: SwitchEntry[]; // cleared after stuck fires; separate from switchLog
-  idleSoftFired: boolean; // true after idle-soft fires; reset when user is active
+  idleOverlayShown: boolean; // the idle overlay showed during this pause
   blockedApps: Map<string, number>; // appName → blockedUntil timestamp
   sessionCorrections: import("../../shared/classificationTypes").SessionCorrection[]; // user overrides for this session only
   pendingClarifications: Set<string>; // keys already asked about ("appName:tabTitle")

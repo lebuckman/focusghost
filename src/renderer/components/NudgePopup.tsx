@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import GhostMascot from './GhostMascot';
 import type { NudgePayload } from '../../shared/ipc-contract';
 
@@ -94,44 +93,6 @@ function StuckHelpful({ nudge, onDismiss, onStuck, accent }: Props) {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <Btn onClick={onDismiss}>not now</Btn>
           <Btn primary accent="#facc15" onClick={() => onStuck('chat_with_ghost')}>chat with ghost</Btn>
-        </div>
-      </div>
-    </PopupShell>
-  );
-}
-
-function IdleSoft({ nudge, onDismiss, onEndSession, accent }: Props) {
-  const initialSec = nudge.context?.remainingSec ?? 120; // demo: 2min before auto-pause — restore to lower for production
-  const [countdown, setCountdown] = useState(initialSec);
-  useEffect(() => {
-    setCountdown(nudge.context?.remainingSec ?? 120);
-    const t = setInterval(() => setCountdown(c => {
-      if (c <= 1) { clearInterval(t); onEndSession(); return 0; }
-      return c - 1;
-    }), 1000);
-    return () => clearInterval(t);
-  }, [nudge]);
-
-  return (
-    <PopupShell accent="#a3a3a3">
-      <div style={{ padding: '48px 28px 44px', textAlign: 'center' }}>
-        <div style={{ marginBottom: 14, display: 'flex', justifyContent: 'center' }}>
-          <GhostMascot state="sleepy" size={72} tint={accent} />
-        </div>
-        <div style={{ fontSize: 22, color: '#ffffff', fontWeight: 700, letterSpacing: '-0.01em', marginBottom: 8 }}>still there?</div>
-        <div style={{ fontSize: 14, color: '#94a3b8', lineHeight: 1.5, marginBottom: 20, maxWidth: 300, marginLeft: 'auto', marginRight: 'auto' }}>
-          {nudge.message}
-        </div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
-          <Btn onClick={onDismiss}>i'm taking a break</Btn>
-          <Btn onClick={onEndSession}>end session</Btn>
-          <Btn primary accent="#5dd8e6" onClick={onDismiss}>i'm back</Btn>
-        </div>
-        <div style={{ fontSize: 11, color: '#525252', letterSpacing: '0.04em' }}>
-          auto-pausing in{' '}
-          <span style={{ color: '#a3a3a3', fontFamily: "'JetBrains Mono', monospace" }}>
-            {String(Math.floor(countdown / 60)).padStart(2, '0')}:{String(countdown % 60).padStart(2, '0')}
-          </span>
         </div>
       </div>
     </PopupShell>
@@ -247,7 +208,6 @@ function PatternObservational({ nudge, onDismiss, onBlock, accent }: Props) {
 export function NudgeContent(props: Props) {
   switch (props.nudge.type) {
     case 'stuck-helpful':         return <StuckHelpful         {...props} />;
-    case 'idle-soft':             return <IdleSoft             {...props} />;
     case 'milestone-positive':    return <MilestonePositive    {...props} />;
     case 'pattern-observational': return <PatternObservational {...props} />;
     case 'clarify':              return <Clarify               {...props} />;

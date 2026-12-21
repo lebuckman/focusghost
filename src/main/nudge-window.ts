@@ -9,7 +9,6 @@ let nudgeWindow: BrowserWindow | null = null;
 
 const NUDGE_DIMS: Partial<Record<NudgeType, { width: number; height: number }>> = {
   'stuck-helpful':         { width: 480, height: 380 },
-  'idle-soft':             { width: 480, height: 380 },
   'milestone-positive':    { width: 480, height: 380 },
   'pattern-observational': { width: 480, height: 380 },
 };

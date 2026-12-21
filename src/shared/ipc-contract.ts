@@ -45,8 +45,8 @@ export type NudgeType =
   | "drifting"
   | "neutral"
   | "blocking"
+  | "idle"
   | "stuck-helpful"
-  | "idle-soft"
   | "pattern-observational"
   | "milestone-positive"
   | "in-app"
@@ -148,6 +148,7 @@ export interface SessionRecapPayload {
   durationMin: number;
   focusSec: number;
   driftSec: number;
+  idleSec: number; // time away, while the session was paused
   totalSwitches: number;
   nudgesReceived: number;
   nudgesDismissedAsBreak: number;
@@ -249,6 +250,7 @@ export const MOCK_RECAP: SessionRecapPayload = {
   durationMin: 30,
   focusSec: 1440,
   driftSec: 360,
+  idleSec: 300,
   totalSwitches: 11,
   nudgesReceived: 2,
   nudgesDismissedAsBreak: 1,
