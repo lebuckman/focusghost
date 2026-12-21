@@ -7,9 +7,19 @@ import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
+// Vite bundles everything except the modules marked external in
+// vite.main.config.ts, so the app still needs node_modules. Packager leaves the
+// dev dependencies out of it. The second part skips .bin and tool caches.
+const shouldPackage = (file: string) =>
+  file.startsWith('/.vite') ||
+  (file.startsWith('/node_modules') && !file.startsWith('/node_modules/.'));
+
 const config: ForgeConfig = {
   packagerConfig: {
-    asar: true,
+    // active-win runs a helper program on macOS and loads a .node file on
+    // Windows. Both need to be real files, outside the archive.
+    asar: { unpack: '**/node_modules/active-win/**' },
+    ignore: (file) => file !== '' && !shouldPackage(file),
   },
   rebuildConfig: {},
   makers: [
