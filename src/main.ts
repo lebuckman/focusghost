@@ -683,11 +683,6 @@ async function pollActiveWindow() {
       !appChanged &&
       comparisonName !== session.lastDisplayName &&
       comparisonName.length >= 3; // ignore empty/loading states
-    // Switching files inside a focus app isn't a switch. Going from a drifting
-    // or research tab to a focus one is, so compare with the last logged row.
-    const lastLogged = session.switchLog[session.switchLog.length - 1];
-    const isFocusFileSwitch =
-      category === "focus" && lastLogged?.category === "focus";
 
     // Always advance the tracking name so the next tick compares against the latest value
     session.lastDisplayName = comparisonName;
@@ -706,11 +701,6 @@ async function pollActiveWindow() {
       session.lastSwitchTime = now;
       session.distractionStartTime = null;
       session.driftingSince = null;
-    } else if (titleChanged && isFocusFileSwitch) {
-      // Not logged, but it still replaces a title that's settling, so a quick
-      // look at a drifting tab and back to work logs nothing
-      if (titleSettleTimer) clearTimeout(titleSettleTimer);
-      titleSettleTimer = null;
     } else if (titleChanged) {
       // Debounce: wait 1.5 s for the title to settle before recording (handles "Connecting…" flicker)
       if (titleSettleTimer) clearTimeout(titleSettleTimer);
@@ -720,13 +710,25 @@ async function pollActiveWindow() {
       titleSettleTimer = setTimeout(() => {
         titleSettleTimer = null;
         if (!session) return;
+        // Back on the logged tab after a quick look elsewhere: nothing to add
+        const lastLogged = session.switchLog[session.switchLog.length - 1];
+        if (
+          lastLogged?.app === capturedApp &&
+          lastLogged.title === capturedTitle
+        )
+          return;
         const t = Date.now();
+        // Every tab or file gets a row, so the log shows where you are. Moving
+        // between focus tabs or files is still work, so it isn't a switch.
+        const isSwitch =
+          capturedCategory !== "focus" || lastLogged?.category !== "focus";
         session.switchLog.push({
           app: capturedApp,
           category: capturedCategory,
           timestamp: t,
           title: capturedTitle,
         });
+        if (!isSwitch) return;
         session.stuckRollingLog.push({
           app: capturedApp,
           category: capturedCategory,
