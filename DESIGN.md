@@ -501,6 +501,8 @@ The ghost on a toast or blocking card grows to 1.05× on hover, and so do the co
 
 With reduced motion, each nudge only fades in and out. The toast's progress line still drains, because it shows the time left.
 
+**Collapsing and expanding.** The main window slides 24px toward the ghost while it fades out (180ms), then the ghost fades in (350ms, entry curve). Expanding is the reverse: the main window slides out of the ghost as it fades in, while the ghost fades out. With reduced motion, both only fade.
+
 **Collapsed ghost motion.** It floats like the ghost on a toast. When it turns blocked it shakes once (420ms), then wobbles ±2.5°. The buttons and time pill fade in (180ms) and the speech bubble fades (250ms). With reduced motion, only the fades remain.
 
 All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant state. The ghost float, portal, and trail already do this — maintain it for every new animation.

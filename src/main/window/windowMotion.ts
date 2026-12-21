@@ -1,0 +1,137 @@
+import {
+  systemPreferences,
+  type BrowserWindow,
+  type Point,
+  type Rectangle,
+} from "electron";
+
+// Fades whole windows in and out, for swapping the main window and the
+// collapsed ghost. CSS can't do it, because the main window isn't transparent.
+
+// The entry time and curve in DESIGN.md. Leaving is quicker.
+const FADE_IN_MS = 350;
+const FADE_OUT_MS = 180;
+const STEP_MS = 16;
+const SLIDE_PX = 24;
+
+const softOut = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+type Pose = { opacity: number; x: number; y: number }; // x and y from home
+type Motion = {
+  timer: ReturnType<typeof setInterval>;
+  home: Rectangle; // where the window is when it isn't sliding
+  pose: Pose;
+};
+
+const motions = new WeakMap<BrowserWindow, Motion>();
+
+export function isFading(win: BrowserWindow): boolean {
+  return motions.has(win);
+}
+
+// A short way from the window's center toward a point
+function slideToward(win: BrowserWindow, point?: Point): Point {
+  const still = { x: 0, y: 0 };
+  // Moving a maximized window would restore it on Windows
+  if (!point || win.isMaximized()) return still;
+  if (systemPreferences.getAnimationSettings().prefersReducedMotion)
+    return still;
+  const { x, y, width, height } = win.getBounds();
+  const dx = point.x - (x + width / 2);
+  const dy = point.y - (y + height / 2);
+  const distance = Math.hypot(dx, dy);
+  if (distance === 0) return still;
+  const scale = Math.min(SLIDE_PX, distance) / distance;
+  return { x: dx * scale, y: dy * scale };
+}
+
+function applyPose(win: BrowserWindow, home: Rectangle, pose: Pose): void {
+  win.setOpacity(pose.opacity);
+  const x = Math.round(home.x + pose.x);
+  const y = Math.round(home.y + pose.y);
+  const now = win.getBounds();
+  if (now.x !== x || now.y !== y) win.setBounds({ ...home, x, y });
+}
+
+// Replaces any motion the window is still in.
+function animate(
+  win: BrowserWindow,
+  {
+    home,
+    from,
+    to,
+    durationMs,
+    ease,
+    onDone,
+  }: {
+    home: Rectangle;
+    from: Pose;
+    to: Pose;
+    durationMs: number;
+    ease: (t: number) => number;
+    onDone?: () => void;
+  },
+): void {
+  clearInterval(motions.get(win)?.timer);
+  const startedAt = Date.now();
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const timer = setInterval(() => {
+    if (win.isDestroyed()) {
+      clearInterval(timer);
+      return;
+    }
+    const progress = Math.min(1, (Date.now() - startedAt) / durationMs);
+    const t = ease(progress);
+    motion.pose = {
+      opacity: mix(from.opacity, to.opacity, t),
+      x: mix(from.x, to.x, t),
+      y: mix(from.y, to.y, t),
+    };
+    applyPose(win, home, motion.pose);
+    if (progress < 1) return;
+    clearInterval(timer);
+    motions.delete(win);
+    onDone?.();
+  }, STEP_MS);
+  const motion: Motion = { timer, home, pose: from };
+  motions.set(win, motion);
+  applyPose(win, home, from);
+}
+
+// Call it before showing the window, so it doesn't flash at full opacity. A
+// window that was fading out turns around from where it is.
+export function fadeInWindow(win: BrowserWindow, from?: Point): void {
+  const running = motions.get(win);
+  animate(win, {
+    home: running?.home ?? win.getBounds(),
+    from: running?.pose ?? { opacity: 0, ...slideToward(win, from) },
+    to: { opacity: 1, x: 0, y: 0 },
+    durationMs: FADE_IN_MS,
+    ease: softOut,
+  });
+}
+
+// Fades the window out, then hides it. onHidden isn't called if the window
+// fades back in first.
+export function fadeOutWindow(
+  win: BrowserWindow,
+  { toward, onHidden }: { toward?: Point; onHidden: (wasFocused: boolean) => void },
+): void {
+  const running = motions.get(win);
+  const home = running?.home ?? win.getBounds();
+  animate(win, {
+    home,
+    from: running?.pose ?? { opacity: win.getOpacity(), x: 0, y: 0 },
+    to: { opacity: 0, ...slideToward(win, toward) },
+    durationMs: FADE_OUT_MS,
+    ease: smooth,
+    onDone: () => {
+      const wasFocused = win.isFocused();
+      win.hide();
+      const { x, y } = win.getBounds();
+      if (x !== home.x || y !== home.y) win.setBounds(home);
+      onHidden(wasFocused);
+    },
+  });
+}

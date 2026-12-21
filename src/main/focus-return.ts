@@ -15,15 +15,19 @@ if (process.platform === "darwin") {
 
 // Gives focus back to the app the user was in before a FocusGhost window took
 // it. On macOS, hiding the app is the only way Electron can do that. The
-// windows come straight back, without focus. Other platforms do nothing here.
-export function returnFocusToPreviousApp(): void {
-  if (process.platform !== "darwin") return;
+// windows come straight back, without focus, and then onDone runs. Other
+// platforms only call onDone.
+export function returnFocusToPreviousApp(onDone?: () => void): void {
   // Another app is already in front, so did-resign-active wouldn't come and
   // the windows would stay hidden
-  if (!isActive) return;
+  if (process.platform !== "darwin" || !isActive) {
+    onDone?.();
+    return;
+  }
   const windows = BrowserWindow.getAllWindows().filter((w) => w.isVisible());
   app.once("did-resign-active", () => {
     for (const w of windows) if (!w.isDestroyed()) w.showInactive();
+    onDone?.();
   });
   app.hide();
 }

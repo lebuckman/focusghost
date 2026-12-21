@@ -85,6 +85,11 @@ import {
   registerWindowControls,
 } from "./main/window/windowControls";
 import {
+  fadeInWindow,
+  fadeOutWindow,
+  isFading,
+} from "./main/window/windowMotion";
+import {
   loadSettings,
   applySettingsUpdate,
   getSettingsSnapshot,
@@ -403,18 +408,21 @@ function collapseMainWindow(): void {
     win.setFullScreen(false);
     return;
   }
-  showCollapsedWindow({
+  const showGhost = showCollapsedWindow({
     update: buildUnreadUpdate(session),
     near: win.getBounds(),
     away: isIdleWindowOpen(),
-    onReady: () => {
-      if (win.isDestroyed()) return;
-      const wasFocused = win.isFocused();
-      win.hide();
-      // Otherwise FocusGhost stays the active app with no window to use
-      if (wasFocused) returnFocusToPreviousApp();
-    },
     onFailed: () => expandMainWindow(),
+  });
+  // The ghost loads during the fade, so there's no wait after the click
+  fadeOutWindow(win, {
+    toward: getCollapsedCenter() ?? undefined,
+    onHidden: (wasFocused) => {
+      // Otherwise FocusGhost stays the active app with no window to use. The
+      // ghost comes after, because this hides every window for a moment.
+      if (wasFocused) returnFocusToPreviousApp(showGhost);
+      else showGhost();
+    },
   });
 }
 
@@ -422,11 +430,13 @@ function collapseMainWindow(): void {
 function expandMainWindow(): void {
   const center = getCollapsedCenter();
   if (!center) return;
-  // Still visible if the ghost hadn't loaded yet, so it stays where it is
-  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-    mainWindow.setBounds(fitOnScreen(center, mainWindow.getBounds()));
-    mainWindow.setOpacity(1); // auto-dim may have run while it was hidden
-    mainWindow.showInactive();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    // Still visible if it was fading out, so it stays where it is
+    const wasHidden = !mainWindow.isVisible();
+    if (wasHidden)
+      mainWindow.setBounds(fitOnScreen(center, mainWindow.getBounds()));
+    fadeInWindow(mainWindow, center);
+    if (wasHidden) mainWindow.showInactive();
   }
   closeCollapsedWindow();
 }
@@ -1012,7 +1022,9 @@ function registerIPC() {
   });
 
   ipcMain.handle(IPC.SET_WINDOW_DIM, (_e, dimmed: boolean) => {
-    mainWindow?.setOpacity(dimmed ? 0.8 : 1.0);
+    // Collapsing and expanding set the opacity themselves
+    if (mainWindow && !isFading(mainWindow))
+      mainWindow.setOpacity(dimmed ? 0.8 : 1.0);
   });
 
   ipcMain.handle(IPC.CLASSIFY_CORRECTION, (_e, payload: SessionCorrection) => {

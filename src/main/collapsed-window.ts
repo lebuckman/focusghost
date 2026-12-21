@@ -8,6 +8,7 @@ import {
 import path from "path";
 import { IPC, type SessionUpdate } from "../shared/ipc-contract";
 import { createClickFocus } from "./focus-return";
+import { fadeInWindow, fadeOutWindow } from "./window/windowMotion";
 
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string;
 declare const MAIN_WINDOW_VITE_NAME: string;
@@ -32,6 +33,8 @@ const LEAVE_CHECK_MS = 100;
 type Ghost = {
   win: BrowserWindow;
   ready: boolean; // loaded, so it can be shown
+  waiting: boolean; // until the main window is out of the way
+  entered: boolean; // shown before, so it doesn't fade in again
   away: boolean; // hidden behind the idle overlay
   center: Point;
   hovering: boolean; // the pointer is on the ghost or a button
@@ -135,7 +138,7 @@ function startLeaveCheck(g: Ghost): void {
 
 // Shows or hides the window to match its state.
 function syncVisibility(g: Ghost): void {
-  if (!g.ready) return;
+  if (!g.ready || g.waiting) return;
   if (g.away) {
     stopDrag(g);
     stopLeaveCheck(g);
@@ -143,6 +146,8 @@ function syncVisibility(g: Ghost): void {
     applyClickThrough(g);
     g.win.hide();
   } else if (!g.win.isVisible()) {
+    if (!g.entered) fadeInWindow(g.win);
+    g.entered = true;
     g.win.showInactive();
     moveGhost(g, g.center); // showing it can move it on macOS
   }
@@ -152,18 +157,17 @@ type Options = {
   update: SessionUpdate; // what the ghost shows first
   near: Rectangle; // the main window, which decides the display
   away: boolean;
-  onReady: () => void; // the ghost has taken over, so the main window can hide
   onFailed: () => void;
 };
 
-// Opens the floating ghost, without taking focus.
+// Starts loading the floating ghost. It shows up, without taking focus, once
+// the returned function is called.
 export function showCollapsedWindow({
   update,
   near,
   away,
-  onReady,
   onFailed,
-}: Options): void {
+}: Options): () => void {
   closeCollapsedWindow();
 
   const { workArea } = screen.getDisplayMatching(near);
@@ -206,6 +210,8 @@ export function showCollapsedWindow({
   const thisGhost: Ghost = {
     win,
     ready: false,
+    waiting: true,
+    entered: false,
     away,
     center,
     hovering: false,
@@ -227,15 +233,18 @@ export function showCollapsedWindow({
   applyClickThrough(thisGhost);
 
   // The ghost doesn't show the activity list
-  const first = JSON.stringify({ ...update, recentSwitches: [] });
+  const query = {
+    view: "collapsed",
+    update: JSON.stringify({ ...update, recentSwitches: [] }),
+  };
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     win.loadURL(
-      `${MAIN_WINDOW_VITE_DEV_SERVER_URL}?view=collapsed&update=${encodeURIComponent(first)}`,
+      `${MAIN_WINDOW_VITE_DEV_SERVER_URL}?${new URLSearchParams(query)}`,
     );
   } else {
     win.loadFile(
       path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
-      { query: { view: "collapsed", update: first } },
+      { query },
     );
   }
 
@@ -248,7 +257,6 @@ export function showCollapsedWindow({
     if (ghost !== thisGhost) return;
     thisGhost.ready = true;
     syncVisibility(thisGhost);
-    onReady();
   });
 
   // Without the ghost and the main window there'd be no way back into the app
@@ -275,8 +283,15 @@ export function showCollapsedWindow({
     stopLeaveCheck(thisGhost);
     if (ghost === thisGhost) ghost = null;
   });
+
+  return () => {
+    if (ghost !== thisGhost) return;
+    thisGhost.waiting = false;
+    syncVisibility(thisGhost);
+  };
 }
 
+// The app stops being collapsed right away. The window itself fades out first.
 export function closeCollapsedWindow(): void {
   const closing = ghost;
   ghost = null;
@@ -284,7 +299,14 @@ export function closeCollapsedWindow(): void {
   stopDrag(closing);
   stopLeaveCheck(closing);
   clickFocus.keep(); // every way out opens the main window
-  if (!closing.win.isDestroyed()) closing.win.destroy();
+  const { win } = closing;
+  if (win.isDestroyed()) return;
+  if (!win.isVisible()) {
+    win.destroy();
+    return;
+  }
+  win.setIgnoreMouseEvents(true);
+  fadeOutWindow(win, { onHidden: () => win.destroy() });
 }
 
 export function isCollapsed(): boolean {
