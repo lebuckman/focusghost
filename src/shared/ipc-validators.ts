@@ -151,6 +151,7 @@ const isAppSettings = (value: unknown): value is AppSettings =>
   isOneOf(value.nudgeSensitivity, ["gentle", "balanced", "strict"] as const) &&
   isBoolean(value.alwaysOnTop) &&
   isBoolean(value.autoCollapse) &&
+  isBoolean(value.alwaysShowTimer) &&
   isBoolean(value.autoDim);
 
 const isSessionRecapPayload = (value: unknown): value is SessionRecapPayload =>

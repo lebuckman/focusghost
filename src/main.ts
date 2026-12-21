@@ -410,6 +410,7 @@ function collapseMainWindow(): void {
   }
   const showGhost = showCollapsedWindow({
     update: buildUnreadUpdate(session),
+    alwaysShowTimer: settings.alwaysShowTimer,
     near: win.getBounds(),
     away: isIdleWindowOpen(),
     onFailed: () => expandMainWindow(),

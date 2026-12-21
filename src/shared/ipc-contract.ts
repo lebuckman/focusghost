@@ -185,6 +185,7 @@ export interface AppSettings {
   nudgeSensitivity: "gentle" | "balanced" | "strict";
   alwaysOnTop: boolean;
   autoCollapse: boolean;
+  alwaysShowTimer: boolean; // on the collapsed ghost, not only on hover
   autoDim: boolean;
 }
 
@@ -215,6 +216,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   nudgeSensitivity: "balanced",
   alwaysOnTop: true,
   autoCollapse: false,
+  alwaysShowTimer: false,
   autoDim: false,
 };
 

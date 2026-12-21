@@ -65,6 +65,10 @@ const LOOKS: Record<GhostMascotState, Look> = {
   },
 };
 
+// From the "always show timer" setting
+const ALWAYS_SHOW_TIMER =
+  new URLSearchParams(window.location.search).get("timer") === "always";
+
 // The main process passes the first update in the URL, so the ghost starts out
 // right. The rest come every second.
 function readFirstUpdate(): SessionUpdate | null {
@@ -389,7 +393,7 @@ export default function CollapsedGhost() {
             padding: "4px 12px",
             whiteSpace: "nowrap",
             boxShadow: "0 6px 18px rgba(0,0,0,0.4)",
-            opacity: open && update ? 1 : 0,
+            opacity: (open || ALWAYS_SHOW_TIMER) && update ? 1 : 0,
             pointerEvents: "none",
             transition: "opacity 0.18s ease",
           }}

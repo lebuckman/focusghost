@@ -155,6 +155,7 @@ function syncVisibility(g: Ghost): void {
 
 type Options = {
   update: SessionUpdate; // what the ghost shows first
+  alwaysShowTimer: boolean;
   near: Rectangle; // the main window, which decides the display
   away: boolean;
   onFailed: () => void;
@@ -164,6 +165,7 @@ type Options = {
 // the returned function is called.
 export function showCollapsedWindow({
   update,
+  alwaysShowTimer,
   near,
   away,
   onFailed,
@@ -236,6 +238,8 @@ export function showCollapsedWindow({
   const query = {
     view: "collapsed",
     update: JSON.stringify({ ...update, recentSwitches: [] }),
+    // Settings are in the main window, so this can't change while collapsed
+    timer: alwaysShowTimer ? "always" : "hover",
   };
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     win.loadURL(

@@ -400,7 +400,7 @@ What the main window collapses to: a small ghost floating over other apps, with 
 
 - Drifting shows right away (stage A), not when the toast fires.
 - Hovering the ghost opens three round buttons in an arc: "ghost chat", "drag to move", and "end session" (42px, `#1f1f23`, `0.5px` border in `rgba(255,255,255,0.16)`; end session turns `#f87171` on hover).
-- Time pill on the other side of the ghost, "24:18 left" (12px mono 500, text and border in the state color, `rgba(22,22,26,0.96)` fill).
+- Time pill on the other side of the ghost, "24:18 left" (12px mono 500, text and border in the state color, `rgba(22,22,26,0.96)` fill). It shows on hover, or all the time with the "always show timer" setting (off by default).
 - The buttons open above the ghost, or below it near the top of the screen.
 - Clicking the ghost opens the main window where the ghost is. Clicking any nudge that leads to the main window opens it too.
 - Position: bottom-right of the screen at first, then wherever it was left, until the app quits. The ghost, buttons, and pill always stay on screen.
