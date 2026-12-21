@@ -40,6 +40,10 @@ archive. No new features.
 - On Windows, native modules may need Visual Studio Build Tools.
 - Nudges use production timings by default. Set `NUDGE_PROFILE=dev` in `.env` and
   restart for short ones. Both sets are in `src/main/drift/driftConstants.ts`.
+- Packaged builds never read `.env` and always use production timings. Without
+  keys, the AI features use their built-in text.
+- `forge.config.ts` packages `node_modules` for the external modules, and unpacks
+  `active-win` because its helper must be a real file.
 
 ## Every nudge PR
 
