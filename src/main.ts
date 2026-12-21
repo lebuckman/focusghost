@@ -81,7 +81,7 @@ import {
   QUIET_PERIOD_MS,
   getNudgeTimings,
 } from "./main/drift/driftConstants";
-import { createDriftEngine } from "./main/drift/driftEngine";
+import { createDriftEngine, isBlocked } from "./main/drift/driftEngine";
 import { createNudgeGate } from "./main/drift/nudgeGate";
 import {
   initializeAIOrchestrator,
@@ -144,13 +144,20 @@ async function getActiveWin(): Promise<unknown> {
 
 function deriveGhostState(
   category: WindowCategory,
-  driftSec: number,
+  isOnBlocked: boolean,
 ): GhostMascotState {
-  if (category === "inactive") return "sleepy";
-  if (category === "distraction")
-    return driftSec > 90 ? "concerned" : "thinking";
-  if (category === "focus") return "calm";
-  return "calm";
+  switch (category) {
+    case "inactive":
+      return "sleepy";
+    case "distraction":
+      return isOnBlocked ? "angry" : "concerned";
+    case "research":
+      return "neutral";
+    // Time that can't be read counts as focus
+    case "focus":
+    case "unknown":
+      return "calm";
+  }
 }
 
 function showCheckinNudge(
@@ -413,6 +420,9 @@ function resumeSession(activeSession: SessionState): void {
   // doesn't bring its toast right away
   activeSession.distractionStartTime = null;
   activeSession.driftingSince = null;
+  // Say "welcome back" now, not on the next tick
+  refreshTotals(activeSession);
+  sendSessionUpdate(buildUnreadUpdate(activeSession));
 }
 
 // System idle time just after real input
@@ -460,11 +470,30 @@ function buildSessionUpdate(
     category,
     switchCount: session.switchCount,
     elapsedSec,
+    remainingSec: Math.max(0, session.durationMin * 60 - elapsedSec),
     focusSec: session.focusSec,
     driftSec: session.driftSec,
-    ghostState: deriveGhostState(category, session.driftSec),
+    ghostState: deriveGhostState(category, session.isOnBlocked),
     recentSwitches: session.switchLog.slice(-8).reverse(),
   };
+}
+
+// The update for when the active window wasn't read: the last known app, with
+// the current times.
+function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
+  return buildSessionUpdate(
+    Math.floor(activeSession.ledger.totals().activeMs / 1000),
+    activeSession.lastApp,
+    "",
+    "",
+    activeSession.lastDisplayName,
+    activeSession.pausedAt === null ? activeSession.slice.category : "inactive",
+  );
+}
+
+function sendSessionUpdate(update: SessionUpdate): void {
+  if (mainWindow && !mainWindow.isDestroyed())
+    mainWindow.webContents.send(IPC.SESSION_UPDATE, update);
 }
 
 async function pollActiveWindow() {
@@ -484,17 +513,7 @@ async function pollActiveWindow() {
   const elapsedSec = Math.floor(activeMs / 1000);
 
   if (activeSession.pausedAt !== null) {
-    mainWindow.webContents.send(
-      IPC.SESSION_UPDATE,
-      buildSessionUpdate(
-        elapsedSec,
-        activeSession.lastApp,
-        "",
-        "",
-        activeSession.lastDisplayName,
-        "inactive",
-      ),
-    );
+    sendSessionUpdate(buildUnreadUpdate(activeSession));
     if (settings.nudgeEnabled) await checkInactivity(now);
     return;
   }
@@ -513,17 +532,7 @@ async function pollActiveWindow() {
 
     if (!win) {
       // No focused window — still advance the timer so the UI doesn't freeze
-      mainWindow.webContents.send(
-        IPC.SESSION_UPDATE,
-        buildSessionUpdate(
-          elapsedSec,
-          session.lastApp,
-          "",
-          "",
-          session.lastDisplayName,
-          session.lastCategory,
-        ),
-      );
+      sendSessionUpdate(buildUnreadUpdate(activeSession));
       return;
     }
 
@@ -629,9 +638,15 @@ async function pollActiveWindow() {
       exemptKey: distractionKey,
       category,
     };
+    session.isOnBlocked = isBlocked(
+      session,
+      appName,
+      distractionKey,
+      activityCategory,
+      now,
+    );
 
-    mainWindow.webContents.send(
-      IPC.SESSION_UPDATE,
+    sendSessionUpdate(
       buildSessionUpdate(
         elapsedSec,
         appName,
@@ -678,19 +693,8 @@ async function pollActiveWindow() {
     });
   } catch {
     // active-win throws on permission error — still advance the timer
-    if (session && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(
-        IPC.SESSION_UPDATE,
-        buildSessionUpdate(
-          elapsedSec,
-          session.lastApp,
-          "",
-          "",
-          session.lastDisplayName,
-          session.lastCategory,
-        ),
-      );
-    }
+    if (session === activeSession)
+      sendSessionUpdate(buildUnreadUpdate(activeSession));
   }
 }
 
@@ -752,6 +756,7 @@ function registerIPC() {
       lastCategory: "unknown",
       ledger: createTimeLedger(now),
       slice: { label: "", exemptKey: "", category: "unknown" },
+      isOnBlocked: false,
       focusSec: 0,
       driftSec: 0,
       idleSec: 0,

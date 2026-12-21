@@ -19,6 +19,7 @@ export interface SessionState {
   // Where the time went. The totals are read from it on every tick.
   ledger: TimeLedger;
   slice: Slice; // what's on screen, credited on the next tick
+  isOnBlocked: boolean; // what's on screen is on the block list
   focusSec: number;
   driftSec: number;
   idleSec: number;

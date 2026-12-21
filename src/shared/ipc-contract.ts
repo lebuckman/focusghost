@@ -56,7 +56,9 @@ export type GhostMascotState =
   | "concerned"
   | "thinking"
   | "happy"
-  | "sleepy";
+  | "sleepy"
+  | "angry" // drifting on something blocked
+  | "neutral";
 export type GhostMessageTrigger =
   | "stuck_drift"
   | "distraction_drift"
@@ -102,6 +104,7 @@ export interface SessionUpdate {
   category: WindowCategory;
   switchCount: number;
   elapsedSec: number;
+  remainingSec: number;
   focusSec: number;
   driftSec: number;
   ghostState: GhostMascotState;
@@ -221,6 +224,7 @@ export const MOCK_SESSION_UPDATE: SessionUpdate = {
   category: "focus",
   switchCount: 3,
   elapsedSec: 720,
+  remainingSec: 1080,
   focusSec: 600,
   driftSec: 120,
   ghostState: "calm",
