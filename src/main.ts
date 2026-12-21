@@ -682,8 +682,12 @@ async function pollActiveWindow() {
     const titleChanged =
       !appChanged &&
       comparisonName !== session.lastDisplayName &&
-      category !== "focus" && // ignore focus-app file switches
       comparisonName.length >= 3; // ignore empty/loading states
+    // Switching files inside a focus app isn't a switch. Going from a drifting
+    // or research tab to a focus one is, so compare with the last logged row.
+    const lastLogged = session.switchLog[session.switchLog.length - 1];
+    const isFocusFileSwitch =
+      category === "focus" && lastLogged?.category === "focus";
 
     // Always advance the tracking name so the next tick compares against the latest value
     session.lastDisplayName = comparisonName;
@@ -702,6 +706,11 @@ async function pollActiveWindow() {
       session.lastSwitchTime = now;
       session.distractionStartTime = null;
       session.driftingSince = null;
+    } else if (titleChanged && isFocusFileSwitch) {
+      // Not logged, but it still replaces a title that's settling, so a quick
+      // look at a drifting tab and back to work logs nothing
+      if (titleSettleTimer) clearTimeout(titleSettleTimer);
+      titleSettleTimer = null;
     } else if (titleChanged) {
       // Debounce: wait 1.5 s for the title to settle before recording (handles "Connecting…" flicker)
       if (titleSettleTimer) clearTimeout(titleSettleTimer);
