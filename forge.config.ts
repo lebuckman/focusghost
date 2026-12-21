@@ -20,6 +20,14 @@ const config: ForgeConfig = {
     // Windows. Both need to be real files, outside the archive.
     asar: { unpack: '**/node_modules/active-win/**' },
     ignore: (file) => file !== '' && !shouldPackage(file),
+    // An ad-hoc signature, because there's no Apple certificate. Without this
+    // step the signature is broken, and macOS can refuse to open the app.
+    osxSign: {
+      identity: '-',
+      identityValidation: false,
+      continueOnError: false,
+      optionsForFile: () => ({ hardenedRuntime: false, timestamp: 'none' }),
+    },
   },
   rebuildConfig: {},
   makers: [
