@@ -1,10 +1,26 @@
 import { app, BrowserWindow } from "electron";
 
+// macOS only. isActive starts true, because the app opens in front.
+let isActive = true;
+let becameActiveAt = 0;
+if (process.platform === "darwin") {
+  app.on("did-become-active", () => {
+    isActive = true;
+    becameActiveAt = Date.now();
+  });
+  app.on("did-resign-active", () => {
+    isActive = false;
+  });
+}
+
 // Gives focus back to the app the user was in before a FocusGhost window took
 // it. On macOS, hiding the app is the only way Electron can do that. The
 // windows come straight back, without focus. Other platforms do nothing here.
 export function returnFocusToPreviousApp(): void {
   if (process.platform !== "darwin") return;
+  // Another app is already in front, so did-resign-active wouldn't come and
+  // the windows would stay hidden
+  if (!isActive) return;
   const windows = BrowserWindow.getAllWindows().filter((w) => w.isVisible());
   app.once("did-resign-active", () => {
     for (const w of windows) if (!w.isDestroyed()) w.showInactive();
@@ -13,14 +29,7 @@ export function returnFocusToPreviousApp(): void {
 }
 
 // On macOS 27, clicking an Electron panel still switches to FocusGhost, so
-// remember when that happens and give focus back afterwards.
-let becameActiveAt = 0;
-if (process.platform === "darwin") {
-  app.on("did-become-active", () => {
-    becameActiveAt = Date.now();
-  });
-}
-
+// notice when that happens and give focus back afterwards.
 const CLICK_SWITCH_MS = 500;
 
 export type ClickFocus = {
