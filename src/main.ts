@@ -172,9 +172,10 @@ function deriveGhostState(
       return "sleepy";
     case "distraction":
       return isOnBlocked ? "angry" : "concerned";
+    // Gray waits for #30, which decides what counts as neutral. For now the
+    // classifier calls every app it doesn't know neutral. Time that can't be
+    // read counts as focus.
     case "research":
-      return "neutral";
-    // Time that can't be read counts as focus
     case "focus":
     case "unknown":
       return "calm";
