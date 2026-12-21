@@ -108,9 +108,18 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div>
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>auto-collapse when idle</div>
-            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>shrink to bar after 30s of inactivity</div>
+            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>shrink to the ghost after 30s of inactivity</div>
           </div>
           <Toggle on={settings.autoCollapse} onChange={v => onChange({ autoCollapse: v })} accent={accent} />
+        </div>
+
+        {/* Always show timer */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div>
+            <div style={{ fontSize: 12, color: '#e5e5e5' }}>always show timer</div>
+            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>keep the time by the collapsed ghost, not only on hover</div>
+          </div>
+          <Toggle on={settings.alwaysShowTimer} onChange={v => onChange({ alwaysShowTimer: v })} accent={accent} />
         </div>
 
         {/* Auto-dim */}

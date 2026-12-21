@@ -45,8 +45,21 @@ import {
   showIdleWindow,
   closeIdleWindow,
   fadeOutIdleWindow,
+  isIdleWindowOpen,
   isIdleWindowSender,
 } from "./main/idle-window";
+import {
+  showCollapsedWindow,
+  closeCollapsedWindow,
+  isCollapsed,
+  isCollapsedWindowSender,
+  getCollapsedCenter,
+  sendToCollapsedWindow,
+  setCollapsedAway,
+  setCollapsedDrag,
+  setCollapsedHover,
+} from "./main/collapsed-window";
+import { returnFocusToPreviousApp } from "./main/focus-return";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -67,7 +80,15 @@ import {
 } from "./shared/ipc-contract";
 import { isSnoozeOption } from "./shared/ipc-validators";
 import { SNOOZE_MS } from "./shared/nudge.config";
-import { registerWindowControls } from "./main/window/windowControls";
+import {
+  fitOnScreen,
+  registerWindowControls,
+} from "./main/window/windowControls";
+import {
+  fadeInWindow,
+  fadeOutWindow,
+  isFading,
+} from "./main/window/windowMotion";
 import {
   loadSettings,
   applySettingsUpdate,
@@ -81,7 +102,7 @@ import {
   QUIET_PERIOD_MS,
   getNudgeTimings,
 } from "./main/drift/driftConstants";
-import { createDriftEngine } from "./main/drift/driftEngine";
+import { createDriftEngine, isBlocked } from "./main/drift/driftEngine";
 import { createNudgeGate } from "./main/drift/nudgeGate";
 import {
   initializeAIOrchestrator,
@@ -144,13 +165,21 @@ async function getActiveWin(): Promise<unknown> {
 
 function deriveGhostState(
   category: WindowCategory,
-  driftSec: number,
+  isOnBlocked: boolean,
 ): GhostMascotState {
-  if (category === "inactive") return "sleepy";
-  if (category === "distraction")
-    return driftSec > 90 ? "concerned" : "thinking";
-  if (category === "focus") return "calm";
-  return "calm";
+  switch (category) {
+    case "inactive":
+      return "sleepy";
+    case "distraction":
+      return isOnBlocked ? "angry" : "concerned";
+    // Gray waits for #30, which decides what counts as neutral. For now the
+    // classifier calls every app it doesn't know neutral. Time that can't be
+    // read counts as focus.
+    case "research":
+    case "focus":
+    case "unknown":
+      return "calm";
+  }
 }
 
 function showCheckinNudge(
@@ -228,10 +257,34 @@ function setDriftAlert(on: boolean): void {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(on);
 }
 
+// The ghost hides while the overlay is open, and comes back as it fades.
+function syncGhostWithIdleOverlay(): void {
+  setCollapsedAway(isIdleWindowOpen());
+}
+
+function openIdleOverlay(onClosed?: () => void): () => void {
+  const close = showIdleWindow(() => {
+    syncGhostWithIdleOverlay(); // it may have closed without fading
+    onClosed?.();
+  });
+  syncGhostWithIdleOverlay();
+  return close;
+}
+
+function fadeOutIdleOverlay(): void {
+  fadeOutIdleWindow();
+  syncGhostWithIdleOverlay();
+}
+
+// Popups inside the main window wait while it's collapsed.
+function canShowInMainWindow(): boolean {
+  return mainWindow !== null && !isCollapsed();
+}
+
 async function fireNudge(payload: NudgePayload): Promise<boolean> {
   if (!session) return false;
   const isInterrupt = payload.tier === 2;
-  if (!isInterrupt && !mainWindow) return false;
+  if (!isInterrupt && !canShowInMainWindow()) return false;
 
   const ticket = nudgeGate.claim(payload.type);
   if (!ticket) return false;
@@ -243,11 +296,11 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
     : payload.message;
 
   // While the text was loading, a higher nudge may have taken over, the session
-  // may have ended, or the main window may have closed.
+  // may have ended, or the main window may have closed or collapsed.
   if (
     !nudgeGate.isCurrent(ticket) ||
     session !== activeSession ||
-    (!isInterrupt && !mainWindow)
+    (!isInterrupt && !canShowInMainWindow())
   ) {
     nudgeGate.cancel(ticket);
     return false;
@@ -261,7 +314,7 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
   } else if (payload.type === "blocking") {
     nudgeGate.markShown(ticket, showBlockingWindow(finalPayload, onClosed));
   } else if (payload.type === "idle") {
-    nudgeGate.markShown(ticket, showIdleWindow(onClosed));
+    nudgeGate.markShown(ticket, openIdleOverlay(onClosed));
   } else if (isInterrupt) {
     nudgeGate.markShown(ticket, showInterruptNudge(finalPayload, onClosed));
   } else {
@@ -344,9 +397,57 @@ async function checkClarification(
   if (fired) activeSession.pendingClarifications.add(clarifyKey);
 }
 
-// Brings the main window forward. It may be minimized or behind other apps.
+// Swaps the main window for the floating ghost.
+function collapseMainWindow(): void {
+  const win = mainWindow;
+  if (!session || !win || win.isDestroyed() || isCollapsed()) return;
+  // The popup is inside the main window, so it would be hidden too
+  if (win.isMinimized() || onCheckinClosed) return;
+  // Hiding a full-screen window on macOS leaves its empty screen behind
+  if (win.isFullScreen()) {
+    win.once("leave-full-screen", collapseMainWindow);
+    win.setFullScreen(false);
+    return;
+  }
+  const showGhost = showCollapsedWindow({
+    update: buildUnreadUpdate(session),
+    alwaysShowTimer: settings.alwaysShowTimer,
+    near: win.getBounds(),
+    away: isIdleWindowOpen(),
+    onFailed: () => expandMainWindow(),
+  });
+  // The ghost loads during the fade, so there's no wait after the click
+  fadeOutWindow(win, {
+    toward: getCollapsedCenter() ?? undefined,
+    onHidden: (wasFocused) => {
+      // Otherwise FocusGhost stays the active app with no window to use. The
+      // ghost comes after, because this hides every window for a moment.
+      if (wasFocused) returnFocusToPreviousApp(showGhost);
+      else showGhost();
+    },
+  });
+}
+
+// Brings the main window back where the ghost was, without taking focus.
+function expandMainWindow(): void {
+  const center = getCollapsedCenter();
+  if (!center) return;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    // Still visible if it was fading out, so it stays where it is
+    const wasHidden = !mainWindow.isVisible();
+    if (wasHidden)
+      mainWindow.setBounds(fitOnScreen(center, mainWindow.getBounds()));
+    fadeInWindow(mainWindow, center);
+    if (wasHidden) mainWindow.showInactive();
+  }
+  closeCollapsedWindow();
+}
+
+// Brings the main window forward. It may be collapsed, minimized or behind
+// other apps.
 function showMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  expandMainWindow();
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   app.focus({ steal: true });
@@ -408,11 +509,14 @@ function resumeSession(activeSession: SessionState): void {
   if (activeSession.pausedAt === null) return;
   creditTime(activeSession, Date.now()); // the time away so far is idle
   activeSession.pausedAt = null;
-  fadeOutIdleWindow();
+  fadeOutIdleOverlay();
   // Each drifting clock starts over, so coming back to a drifting site
   // doesn't bring its toast right away
   activeSession.distractionStartTime = null;
   activeSession.driftingSince = null;
+  // Say "welcome back" now, not on the next tick
+  refreshTotals(activeSession);
+  sendSessionUpdate(buildUnreadUpdate(activeSession));
 }
 
 // System idle time just after real input
@@ -460,11 +564,31 @@ function buildSessionUpdate(
     category,
     switchCount: session.switchCount,
     elapsedSec,
+    remainingSec: Math.max(0, session.durationMin * 60 - elapsedSec),
     focusSec: session.focusSec,
     driftSec: session.driftSec,
-    ghostState: deriveGhostState(category, session.driftSec),
+    ghostState: deriveGhostState(category, session.isOnBlocked),
     recentSwitches: session.switchLog.slice(-8).reverse(),
   };
+}
+
+// The update for when the active window wasn't read: the last known app, with
+// the current times.
+function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
+  return buildSessionUpdate(
+    Math.floor(activeSession.ledger.totals().activeMs / 1000),
+    activeSession.lastApp,
+    "",
+    "",
+    activeSession.lastDisplayName,
+    activeSession.pausedAt === null ? activeSession.slice.category : "inactive",
+  );
+}
+
+function sendSessionUpdate(update: SessionUpdate): void {
+  if (mainWindow && !mainWindow.isDestroyed())
+    mainWindow.webContents.send(IPC.SESSION_UPDATE, update);
+  sendToCollapsedWindow(update);
 }
 
 async function pollActiveWindow() {
@@ -484,17 +608,7 @@ async function pollActiveWindow() {
   const elapsedSec = Math.floor(activeMs / 1000);
 
   if (activeSession.pausedAt !== null) {
-    mainWindow.webContents.send(
-      IPC.SESSION_UPDATE,
-      buildSessionUpdate(
-        elapsedSec,
-        activeSession.lastApp,
-        "",
-        "",
-        activeSession.lastDisplayName,
-        "inactive",
-      ),
-    );
+    sendSessionUpdate(buildUnreadUpdate(activeSession));
     if (settings.nudgeEnabled) await checkInactivity(now);
     return;
   }
@@ -513,17 +627,7 @@ async function pollActiveWindow() {
 
     if (!win) {
       // No focused window — still advance the timer so the UI doesn't freeze
-      mainWindow.webContents.send(
-        IPC.SESSION_UPDATE,
-        buildSessionUpdate(
-          elapsedSec,
-          session.lastApp,
-          "",
-          "",
-          session.lastDisplayName,
-          session.lastCategory,
-        ),
-      );
+      sendSessionUpdate(buildUnreadUpdate(activeSession));
       return;
     }
 
@@ -629,9 +733,15 @@ async function pollActiveWindow() {
       exemptKey: distractionKey,
       category,
     };
+    session.isOnBlocked = isBlocked(
+      session,
+      appName,
+      distractionKey,
+      activityCategory,
+      now,
+    );
 
-    mainWindow.webContents.send(
-      IPC.SESSION_UPDATE,
+    sendSessionUpdate(
       buildSessionUpdate(
         elapsedSec,
         appName,
@@ -678,19 +788,8 @@ async function pollActiveWindow() {
     });
   } catch {
     // active-win throws on permission error — still advance the timer
-    if (session && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(
-        IPC.SESSION_UPDATE,
-        buildSessionUpdate(
-          elapsedSec,
-          session.lastApp,
-          "",
-          "",
-          session.lastDisplayName,
-          session.lastCategory,
-        ),
-      );
-    }
+    if (session === activeSession)
+      sendSessionUpdate(buildUnreadUpdate(activeSession));
   }
 }
 
@@ -708,6 +807,8 @@ function endSession() {
   closeToastWindow();
   closeBlockingWindow();
   closeIdleWindow();
+  if (onCheckinClosed) closeCheckinNudge(); // it would cover the recap
+  expandMainWindow(); // for the recap
   setDriftAlert(false);
   session = null;
 
@@ -752,6 +853,7 @@ function registerIPC() {
       lastCategory: "unknown",
       ledger: createTimeLedger(now),
       slice: { label: "", exemptKey: "", category: "unknown" },
+      isOnBlocked: false,
       focusSec: 0,
       driftSec: 0,
       idleSec: 0,
@@ -785,11 +887,13 @@ function registerIPC() {
   });
 
   ipcMain.handle(IPC.END_SESSION, (event) => {
-    // From the blocking card, the recap should come up in front
+    // From the blocking card or the collapsed ghost, the recap should come up
+    // in front
     const fromCard = isBlockingWindowSender(event.sender);
+    const fromGhost = isCollapsedWindowSender(event.sender);
     if (fromCard) keepBlockingFocus();
     endSession();
-    if (fromCard) showMainWindow();
+    if (fromCard || fromGhost) showMainWindow();
   });
 
   ipcMain.handle(
@@ -839,7 +943,7 @@ function registerIPC() {
         if (powerMonitor.getSystemIdleTime() > REAL_INPUT_MAX_IDLE_SEC) return;
         resumeSession(session);
       }
-      fadeOutIdleWindow();
+      fadeOutIdleOverlay();
     } else if (isToastWindowSender(event.sender)) {
       closeToastWindow();
     } else if (isBlockingWindowSender(event.sender)) {
@@ -859,11 +963,14 @@ function registerIPC() {
 
   ipcMain.handle(IPC.REQUEST_GHOST_CHAT, (event, reason?: string) => {
     if (!mainWindow) return;
-    const fromNudge =
+    // From a ghost the user clicked, chat opens with its usual greeting.
+    // Otherwise it asks what they're stuck on.
+    const fromGhost =
       isToastWindowSender(event.sender) ||
-      isBlockingWindowSender(event.sender);
+      isBlockingWindowSender(event.sender) ||
+      isCollapsedWindowSender(event.sender);
     mainWindow.webContents.send(IPC.OPEN_GHOST_CHAT, {
-      trigger: fromNudge ? "distraction" : "stuck",
+      trigger: fromGhost ? "distraction" : "stuck",
       prefillMessage: reason,
     });
     keepToastFocus();
@@ -897,6 +1004,16 @@ function registerIPC() {
     if (isToastWindowSender(event.sender)) setToastHover(hovering === true);
   });
 
+  ipcMain.on(IPC.COLLAPSED_HOVER, (event, hovering: unknown) => {
+    if (isCollapsedWindowSender(event.sender))
+      setCollapsedHover(hovering === true);
+  });
+
+  ipcMain.on(IPC.COLLAPSED_DRAG, (event, dragging: unknown) => {
+    if (isCollapsedWindowSender(event.sender))
+      setCollapsedDrag(dragging === true);
+  });
+
   ipcMain.handle(IPC.BLOCK_APP, (_e, appName: string, until: number) => {
     if (!session) return;
     session.blockedApps.set(appName, until);
@@ -907,7 +1024,9 @@ function registerIPC() {
   });
 
   ipcMain.handle(IPC.SET_WINDOW_DIM, (_e, dimmed: boolean) => {
-    mainWindow?.setOpacity(dimmed ? 0.8 : 1.0);
+    // Collapsing and expanding set the opacity themselves
+    if (mainWindow && !isFading(mainWindow))
+      mainWindow.setOpacity(dimmed ? 0.8 : 1.0);
   });
 
   ipcMain.handle(IPC.CLASSIFY_CORRECTION, (_e, payload: SessionCorrection) => {
@@ -1037,7 +1156,7 @@ function registerIPC() {
     }
     // Only the overlay. The session doesn't pause.
     if (type === "idle") {
-      showIdleWindow();
+      openIdleOverlay();
       return;
     }
 
@@ -1087,7 +1206,10 @@ function registerIPC() {
 
 // ── Window controls ───────────────────────────────────────────────────────────
 
-registerWindowControls(() => mainWindow);
+registerWindowControls(() => mainWindow, {
+  onCollapse: collapseMainWindow,
+  onExpand: showMainWindow,
+});
 
 // ── Window ────────────────────────────────────────────────────────────────────
 
@@ -1127,6 +1249,7 @@ const createWindow = () => {
     closeToastWindow();
     closeBlockingWindow();
     closeIdleWindow();
+    closeCollapsedWindow();
   });
 };
 
@@ -1161,4 +1284,5 @@ app.on("window-all-closed", () => {
 
 app.on("activate", () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  else if (isCollapsed()) showMainWindow(); // a click on the Dock icon
 });

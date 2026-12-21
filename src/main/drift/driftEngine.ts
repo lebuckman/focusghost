@@ -37,6 +37,26 @@ export type DriftEngine = {
   checkInactivity: (now: number) => Promise<void>;
 };
 
+// On the block list, in this order: the default list (everything the
+// classifier calls a game), then the session list (blocked from the pattern
+// popup). The exempt list wins over both, but never gets here: main.ts counts
+// exempt apps as focus.
+export function isBlocked(
+  session: SessionState,
+  processName: string, // OS app name
+  distractionKey: string, // site name for browsers, app name for desktop
+  activityCategory: ActivityCategory,
+  now: number,
+): boolean {
+  const blockedUntil =
+    session.blockedApps.get(distractionKey) ??
+    session.blockedApps.get(processName);
+  return (
+    activityCategory === "hard-distraction" ||
+    (blockedUntil !== undefined && now < blockedUntil)
+  );
+}
+
 export function createDriftEngine({
   getSession,
   fireNudge,
@@ -73,19 +93,16 @@ export function createDriftEngine({
       return;
     }
 
-    // On the block list, in this order: the default list (everything the
-    // classifier calls a game), then the session list (blocked from the pattern
-    // popup). The exempt list wins over both, but never gets here: main.ts
-    // counts exempt apps as focus.
-    const blockedUntil =
-      session.blockedApps.get(distractionKey) ??
-      session.blockedApps.get(processName);
-    const isBlocked =
-      activityCategory === "hard-distraction" ||
-      (blockedUntil !== undefined && now < blockedUntil);
+    const isOnBlocked = isBlocked(
+      session,
+      processName,
+      distractionKey,
+      activityCategory,
+      now,
+    );
     // Blocked apps have no snooze
     const isSnoozed =
-      !isBlocked && now < (session.snoozedUntil.get(distractionKey) ?? 0);
+      !isOnBlocked && now < (session.snoozedUntil.get(distractionKey) ?? 0);
 
     const windowStart = now - PATTERN_WINDOW_SEC * 1000;
     const recentVisits = (
@@ -97,7 +114,7 @@ export function createDriftEngine({
       // Each app or site gets its own clock
       session.distractionStartTime = null;
       session.driftingSince = null;
-      setDriftAlert(!isBlocked && !isSnoozed);
+      setDriftAlert(!isOnBlocked && !isSnoozed);
     }
     session.distractionHistory[distractionKey] = recentVisits;
 
@@ -110,7 +127,7 @@ export function createDriftEngine({
     // the snooze ends
     if (isSnoozed) return;
 
-    const triggerSec = isBlocked
+    const triggerSec = isOnBlocked
       ? getTimings().blockingSec
       : getTimings().driftingSec;
     const consecutiveSec = (now - session.distractionStartTime) / 1000;
@@ -119,10 +136,10 @@ export function createDriftEngine({
     const driftedSec = Math.floor((now - session.driftingSince) / 1000);
 
     // A blocked app skips this, because the pattern nudge offers to block it
-    const isPattern = !isBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
+    const isPattern = !isOnBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
 
     let fired: boolean;
-    if (isBlocked) {
+    if (isOnBlocked) {
       fired = await fireNudge({
         type: "blocking",
         tier: 2,

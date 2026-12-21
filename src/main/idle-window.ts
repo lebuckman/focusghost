@@ -165,6 +165,11 @@ export function fadeOutIdleWindow(): void {
   }, FADE_MS);
 }
 
+// Covering the screens, and not already fading out.
+export function isIdleWindowOpen(): boolean {
+  return overlay !== null && !overlay.fading;
+}
+
 export function isIdleWindowSender(sender: Electron.WebContents): boolean {
   if (!overlay) return false;
   for (const win of overlay.windows)

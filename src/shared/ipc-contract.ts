@@ -28,6 +28,8 @@ export const IPC = {
   SNOOZE_NUDGE: "SNOOZE_NUDGE",
   EXEMPT_APP: "EXEMPT_APP",
   TOAST_HOVER: "TOAST_HOVER",
+  COLLAPSED_HOVER: "COLLAPSED_HOVER",
+  COLLAPSED_DRAG: "COLLAPSED_DRAG",
   BLOCK_APP: "BLOCK_APP",
   CLASSIFY_CORRECTION: "CLASSIFY_CORRECTION",
 } as const;
@@ -56,7 +58,9 @@ export type GhostMascotState =
   | "concerned"
   | "thinking"
   | "happy"
-  | "sleepy";
+  | "sleepy"
+  | "angry" // drifting on something blocked
+  | "neutral";
 export type GhostMessageTrigger =
   | "stuck_drift"
   | "distraction_drift"
@@ -102,6 +106,7 @@ export interface SessionUpdate {
   category: WindowCategory;
   switchCount: number;
   elapsedSec: number;
+  remainingSec: number;
   focusSec: number;
   driftSec: number;
   ghostState: GhostMascotState;
@@ -180,6 +185,7 @@ export interface AppSettings {
   nudgeSensitivity: "gentle" | "balanced" | "strict";
   alwaysOnTop: boolean;
   autoCollapse: boolean;
+  alwaysShowTimer: boolean; // on the collapsed ghost, not only on hover
   autoDim: boolean;
 }
 
@@ -210,6 +216,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   nudgeSensitivity: "balanced",
   alwaysOnTop: true,
   autoCollapse: false,
+  alwaysShowTimer: false,
   autoDim: false,
 };
 
@@ -221,6 +228,7 @@ export const MOCK_SESSION_UPDATE: SessionUpdate = {
   category: "focus",
   switchCount: 3,
   elapsedSec: 720,
+  remainingSec: 1080,
   focusSec: 600,
   driftSec: 120,
   ghostState: "calm",

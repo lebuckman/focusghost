@@ -14,8 +14,10 @@ interface Props {
 type VisualState = 'calm' | 'drifting' | 'stuck' | 'happy' | 'sleepy';
 function toVisual(state: GhostMascotState): VisualState {
   if (state === 'concerned') return 'drifting';
+  if (state === 'angry')     return 'drifting'; // the 💢 comes from the category
+  if (state === 'neutral')   return 'calm';
   if (state === 'thinking')  return 'stuck';
-  return state as VisualState;
+  return state;
 }
 
 const TINT: Record<VisualState, string> = {

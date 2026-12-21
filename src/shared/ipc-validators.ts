@@ -46,6 +46,8 @@ const GHOST_STATES = [
   "thinking",
   "happy",
   "sleepy",
+  "angry",
+  "neutral",
 ] as const satisfies readonly GhostMascotState[];
 
 const NUDGE_TYPES = [
@@ -94,6 +96,7 @@ const isSessionUpdate = (value: unknown): value is SessionUpdate =>
   isOneOf(value.category, WINDOW_CATEGORIES) &&
   isNumber(value.switchCount) &&
   isNumber(value.elapsedSec) &&
+  isNumber(value.remainingSec) &&
   isNumber(value.focusSec) &&
   isNumber(value.driftSec) &&
   isOneOf(value.ghostState, GHOST_STATES) &&
@@ -148,6 +151,7 @@ const isAppSettings = (value: unknown): value is AppSettings =>
   isOneOf(value.nudgeSensitivity, ["gentle", "balanced", "strict"] as const) &&
   isBoolean(value.alwaysOnTop) &&
   isBoolean(value.autoCollapse) &&
+  isBoolean(value.alwaysShowTimer) &&
   isBoolean(value.autoDim);
 
 const isSessionRecapPayload = (value: unknown): value is SessionRecapPayload =>

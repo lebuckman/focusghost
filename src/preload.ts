@@ -106,6 +106,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
   exemptApp: () => ipcRenderer.invoke(IPC.EXEMPT_APP),
   setToastHover: (hovering: boolean) =>
     ipcRenderer.send(IPC.TOAST_HOVER, hovering),
+  setCollapsedHover: (hovering: boolean) =>
+    ipcRenderer.send(IPC.COLLAPSED_HOVER, hovering),
+  setCollapsedDrag: (dragging: boolean) =>
+    ipcRenderer.send(IPC.COLLAPSED_DRAG, dragging),
   blockApp: (appName: string, until: number) =>
     ipcRenderer.invoke(IPC.BLOCK_APP, appName, until),
   classifyCorrection: (payload: unknown) =>

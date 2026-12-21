@@ -9,6 +9,7 @@
 
 /* Nudge tokens, from DESIGN.md */
 :root {
+  --fg-focused: #2dd4bf;
   --fg-drifting: #facc15;
   --fg-blocked: #f87171;
   --fg-neutral: #94a3b8;
@@ -23,6 +24,8 @@
   --fg-text-strong: #ffffff;
   --fg-text-muted: #94a3b8;
 
+  --fg-ghost-calm: #5dd8e6;
+  --fg-ghost-happy: #6fe0d4;
   --fg-ghost-concerned: #7dc8d8;
   --fg-ghost-neutral: #6fb8c8;
   --fg-ghost-angry: #7dc8d8;
@@ -610,6 +613,11 @@ textarea {
   }
 }
 
+/* Collapsed ghost: one shake when it turns blocked, like the card's */
+.fg-collapsed-shake {
+  animation: fgNudgeCardShake 420ms ease;
+}
+
 /* Idle overlay */
 .fg-nudge-ghost-sleepy {
   animation: fgNudgeGhostBreathe 4.5s ease-in-out infinite;
@@ -727,7 +735,8 @@ textarea {
   .fg-nudge-ghost,
   .fg-nudge-ghost-angry,
   .fg-nudge-ghost-sleepy,
-  .fg-nudge-anger {
+  .fg-nudge-anger,
+  .fg-collapsed-shake {
     animation: none;
   }
   .fg-welcome-back {

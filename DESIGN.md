@@ -171,6 +171,13 @@ components:
     width: "384px"
     layout: "frameless, top-right of the screen, showInactive"
     ghostState: "concerned (drifting) | neutral (neutral idle)"
+  collapsed-ghost:
+    backgroundColor: "transparent"
+    shadow: "buttons 0 8px 22px rgba(0,0,0,0.5)"
+    width: "360px"
+    height: "230px"
+    layout: "frameless, clicks pass through except on the ghost and its open buttons, bottom-right first, then where it was left"
+    ghostState: "calm | concerned | angry | neutral | sleepy"
 ---
 
 # Design System: FocusGhost
@@ -181,9 +188,9 @@ components:
 
 FocusGhost is a small always-on-top window that lives *beside* the user's real work, not in front of it. The visual system is built around restraint: near-black surfaces, hairline borders, a single soft accent glow that appears only when the companion has something to say. Nothing decorates for its own sake. The interface is perceptive and low-key by design — it should feel like a calm presence at the edge of the screen, invisible until it earns attention. Color is a signal, not a texture.
 
-The system is dark-only and compact. The main window is a fixed **380px-wide frameless panel** (~620px tall expanded, ~80px collapsed), so this is not a responsive fluid layout — it is a single tuned column at a consistent size. Type is small and intentional (body 11px, headers 12px, nothing smaller than 9px). Nudges have their own larger scale, up to 34px (see Section 3). Density is high, and the accent color carries state (focused, selection, active) while the session state colors (teal/amber/red/gray) carry semantic meaning.
+The system is dark-only and compact. The main window is a fixed **380px-wide frameless panel** (~620px tall), so this is not a responsive fluid layout — it is a single tuned column at a consistent size. Type is small and intentional (body 11px, headers 12px, nothing smaller than 9px). Nudges have their own larger scale, up to 34px (see Section 3). Density is high, and the accent color carries state (focused, selection, active) while the session state colors (teal/amber/red/gray) carry semantic meaning.
 
-**Nudge surfaces are the explicit exception to the 380px constraint.** The idle overlay is fullscreen across all monitors. The blocking card is centered over a dimmed screen. Drifting and neutral toasts are small frameless windows in the top-right corner of the screen. These are Electron windows, not in-app modals.
+**Nudge surfaces are the explicit exception to the 380px constraint.** The idle overlay is fullscreen across all monitors. The blocking card is centered over a dimmed screen. Drifting and neutral toasts are small frameless windows in the top-right corner of the screen. These are Electron windows, not in-app modals. Collapsing the main window replaces it with the collapsed ghost, a small floating window of its own.
 
 This system explicitly rejects three things: the **blocker/nanny** look (no aggressive reds-as-punishment, no lock-out chrome), the **corporate productivity dashboard** (no dense chart grids, no KPI tiles competing for attention), and the **generic AI-chatbot wrapper** (the ghost is an ambient presence, not a text box bolted onto a shell).
 
@@ -192,7 +199,7 @@ This system explicitly rejects three things: the **blocker/nanny** look (no aggr
 - Session state colors: teal = focused, gray = neutral, amber = drifting, red = blocked (escalation of drifting)
 - Signal Blue (`#60a5fa`) is no longer a session state color — it was the old "research" category, which is retired
 - Inter for all UI text + JetBrains Mono for every data number (timers, timestamps, metrics)
-- Flat by default; only the toast and blocking card cast a shadow, and the only glow belongs to the ghost mascot and active accent elements
+- Flat by default; only surfaces that float over other apps cast a shadow, and the only glow belongs to the ghost mascot and active accent elements
 - Compact, fixed 380px column — density over breathing room, but never cramped
 - One visible nudge window at a time; nudge surfaces are separate Electron windows with `showInactive` where noted
 
@@ -293,15 +300,18 @@ Used on the idle overlay, blocking card, and toasts only.
 
 The system is **flat by default**. In the main window, depth comes entirely from tonal layering (`#111` app → `#1a1a1a` surface) and `0.5px` hairline white-alpha borders. No drop-shadows on its cards, chips, or buttons.
 
-Nudges that float over other apps are the exception, because they need to separate from whatever is behind them. Only these cast a shadow, and it is always black:
+Nudges and the collapsed ghost float over other apps, so they are the exception: they need to separate from whatever is behind them. Only these cast a shadow, and it is always black:
 
 | surface | shadow |
 | --- | --- |
 | toast | `0 12px 40px rgba(0,0,0,0.45)` |
 | snooze menu (part of the toast) | `0 8px 26px rgba(0,0,0,0.5)` |
 | blocking card | `0 28px 80px rgba(0,0,0,0.55)` |
+| collapsed ghost buttons | `0 8px 22px rgba(0,0,0,0.5)` |
+| collapsed ghost time pill | `0 6px 18px rgba(0,0,0,0.4)` |
+| collapsed ghost speech bubble | `0 8px 22px rgba(0,0,0,0.45)` |
 
-Glow is separate from shadow: the ghost mascot and active accent elements carry a colored `drop-shadow` in the accent hue. On nudges the ghost's glow is always cyan, like its body. This glow signals life and attention — it belongs only to the ghost and active accent state.
+Glow is separate from shadow: the ghost mascot and active accent elements carry a colored `drop-shadow` in the accent hue. On nudges the ghost's glow is always cyan, like its body. The collapsed ghost is the exception: its glow is the session state color, because it is the ambient status. This glow signals life and attention — it belongs only to the ghost and active accent state.
 
 ### Borders
 All borders inside the app window are `0.5px`. Popup window buttons may use `1px` since they sit on a larger surface.
@@ -314,7 +324,7 @@ All borders inside the app window are `0.5px`. Popup window buttons may use `1px
 | `border-strong` | `rgba(255,255,255,0.25)` | emphasis |
 
 ### Named Rules
-**The Glow-Is-The-Ghost's Rule.** Colored glow is reserved for the ghost mascot and active accent state only. If anything other than the toast, its snooze menu, or the blocking card has a box-shadow, remove it.
+**The Glow-Is-The-Ghost's Rule.** Colored glow is reserved for the ghost mascot and active accent state only. If anything other than the surfaces in the shadow table has a box-shadow, remove it.
 
 ## 5. Components
 
@@ -326,10 +336,11 @@ All borders inside the app window are `0.5px`. Popup window buttons may use `1px
 | 6px | inputs, duration pills, activity rows, default buttons |
 | 8px | trail card, stuck card, old popup window buttons |
 | 10px | chat bubbles (asymmetric — see below), snooze menu |
+| 12px | collapsed ghost speech bubble |
 | 14px | "tell me which" chips, toast, blocking card buttons |
 | 18px | chat composer pill |
 | 24px | blocking card |
-| 999px | toggles, status dots |
+| 999px | toggles, status dots, collapsed ghost time pill |
 
 ### Buttons
 - **Primary (main window):** Accent fill, `#0a0a0a` text, Inter 600 12px, `11px 0` padding, `6px` radius, full-width. Start button.
@@ -371,6 +382,29 @@ An animated SVG companion that reacts to `GhostMascotState`. It is the only elem
 | `sleepy` | idle nudge (fullscreen overlay) | `#6fb8c8` |
 | `angry` | blocking nudge (narrowed eyes, blush, 💢) | `#7dc8d8` |
 | `neutral` | neutral toast (calm eyes, no blush) | `#6fb8c8` |
+
+### Collapsed Ghost
+
+What the main window collapses to: a small ghost floating over other apps, with no panel behind it. It is part of the ambient status (level 1), so it shows the state but never interrupts. It is there only while collapsed, and only during a session.
+
+- Window: 360 × 230px, transparent, `showInactive`, `focusable: false`, `skipTaskbar: true`, always on top but below every nudge. Clicks pass through it, except on the ghost and its open buttons.
+- Ghost: 60px wide. The glow is the session state color:
+
+| state | GhostMascotState | face | glow |
+| --- | --- | --- | --- |
+| focused | `calm` | closed eyes, smile | `#2dd4bf` |
+| drifting | `concerned` | calm eyes, blush | `#facc15` |
+| blocked | `angry` | narrowed eyes, blush, 💢 | `#f87171` |
+| neutral | `neutral` | tall oval eyes | `#94a3b8` |
+| paused | `sleepy` | closed eyes | `#94a3b8` |
+
+- Drifting shows right away (stage A), not when the toast fires.
+- Hovering the ghost opens three round buttons in an arc: "ghost chat", "drag to move", and "end session" (42px, `#1f1f23`, `0.5px` border in `rgba(255,255,255,0.16)`; end session turns `#f87171` on hover).
+- Time pill on the other side of the ghost, "24:18 left" (12px mono 500, text and border in the state color, `rgba(22,22,26,0.96)` fill). It shows on hover, or all the time with the "always show timer" setting (off by default).
+- The buttons open above the ghost, or below it near the top of the screen.
+- Clicking the ghost opens the main window where the ghost is. Clicking any nudge that leads to the main window opens it too.
+- Position: bottom-right of the screen at first, then wherever it was left, until the app quits. The ghost, buttons, and pill always stay on screen.
+- Hidden while the idle overlay is up. On return: `happy` tint and a "welcome back" speech bubble (12.5px, Surface fill) on the side toward the middle of the screen, for 3s.
 
 ### Nudge Surfaces
 
@@ -463,9 +497,13 @@ Gentle infinite loops on the ghost mascot, the "live" pulse dot, and chat thinki
 | blocking card | scales in from 0.94 (260ms), one 420ms shake on entry, ghost wobbles ±2.5°, 💢 pulses |
 | idle overlay | fades in (500ms), ghost breathes (4.5s loop), zzz float, one pulse ring |
 
-The ghost on a toast or blocking card grows to 1.05× on hover.
+The ghost on a toast or blocking card grows to 1.05× on hover, and so do the collapsed ghost and its buttons.
 
 With reduced motion, each nudge only fades in and out. The toast's progress line still drains, because it shows the time left.
+
+**Collapsing and expanding.** The main window slides 24px toward the ghost while it fades out (180ms), then the ghost fades in (350ms, entry curve). Expanding is the reverse: the main window slides out of the ghost as it fades in, while the ghost fades out. With reduced motion, both only fade.
+
+**Collapsed ghost motion.** It floats like the ghost on a toast. When it turns blocked it shakes once (420ms), then wobbles ±2.5°. The buttons and time pill fade in (180ms) and the speech bubble fades (250ms). With reduced motion, only the fades remain.
 
 All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant state. The ghost float, portal, and trail already do this — maintain it for every new animation.
 
@@ -494,7 +532,7 @@ Three sources. No icon font, no third-party library.
 - **Don't** ship the **blocker/nanny** look — no full-bleed red panels, no lock-out chrome, no "you failed" states. Red means blocked, at low alpha.
 - **Don't** build a **corporate productivity dashboard** — no dense chart grids, no KPI hero tiles.
 - **Don't** let the ghost degrade into a **generic AI-chatbot wrapper** — it is ambient and contextual.
-- **Don't** put a box-shadow on anything except the toast, its snooze menu, and the blocking card. Glow belongs only to the ghost and active accent.
+- **Don't** put a box-shadow on anything outside the shadow table in Section 4. Glow belongs only to the ghost and active accent.
 - **Don't** use display-scale type in the main window. Ceiling is 12px for headers. 34px is for full-interrupt nudge headlines only.
 - **Don't** introduce a second UI font. Inter for text, JetBrains Mono for numbers.
 - **Don't** use the accent as a background texture or gradient fill — it is a signal, not a surface.

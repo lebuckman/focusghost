@@ -163,7 +163,6 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>({
     ...DEFAULT_SETTINGS,
   });
-  const [collapsed, setCollapsed] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false); // dev only
   const dimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoDimRef = useRef(settings.autoDim);
@@ -188,21 +187,12 @@ export default function App() {
     category: "unknown",
     switchCount: 0,
     elapsedSec: 0,
+    remainingSec: 0,
     focusSec: 0,
     driftSec: 0,
     ghostState: "calm",
     recentSwitches: [],
   });
-
-  // ── Window collapse/expand ────────────────────────────────────────────────────
-  const collapse = () => {
-    setCollapsed(true);
-    window.electronAPI.collapseWindow();
-  };
-  const expand = () => {
-    setCollapsed(false);
-    window.electronAPI.expandWindow();
-  };
 
   // Keep ref in sync so event-handler closures always see the current value
   useEffect(() => {
@@ -283,9 +273,6 @@ export default function App() {
       setChatTrigger(payload?.trigger);
       setChatPrefill(payload?.prefillMessage);
       setScreen("chat");
-      // Always expand so the chat screen renders in the full window
-      setCollapsed(false);
-      window.electronAPI.expandWindow();
     });
     window.electronAPI.onSessionUpdate((d) => {
       if (!isSessionUpdate(d)) {
@@ -303,8 +290,6 @@ export default function App() {
 
       setRecap(d);
       setScreen("recap");
-      setCollapsed(false);
-      window.electronAPI.expandWindow();
     });
     return () => {
       window.electronAPI.removeAllListeners(IPC.TRIGGER_NUDGE);
@@ -318,24 +303,30 @@ export default function App() {
   // ── Auto-collapse: collapse after 30s of no user interaction with the app ────
   const autoCollapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!settings.autoCollapse || screen !== "session" || collapsed) return;
+    if (!settings.autoCollapse || screen !== "session") return;
 
     const resetTimer = () => {
       if (autoCollapseTimer.current) clearTimeout(autoCollapseTimer.current);
-      autoCollapseTimer.current = setTimeout(() => collapse(), 30_000);
+      autoCollapseTimer.current = setTimeout(
+        () => window.electronAPI.collapseWindow(),
+        30_000,
+      );
     };
 
     resetTimer();
     window.addEventListener("mousemove", resetTimer);
     window.addEventListener("mousedown", resetTimer);
     window.addEventListener("keydown", resetTimer);
+    // Start over when the window comes back from being collapsed
+    document.addEventListener("visibilitychange", resetTimer);
     return () => {
       if (autoCollapseTimer.current) clearTimeout(autoCollapseTimer.current);
       window.removeEventListener("mousemove", resetTimer);
       window.removeEventListener("mousedown", resetTimer);
       window.removeEventListener("keydown", resetTimer);
+      document.removeEventListener("visibilitychange", resetTimer);
     };
-  }, [settings.autoCollapse, screen, collapsed]);
+  }, [settings.autoCollapse, screen]);
 
   // ── Navigation helpers ────────────────────────────────────────────────────────
   const dismissNudge = () => {
@@ -346,13 +337,11 @@ export default function App() {
   const openChat = () => {
     setChatTrigger(undefined);
     setScreen("chat");
-    if (collapsed) expand();
   };
 
   const openSettings = (from: Screen) => {
     setPrevScreen(from);
     setScreen("settings");
-    if (collapsed) expand();
   };
 
   const handleSettingsChange = (patch: Partial<AppSettings>) => {
@@ -399,6 +388,7 @@ export default function App() {
                 category: "unknown",
                 switchCount: 0,
                 elapsedSec: 0,
+                remainingSec: 0,
                 focusSec: 0,
                 driftSec: 0,
                 ghostState: "calm",
@@ -417,9 +407,7 @@ export default function App() {
             sessionUpdate={sessionUpdate}
             onOpenChat={openChat}
             onOpenSettings={() => openSettings("session")}
-            collapsed={collapsed}
-            onCollapse={collapse}
-            onExpand={expand}
+            onCollapse={() => window.electronAPI.collapseWindow()}
             accent={ACCENT}
           />
         )}
@@ -438,7 +426,7 @@ export default function App() {
               setChatTrigger(undefined);
               setChatPrefill(undefined);
               setScreen("session");
-              collapse();
+              window.electronAPI.collapseWindow();
             }}
             accent={ACCENT}
           />
@@ -482,7 +470,7 @@ export default function App() {
           />
         )}
 
-        {import.meta.env.DEV && !previewOpen && !collapsed && (
+        {import.meta.env.DEV && !previewOpen && (
           <button
             onClick={() => setPreviewOpen(true)}
             style={{
