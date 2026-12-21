@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./main/env";
 
 import { randomUUID } from "crypto";
 import {
