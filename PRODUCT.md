@@ -52,7 +52,9 @@ Active nudge types:
 - **neutral idle nudge** (level 3) — small toast. fires when user is on neutral surfaces past threshold without returning to focus or drift.
 - **milestone nudge** (deferred) — native OS notification only. not a custom window.
 
-One visible nudge window at a time. Priority when two fire on the same tick: idle >= blocking > drifting = pattern > neutral > stuck, clarify > milestone. Pattern, stuck, and clarify are the old popups.
+One visible nudge window at a time. Priority when two fire on the same tick: idle >= blocking > drifting > neutral > milestone.
+
+The old popups (pattern, stuck, clarify, and in-app) are off. Only the debug command opens them. #52 decides whether any come back.
 
 A global quiet period of 60s after any nudge closes prevents stacking. Idle and blocking skip it. Nudge sensitivity scales it: gentle 120s, balanced 60s (default), strict 30s.
 
@@ -69,7 +71,10 @@ Idle and drifting are defaults. The "inactivity timeout" and "drift threshold" s
 
 Dev timings are separate. They are shorter, only for testing, and win over the sliders.
 
-Known limit: watching a video without touching the mouse or keyboard counts as idle.
+Known limits:
+
+- Watching a video without touching the mouse or keyboard counts as idle.
+- A wrongly blocked game can't be exempted. The only ways to stop its card are ending the session or turning off all nudges ("proactive insights" in settings).
 
 ## Positioning
 
