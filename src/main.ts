@@ -1243,7 +1243,7 @@ const createWindow = () => {
   mainWindow = new BrowserWindow({
     width: 380,
     height: 620,
-    alwaysOnTop: true,
+    alwaysOnTop: settings.alwaysOnTop,
     frame: process.platform === "darwin",
     titleBarStyle: process.platform === "darwin" ? "hidden" : undefined,
     trafficLightPosition:
