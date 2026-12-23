@@ -165,11 +165,32 @@ function getFallbackInsight(session: SessionStateForAI): string {
   return `tough one at ${focusPct}% focus on "${session.task}".${trail.driftPortal ? ` watch that ${trail.driftPortal} doorway` : ' try closing distracting tabs before you start'} next session.`;
 }
 
+// Several rows in a row can be the same app, one per tab or file
 function getRecentApps(session: SessionStateForAI, limit = 5): string[] {
-  return session.switchLog
-    .slice(-limit)
-    .map((entry) => entry.app)
-    .filter(Boolean);
+  const apps: string[] = [];
+  for (const { app } of session.switchLog) {
+    if (app && app !== apps[apps.length - 1]) apps.push(app);
+  }
+  return apps.slice(-limit);
+}
+
+// The log has a row per tab or file, but moving between focus tabs or files
+// in one app isn't a switch. Same rule as switchCount in main.ts.
+function countSwitchesSince(
+  switchLog: SessionStateForAI["switchLog"],
+  since: number,
+): number {
+  let count = 0;
+  switchLog.forEach((entry, i) => {
+    if (entry.timestamp < since) return;
+    const prev = switchLog[i - 1];
+    const isFocusMove =
+      prev?.app === entry.app &&
+      prev.category === "focus" &&
+      entry.category === "focus";
+    if (!isFocusMove) count += 1;
+  });
+  return count;
 }
 
 function getCurrentContext(session: SessionStateForAI): {
@@ -269,9 +290,10 @@ export async function geminiGenerateNudge(
   const fallback = getFallbackNudge(driftType);
   const current = getCurrentContext(session);
   const recentApps = getRecentApps(session);
-  const recentSwitchCount = session.switchLog.filter(
-    (entry) => entry.timestamp >= Date.now() - 10 * 60 * 1000,
-  ).length;
+  const recentSwitchCount = countSwitchesSince(
+    session.switchLog,
+    Date.now() - 10 * 60 * 1000,
+  );
 
   const prompt = [
     AI_COPY.nudgeTone,
