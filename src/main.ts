@@ -682,7 +682,6 @@ async function pollActiveWindow() {
     const titleChanged =
       !appChanged &&
       comparisonName !== session.lastDisplayName &&
-      category !== "focus" && // ignore focus-app file switches
       comparisonName.length >= 3; // ignore empty/loading states
 
     // Always advance the tracking name so the next tick compares against the latest value
@@ -711,13 +710,25 @@ async function pollActiveWindow() {
       titleSettleTimer = setTimeout(() => {
         titleSettleTimer = null;
         if (!session) return;
+        // Back on the logged tab after a quick look elsewhere: nothing to add
+        const lastLogged = session.switchLog[session.switchLog.length - 1];
+        if (
+          lastLogged?.app === capturedApp &&
+          lastLogged.title === capturedTitle
+        )
+          return;
         const t = Date.now();
+        // Every tab or file gets a row, so the log shows where you are. Moving
+        // between focus tabs or files is still work, so it isn't a switch.
+        const isSwitch =
+          capturedCategory !== "focus" || lastLogged?.category !== "focus";
         session.switchLog.push({
           app: capturedApp,
           category: capturedCategory,
           timestamp: t,
           title: capturedTitle,
         });
+        if (!isSwitch) return;
         session.stuckRollingLog.push({
           app: capturedApp,
           category: capturedCategory,
