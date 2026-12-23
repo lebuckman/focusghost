@@ -209,7 +209,7 @@ A near-monochrome dark palette where session state colors and a single accent do
 
 ### Surfaces
 - **App Bg** (`#111111`): The window background and title bar.
-- **Nudge Bg** (`#0f1419`): Background of the old popup windows only (pattern, stuck, clarify). The toast and blocking card use Surface.
+- **Nudge Bg** (`#0f1419`): Background of the old popup windows only (pattern, stuck, clarify), which are off. The toast and blocking card use Surface.
 - **Surface** (`#1a1a1a`): Every card, chip, input, pill, and component fill.
 - **Surface Hover** (`#222222`): Input and interactive-surface hover state.
 - **Surface Raised** (`rgba(255,255,255,0.055)`): Recap metric tiles.
@@ -420,7 +420,8 @@ The session's status in the macOS menu bar or Windows tray. It is the other half
 
 Nudges are separate Electron windows, not in-app modals. Toasts use `showInactive`, so they never steal focus from the user's work. The idle overlay and blocking card do take focus, so they can react to the keyboard.
 
-- **One visible nudge window at a time.** Priority: `idle >= blocking > drifting = pattern > neutral > stuck, clarify > milestone`. Pattern, stuck, and clarify are the old popups. A higher nudge replaces a lower one.
+- **One visible nudge window at a time.** Priority: `idle >= blocking > drifting > neutral > milestone`. A higher nudge replaces a lower one.
+- **Old popups are off:** pattern, stuck, clarify, and in-app (see PRODUCT.md).
 - **Quiet period:** 60s after any nudge closes. Idle and blocking skip it. Nudge sensitivity scales it (see PRODUCT.md).
 - **Debounce:** 2–3s, to prevent double-firing on back-to-back poll ticks.
 - **Silent:** the idle overlay, blocking card, and toasts play no sound or voice.
