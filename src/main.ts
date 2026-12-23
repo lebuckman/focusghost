@@ -371,6 +371,9 @@ async function fireNudge(payload: NudgePayload): Promise<boolean> {
   return true;
 }
 
+// Off since #53, so nothing calls it. #52 decides whether it comes back. The
+// poll loop called it for "needs-clarification" pages that aren't exempt.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function checkClarification(
   appName: string,
   bundleId: string,
@@ -479,7 +482,6 @@ const driftEngine = createDriftEngine({
 const {
   checkFrequencyDrift,
   checkDistractionDrift,
-  checkStuckDrift,
   checkInactivity,
 } = driftEngine;
 
@@ -794,10 +796,6 @@ async function pollActiveWindow() {
               activityCategory,
               now,
             ),
-        activityCategory === "needs-clarification" && !isExempt
-          ? checkClarification(appName, bundleId, tabTitle)
-          : undefined,
-        checkStuckDrift(now),
       ]);
     }
 

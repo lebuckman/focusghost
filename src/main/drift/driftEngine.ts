@@ -33,6 +33,10 @@ export type DriftEngine = {
     activityCategory: ActivityCategory,
     now: number,
   ) => Promise<void>;
+  checkPatternDrift: (
+    distractionKey: string,
+    driftedSec: number,
+  ) => Promise<boolean>;
   checkStuckDrift: (now: number) => Promise<void>;
   checkInactivity: (now: number) => Promise<void>;
 };
@@ -135,9 +139,6 @@ export function createDriftEngine({
 
     const driftedSec = Math.floor((now - session.driftingSince) / 1000);
 
-    // A blocked app skips this, because the pattern nudge offers to block it
-    const isPattern = !isOnBlocked && recentVisits.length >= PATTERN_VISIT_COUNT;
-
     let fired: boolean;
     if (isOnBlocked) {
       fired = await fireNudge({
@@ -148,19 +149,6 @@ export function createDriftEngine({
         context: {
           appName: distractionKey,
           driftDurationSec: driftedSec,
-          ...sessionContext(),
-        },
-      });
-    } else if (isPattern) {
-      fired = await fireNudge({
-        type: "pattern-observational",
-        tier: 2,
-        message: `${distractionKey.toLowerCase()} again — want me to block it for the rest of the session?`,
-        driftType: "distraction",
-        context: {
-          appName: distractionKey,
-          driftDurationSec: driftedSec,
-          occurrences: recentVisits.length,
           ...sessionContext(),
         },
       });
@@ -183,10 +171,39 @@ export function createDriftEngine({
     // text can take seconds and the popup may already have focus.
     if (!fired) return;
     session.distractionStartTime = null;
-    // Start counting over, so staying doesn't repeat the pattern nudge
-    if (isPattern) session.distractionHistory[distractionKey] = [];
   }
 
+  // Off since #53, so nothing calls it. #52 decides whether it comes back. To
+  // use it again, call it from checkDistractionDrift before the drifting nudge,
+  // but not for blocked apps, because it offers to block the app.
+  async function checkPatternDrift(
+    distractionKey: string,
+    driftedSec: number,
+  ): Promise<boolean> {
+    const session = getSession();
+    if (!session) return false;
+
+    const visits = session.distractionHistory[distractionKey] ?? [];
+    if (visits.length < PATTERN_VISIT_COUNT) return false;
+
+    const fired = await fireNudge({
+      type: "pattern-observational",
+      tier: 2,
+      message: `${distractionKey.toLowerCase()} again — want me to block it for the rest of the session?`,
+      driftType: "distraction",
+      context: {
+        appName: distractionKey,
+        driftDurationSec: driftedSec,
+        occurrences: visits.length,
+        ...sessionContext(),
+      },
+    });
+    // Start counting over, so staying doesn't repeat the pattern nudge
+    if (fired) session.distractionHistory[distractionKey] = [];
+    return fired;
+  }
+
+  // Off since #53, so nothing calls it. #52 decides whether it comes back.
   async function checkStuckDrift(now: number) {
     const session = getSession();
     if (!session) return;
@@ -274,6 +291,7 @@ export function createDriftEngine({
   return {
     checkFrequencyDrift,
     checkDistractionDrift,
+    checkPatternDrift,
     checkStuckDrift,
     checkInactivity,
   };

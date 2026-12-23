@@ -16,8 +16,9 @@ export const QUIET_PERIOD_MS: Record<AppSettings["nudgeSensitivity"], number> =
 // The same nudge can't fire twice within this long.
 export const NUDGE_DEBOUNCE_MS = 2 * 1000;
 
-// Old popups use Gemini text, a sound, and voice. New nudges are silent and
-// write their own text, so don't add them here.
+// Old popups use Gemini text, a sound, and voice. They're off, so only the debug
+// command opens them. New nudges are silent and write their own text, so don't
+// add them here.
 export const OLD_POPUP_TYPES: ReadonlySet<NudgeType> = new Set<NudgeType>([
   "stuck-helpful",
   "pattern-observational",
@@ -68,6 +69,9 @@ export function getNudgeTimings(
     idleSec: settings.inactivityThreshold,
   };
 }
+
+// The pattern and stuck popups are off, so nothing below triggers a nudge. Visits
+// are still counted. #52 decides whether the popups come back.
 
 // Arrivals at the same drifting app or site, counting the current one, before
 // the pattern nudge shows instead of the drifting one.
