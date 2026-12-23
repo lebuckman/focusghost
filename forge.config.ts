@@ -1,22 +1,36 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
-import { MakerDeb } from '@electron-forge/maker-deb';
-import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
+// Vite bundles everything except the modules marked external in
+// vite.main.config.ts, so the app still needs node_modules. Packager leaves the
+// dev dependencies out of it. The second part skips .bin and tool caches.
+const shouldPackage = (file: string) =>
+  file.startsWith('/.vite') ||
+  (file.startsWith('/node_modules') && !file.startsWith('/node_modules/.'));
+
 const config: ForgeConfig = {
   packagerConfig: {
-    asar: true,
+    // get-windows runs a helper program on macOS and loads a .node file on
+    // Windows. Both need to be real files, outside the archive.
+    asar: { unpack: '**/node_modules/get-windows/**' },
+    ignore: (file) => file !== '' && !shouldPackage(file),
+    // An ad-hoc signature, because there's no Apple certificate. Without this
+    // step the signature is broken, and macOS can refuse to open the app.
+    osxSign: {
+      identity: '-',
+      identityValidation: false,
+      continueOnError: false,
+      optionsForFile: () => ({ hardenedRuntime: false, timestamp: 'none' }),
+    },
   },
   rebuildConfig: {},
   makers: [
     new MakerSquirrel({}),
     new MakerZIP({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
   ],
   plugins: [
     new VitePlugin({

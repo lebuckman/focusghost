@@ -1,3 +1,4 @@
+import { app } from "electron";
 import type { AppSettings, NudgeType } from "../../shared/ipc-contract";
 
 // ── Nudge timing rules ────────────────────────────────────────────────────────
@@ -50,8 +51,10 @@ const DEV_TIMINGS: NudgeTimings = {
   neutralSec: 10,
 };
 
-// main.ts imports dotenv first, so .env is already loaded here.
-const isDevProfile = process.env.NUDGE_PROFILE?.trim().toLowerCase() === "dev";
+// main.ts imports env.ts first, so .env is already loaded here. Packaged builds
+// always use production timings, even if the shell sets NUDGE_PROFILE.
+const isDevProfile =
+  !app.isPackaged && process.env.NUDGE_PROFILE?.trim().toLowerCase() === "dev";
 
 // The dev profile wins over saved settings. It's applied here and not when
 // settings load, because saving any setting would then store the dev values.
