@@ -5,6 +5,7 @@ import ScrollArea from "../components/ScrollArea";
 import SpeechBubble from "../components/SpeechBubble";
 import { GHOST_LOOKS } from "../nudges/ghostLooks";
 import NudgeGhost from "../nudges/NudgeGhost";
+import { useCatchUp } from "../nudges/useCatchUp";
 import { useWelcomeBack } from "../nudges/useWelcomeBack";
 import type { SessionUpdate, SwitchEntry } from "../../shared/ipc-contract";
 
@@ -307,11 +308,12 @@ function ActivityRow({
 export default function ActiveSession({
   task,
   durationMin,
-  sessionUpdate,
+  sessionUpdate: latestUpdate,
   onOpenChat,
   hintSeen,
   onHintSeen,
 }: Props) {
+  const { shown: sessionUpdate, idleNote } = useCatchUp(latestUpdate);
   const { elapsedSec, switchCount } = sessionUpdate;
   const durationSec = durationMin * 60;
   const progress =
@@ -377,6 +379,7 @@ export default function ActiveSession({
                   ? "click me if you want to talk"
                   : null
             }
+            note={welcomeBack ? idleNote : null}
           />
         </button>
 

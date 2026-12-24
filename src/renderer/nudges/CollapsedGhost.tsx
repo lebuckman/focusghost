@@ -3,6 +3,7 @@ import { IPC, type SessionUpdate } from "../../shared/ipc-contract";
 import { isSessionUpdate } from "../../shared/ipc-validators";
 import { GHOST_LOOKS } from "./ghostLooks";
 import NudgeGhost from "./NudgeGhost";
+import { useCatchUp } from "./useCatchUp";
 import { useReducedMotion } from "./useReducedMotion";
 import { useWelcomeBack } from "./useWelcomeBack";
 
@@ -145,7 +146,8 @@ const icon = {
 
 export default function CollapsedGhost() {
   const reduced = useReducedMotion();
-  const [update, setUpdate] = useState(readFirstUpdate);
+  const [latestUpdate, setUpdate] = useState(readFirstUpdate);
+  const { shown: update, idleNote } = useCatchUp(latestUpdate);
   const [open, setOpen] = useState(false);
   const [ghostHover, setGhostHover] = useState(false);
   const [place, setPlace] = useState(readPlace);
@@ -377,6 +379,17 @@ export default function CollapsedGhost() {
           }}
         >
           {welcomeBack && "welcome back"}
+          {welcomeBack && idleNote && (
+            <div
+              style={{
+                marginTop: 1,
+                fontSize: 12,
+                color: "var(--fg-text-muted)",
+              }}
+            >
+              {idleNote}
+            </div>
+          )}
           <span
             style={{
               position: "absolute",
