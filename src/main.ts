@@ -925,7 +925,9 @@ function endSession() {
     mainWindow?.webContents.send(IPC.SESSION_RECAP, recap);
 
     // Fetch AI insight in the background, then push an update so the insight refreshes in place
-    recap.insight = await generateInsight(endedSession);
+    // With the recap's log, because it has the time on each app
+    const { switchLog } = recap;
+    recap.insight = await generateInsight({ ...endedSession, switchLog });
     void recordSessionMemory(recap, endedSession.chatHistory);
 
     const history =
