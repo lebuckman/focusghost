@@ -315,7 +315,6 @@ export default function App() {
             durationMin={activeMins}
             sessionUpdate={sessionUpdate}
             onOpenChat={openChat}
-            accent={ACCENT}
           />
         )}
         {screen === "chat" && (

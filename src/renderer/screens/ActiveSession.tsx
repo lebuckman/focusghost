@@ -1,27 +1,38 @@
-import { useState, useEffect } from 'react';
-import GhostMascot from '../components/GhostMascot';
-import AppBadge from '../components/AppBadge';
-import MetricChip from '../components/MetricChip';
-import { EndSessionButton } from '../components/Controls';
-import ScrollArea from '../components/ScrollArea';
-import { useWelcomeBack } from '../nudges/useWelcomeBack';
-import type { SessionUpdate, SwitchEntry, WindowCategory } from '../../shared/ipc-contract';
+import type { CSSProperties } from "react";
+import AppIcon from "../components/AppIcon";
+import { EndSessionButton } from "../components/Controls";
+import ScrollArea from "../components/ScrollArea";
+import SpeechBubble from "../components/SpeechBubble";
+import { GHOST_LOOKS } from "../nudges/ghostLooks";
+import NudgeGhost from "../nudges/NudgeGhost";
+import { useWelcomeBack } from "../nudges/useWelcomeBack";
+import type { SessionUpdate, SwitchEntry } from "../../shared/ipc-contract";
+
+// Matches Active Session in DESIGN.md
 
 interface Props {
   task: string;
   durationMin: number;
   sessionUpdate: SessionUpdate;
   onOpenChat: () => void;
-  accent: string;
 }
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+const MONO: CSSProperties = {
+  fontFamily: "var(--fg-mono)",
+  fontWeight: 500,
+  fontVariantNumeric: "tabular-nums",
+};
+
+const ONE_LINE: CSSProperties = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
 
 function fmtCountdown(sec: number): string {
-  const s = Math.max(0, sec);
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  const m = Math.floor(sec / 60);
+  const r = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
 function fmtDuration(sec: number): string {
@@ -32,387 +43,346 @@ function fmtDuration(sec: number): string {
   return `${m}m ${s}s`;
 }
 
-function fmtDur(sec: number, isFirst: boolean): string {
-  if (isFirst && sec < 30) return 'now';
-  return fmtDuration(sec);
-}
-
 // Extracts sub-context from a window title, stripping app-name suffixes.
 // "App.jsx — focusghost — Visual Studio Code" → "App.jsx"
 // "#general — Discord" → "#general"
 // Returns null when result equals the app name (nothing useful to show).
-function deriveSubLabel(title: string | undefined, appName: string): string | null {
+function deriveSubLabel(
+  title: string | undefined,
+  appName: string,
+): string | null {
   if (!title) return null;
   const knownSuffixes = [
-    'Visual Studio Code', 'VS Code', 'Discord', 'Google Chrome', 'Safari',
-    'Firefox', 'Notion', 'Obsidian', 'Slack', 'Figma', 'Spotify',
+    "Visual Studio Code", "VS Code", "Discord", "Google Chrome", "Safari",
+    "Firefox", "Notion", "Obsidian", "Slack", "Figma", "Spotify",
   ];
   let result = title;
-  // Strip known app suffixes (e.g. " — Visual Studio Code" or " - Discord")
   for (const suffix of [appName, ...knownSuffixes]) {
-    result = result.replace(new RegExp(`\\s*[\\-—|]\\s*${suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*$`, 'i'), '').trim();
+    const escaped = suffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    result = result
+      .replace(new RegExp(`\\s*[\\-—|]\\s*${escaped}.*$`, "i"), "")
+      .trim();
   }
   if (!result || result.toLowerCase() === appName.toLowerCase()) return null;
   return result;
 }
 
-// ─── Favicon lookup ──────────────────────────────────────────────────────────
-
-// Site-specific: matched against the raw window title (newest tab/channel/file).
-// Order matters — first match wins, so more specific entries come first.
-const FAVICON_ENTRIES: Array<[string, string]> = [
-  ['youtube',            'youtube.com'],
-  ['github',             'github.com'],
-  ['stackoverflow',      'stackoverflow.com'],
-  ['stack overflow',     'stackoverflow.com'],
-  ['reddit',             'reddit.com'],
-  ['twitter',            'twitter.com'],
-  ['discord',            'discord.com'],
-  ['notion',             'notion.so'],
-  ['figma',              'figma.com'],
-  ['chatgpt',            'chat.openai.com'],
-  ['claude.ai',          'claude.ai'],
-  ['twitch',             'twitch.tv'],
-  ['netflix',            'netflix.com'],
-  ['spotify',            'spotify.com'],
-  ['instagram',          'instagram.com'],
-  ['facebook',           'facebook.com'],
-  ['linkedin',           'linkedin.com'],
-  ['google docs',        'docs.google.com'],
-  ['google sheets',      'sheets.google.com'],
-  ['vercel',             'vercel.com'],
-  ['netlify',            'netlify.com'],
-  ['slack',              'slack.com'],
-  ['zoom',               'zoom.us'],
-  ['obsidian',           'obsidian.md'],
-  ['linear',             'linear.app'],
-  ['visual studio code', 'code.visualstudio.com'],
-];
-
-// App-generic: exact app-name match → generic icon for browsers/editors.
-// Only used when no site-specific favicon matched from rawTitle.
-const APP_FAVICON_DOMAINS: Record<string, string> = {
-  'Google Chrome':   'google.com',
-  'Chrome':          'google.com',
-  'Mozilla Firefox': 'firefox.com',
-  'Firefox':         'firefox.com',
-  'Safari':          'apple.com',
-  'Arc':             'arc.net',
-  'Zen Browser':     'zen-browser.app',
-  'Brave Browser':   'brave.com',
-  'Microsoft Edge':  'microsoft.com',
-  'Cursor':          'cursor.com',
-  'Visual Studio Code': 'code.visualstudio.com',
-  'Figma':           'figma.com',
-  'Slack':           'slack.com',
-  'Discord':         'discord.com',
-  'Spotify':         'spotify.com',
-  'Notion':          'notion.so',
-  'Linear':          'linear.app',
-  'Obsidian':        'obsidian.md',
-  'Zoom':            'zoom.us',
-};
-
-function faviconUrl(domain: string) {
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+// Neutral rows stay unmarked until #30, because neutral time shows as focused
+function getMark(row: SwitchEntry) {
+  if (row.category !== "distraction") return null;
+  return row.blocked ? GHOST_LOOKS.angry : GHOST_LOOKS.concerned;
 }
 
-// Stage 1: search raw window title for site-specific keywords (YouTube, GitHub, etc.)
-function lookupSiteFavicon(rawTitle: string | undefined): string | null {
-  if (!rawTitle) return null;
-  const lower = rawTitle.toLowerCase();
-  for (const [keyword, domain] of FAVICON_ENTRIES) {
-    if (lower.includes(keyword)) return faviconUrl(domain);
-  }
-  return null;
-}
-
-// Stage 2: exact app-name → generic app icon (browser, editor, etc.)
-function lookupAppFavicon(appName: string): string | null {
-  const domain = APP_FAVICON_DOMAINS[appName];
-  return domain ? faviconUrl(domain) : null;
-}
-
-// ─── App Icon ────────────────────────────────────────────────────────────────
-
-const APP_ICONS: Record<string, { glyph: string; fg: string; bg: string }> = {
-  'VS Code':          { glyph: '</>',  fg: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  'Visual Studio Code':{ glyph: '</>',  fg: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  'Cursor':           { glyph: '</>',  fg: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  'WebStorm':         { glyph: 'WS',   fg: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  'Terminal':         { glyph: '›_',   fg: '#5dd8e6', bg: 'rgba(93,216,230,0.12)' },
-  'iTerm2':           { glyph: '›_',   fg: '#5dd8e6', bg: 'rgba(93,216,230,0.12)' },
-  'Discord':          { glyph: '💬',   fg: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
-  'YouTube':          { glyph: '▶',    fg: '#f87171', bg: 'rgba(248,113,113,0.14)' },
-  'Twitter':          { glyph: '✕',    fg: '#f87171', bg: 'rgba(248,113,113,0.12)' },
-  'X':                { glyph: '✕',    fg: '#f87171', bg: 'rgba(248,113,113,0.12)' },
-  'Reddit':           { glyph: 'R',    fg: '#fb923c', bg: 'rgba(251,146,60,0.12)' },
-  'Instagram':        { glyph: '◯',    fg: '#f472b6', bg: 'rgba(244,114,182,0.12)' },
-  'TikTok':           { glyph: '♪',    fg: '#f472b6', bg: 'rgba(244,114,182,0.12)' },
-  'Twitch':           { glyph: '▶',    fg: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
-  'Chrome':           { glyph: '◎',    fg: '#5dd8e6', bg: 'rgba(93,216,230,0.12)' },
-  'Google Chrome':    { glyph: '◎',    fg: '#5dd8e6', bg: 'rgba(93,216,230,0.12)' },
-  'Safari':           { glyph: '◎',    fg: '#5dd8e6', bg: 'rgba(93,216,230,0.12)' },
-  'Firefox':          { glyph: '◎',    fg: '#fb923c', bg: 'rgba(251,146,60,0.12)' },
-  'Notion':           { glyph: 'N',    fg: '#e5e5e5', bg: 'rgba(229,229,229,0.10)' },
-  'Obsidian':         { glyph: '◆',    fg: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
-  'Figma':            { glyph: 'F',    fg: '#f472b6', bg: 'rgba(244,114,182,0.12)' },
-  'Spotify':          { glyph: '♫',    fg: '#34d399', bg: 'rgba(52,211,153,0.12)' },
-  'Slack':            { glyph: '#',    fg: '#34d399', bg: 'rgba(52,211,153,0.12)' },
-  'ChatGPT':          { glyph: '✺',    fg: '#34d399', bg: 'rgba(52,211,153,0.12)' },
-  'Stack Overflow':   { glyph: 'S',    fg: '#fb923c', bg: 'rgba(251,146,60,0.12)' },
-  'Zoom':             { glyph: '⬡',    fg: '#60a5fa', bg: 'rgba(96,165,250,0.12)' },
-  '(idle)':           { glyph: '◌',    fg: '#737373', bg: 'rgba(115,115,115,0.12)' },
-};
-
-function AppIcon({ app, rawTitle, size = 28 }: { app: string; rawTitle?: string; size?: number }) {
-  const imgSrc = lookupSiteFavicon(rawTitle) ?? lookupAppFavicon(app);
-  const [imgError, setImgError] = useState(false);
-  useEffect(() => { setImgError(false); }, [imgSrc]);
-
-  const ic = APP_ICONS[app] ?? { glyph: app.charAt(0).toUpperCase(), fg: '#a3a3a3', bg: 'rgba(255,255,255,0.06)' };
-  const showImg = !!imgSrc && !imgError;
-
+function Total({ value, label }: { value: string | number; label: string }) {
   return (
-    <div style={{
-      width: size, height: size, borderRadius: 6,
-      background: showImg ? 'rgba(255,255,255,0.05)' : ic.bg,
-      border: `0.5px solid ${showImg ? 'rgba(255,255,255,0.10)' : ic.fg + '33'}`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      flexShrink: 0, overflow: 'hidden',
-    }}>
-      {showImg ? (
-        <img src={imgSrc} alt="" style={{ width: '70%', height: '70%', objectFit: 'contain' }} onError={() => setImgError(true)} />
-      ) : (
-        <span style={{ fontSize: size * 0.38, fontFamily: "'JetBrains Mono', monospace", color: ic.fg, fontWeight: 600, letterSpacing: '-0.04em' }}>
-          {ic.glyph}
+    <span>
+      <span style={{ ...MONO, color: "var(--fg-text)", marginRight: 3 }}>
+        {value}
+      </span>{" "}
+      {label}
+    </span>
+  );
+}
+
+function ActivityRow({
+  row,
+  status,
+}: {
+  row: SwitchEntry;
+  status: "now" | "paused" | null; // null for earlier rows
+}) {
+  const mark = getMark(row);
+  const title = deriveSubLabel(row.title, row.app);
+  return (
+    <div
+      style={{ display: "flex", alignItems: "center", gap: 12, padding: "7px 0" }}
+    >
+      <AppIcon app={row.app} />
+      <div
+        style={{
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: 1,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            font: "var(--fg-type-row)",
+            color: "var(--fg-text-strong)",
+          }}
+        >
+          <span style={ONE_LINE}>{row.app}</span>
+          {mark && (
+            <span
+              style={{
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                fontSize: 12,
+                fontWeight: 400,
+                color: mark.state,
+              }}
+            >
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: mark.state,
+                }}
+              />
+              {mark.word}
+            </span>
+          )}
+        </div>
+        {title && (
+          <div
+            style={{
+              ...ONE_LINE,
+              fontSize: 12,
+              lineHeight: "17px",
+              color: "var(--fg-text-muted)",
+            }}
+          >
+            {title}
+          </div>
+        )}
+      </div>
+      <div
+        style={{
+          flexShrink: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
+          gap: 1,
+        }}
+      >
+        {status && (
+          <span
+            style={{
+              fontSize: 12,
+              lineHeight: "18px",
+              fontWeight: 600,
+              color: "var(--fg-text-strong)",
+            }}
+          >
+            {status}
+          </span>
+        )}
+        <span
+          style={{
+            font: "var(--fg-type-data)",
+            fontVariantNumeric: "tabular-nums",
+            color: status ? "var(--fg-text-strong)" : "var(--fg-text-muted)",
+          }}
+        >
+          {fmtDuration(row.activeSec ?? 0)}
         </span>
-      )}
+      </div>
     </div>
   );
 }
 
-// ─── Activity Grouping ───────────────────────────────────────────────────────
-
-const CATEGORY_COLOR: Record<WindowCategory, string> = {
-  focus:       '#2dd4bf',
-  research:    '#60a5fa',
-  distraction: '#f87171',
-  inactive:    '#737373',
-  unknown:     '#737373',
-};
-
-interface ActivityEntry {
-  sub: string | null;
-  durationSec: number;
-  isFirst: boolean;
-  category: WindowCategory;
-}
-
-interface ActivityGroup {
-  app: string;
-  category: WindowCategory;
-  rawTitle?: string;
-  entries: ActivityEntry[];
-}
-
-function groupSwitches(switches: SwitchEntry[]): ActivityGroup[] {
-  const now = Date.now();
-  const groups: ActivityGroup[] = [];
-
-  switches.forEach((sw, i) => {
-    const prevTimestamp = i === 0 ? now : switches[i - 1].timestamp;
-    const durationSec = Math.max(0, Math.round((prevTimestamp - sw.timestamp) / 1000));
-    const sub = deriveSubLabel(sw.title, sw.app);
-    const entry: ActivityEntry = { sub, durationSec, isFirst: i === 0, category: sw.category };
-
-    const last = groups[groups.length - 1];
-    if (last && last.app === sw.app && last.category === sw.category) {
-      last.entries.push(entry);
-    } else {
-      groups.push({ app: sw.app, category: sw.category, rawTitle: sw.title, entries: [entry] });
-    }
-  });
-
-  return groups;
-}
-
-
-// Takes the place of the current app's name, and fades out on its own
-function WelcomeBack() {
-  return <span className="fg-welcome-back">welcome back</span>;
-}
-
-// ─── Component ───────────────────────────────────────────────────────────────
-
-export default function ActiveSession({ task, durationMin, sessionUpdate, onOpenChat, accent }: Props) {
+export default function ActiveSession({
+  task,
+  durationMin,
+  sessionUpdate,
+  onOpenChat,
+}: Props) {
+  const { elapsedSec, switchCount } = sessionUpdate;
   const durationSec = durationMin * 60;
+  const progress =
+    Math.min(1, elapsedSec / Math.max(1, durationSec)) * 100;
 
-  const remaining = Math.max(0, durationSec - sessionUpdate.elapsedSec);
-  const progress = Math.min(1, sessionUpdate.elapsedSec / Math.max(1, durationSec));
-  const groups = groupSwitches(sessionUpdate.recentSwitches);
+  const isPaused = sessionUpdate.category === "inactive";
   const welcomeBack = useWelcomeBack(sessionUpdate.category);
-  const ghostState = welcomeBack ? 'happy' : sessionUpdate.ghostState;
+
+  const look = GHOST_LOOKS[sessionUpdate.ghostState];
+  const ghost = welcomeBack ? GHOST_LOOKS.calm : look;
+  const glow = (percent: number) =>
+    `color-mix(in srgb, ${ghost.state} ${percent}%, transparent)`;
 
   return (
-    <div style={{
-      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-      display: 'flex', flexDirection: 'column',
-      fontFamily: "'Inter', sans-serif", color: '#e5e5e5', overflow: 'hidden',
-    }}>
-      {/* Header */}
-      <div style={{ padding: '14px 16px 12px', borderBottom: '0.5px solid rgba(255,255,255,0.06)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6, gap: 8 }}>
-          <div style={{
-            fontSize: 12, color: '#e5e5e5', fontWeight: 500,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            flex: 1, minWidth: 0, letterSpacing: '-0.01em',
-          }}>
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        flexDirection: "column",
+        fontFamily: "var(--fg-font)",
+        color: "var(--fg-text)",
+      }}
+    >
+      {/* Top card. Above the rest, because the bubble hangs over its edge. */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          flexShrink: 0,
+          display: "flex",
+          margin: "2px 12px 0",
+          background: "var(--fg-card)",
+          border: "0.5px solid var(--fg-border)",
+          borderRadius: "var(--fg-radius-card)",
+        }}
+      >
+        <button
+          className="fg-session-ghost fg-focus-inside"
+          onClick={onOpenChat}
+          aria-label="chat with ghost"
+          title="chat with ghost"
+        >
+          <span>
+            <NudgeGhost
+              tint={ghost.tint}
+              mood={ghost.mood}
+              blush={ghost.blush}
+              glow={`drop-shadow(0 0 5px ${glow(50)}) drop-shadow(0 0 14px ${glow(35)})`}
+              size={72}
+            />
+          </span>
+          <SpeechBubble text={welcomeBack ? "welcome back" : null} />
+        </button>
+
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            padding: "18px 18px 22px 4px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 5,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              fontSize: 12.5,
+              lineHeight: "16px",
+              fontWeight: 500,
+              color: look.state,
+            }}
+          >
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: "50%",
+                background: look.state,
+              }}
+            />
+            {look.word}
+          </div>
+          <div
+            role="timer"
+            aria-label="time left"
+            style={{
+              font: "var(--fg-type-timer)",
+              fontVariantNumeric: "tabular-nums",
+              letterSpacing: "-0.03em",
+              color: "var(--fg-text-strong)",
+            }}
+          >
+            {fmtCountdown(Math.max(0, durationSec - elapsedSec))}
+          </div>
+          <div
+            style={{
+              font: "var(--fg-type-task)",
+              color: "var(--fg-text-strong)",
+              textWrap: "pretty",
+              overflowWrap: "anywhere",
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
             {task}
           </div>
-          <div style={{
-            fontFamily: "'JetBrains Mono', monospace", fontSize: 13,
-            color: accent, fontWeight: 500, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
-          }}>
-            {fmtCountdown(remaining)}
+        </div>
+
+        {/* Its own layer, so the corners clip the line but not the bubble */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            borderRadius: "var(--fg-radius-card)",
+            overflow: "hidden",
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            role="progressbar"
+            aria-label="session progress"
+            aria-valuenow={Math.round(progress)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 3,
+              background: "var(--fg-fill-icon)",
+            }}
+          >
+            <div
+              className="fg-session-progress"
+              style={{ width: `${progress}%` }}
+            />
           </div>
         </div>
-        {/* Progress bar */}
-        <div style={{ height: 2, background: 'rgba(255,255,255,0.05)', borderRadius: 1, overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${progress * 100}%`, background: accent, transition: 'width 0.5s linear' }} />
-        </div>
       </div>
 
-      {/* Current app row */}
-      <div style={{
-        padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10,
-        borderBottom: '0.5px solid rgba(255,255,255,0.06)',
-      }}>
-        <div style={{ fontSize: 10, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em' }}>now</div>
-        <div style={{ fontSize: 12, color: '#e5e5e5', fontWeight: 500, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {welcomeBack ? <WelcomeBack /> : sessionUpdate.currentApp}
-        </div>
-        <AppBadge category={sessionUpdate.category} app={sessionUpdate.currentApp} />
+      <div
+        style={{
+          flexShrink: 0,
+          display: "flex",
+          justifyContent: "space-between",
+          padding: "16px 24px 0",
+          font: "var(--fg-type-secondary)",
+          color: "var(--fg-text-muted)",
+        }}
+      >
+        <Total value={fmtDuration(sessionUpdate.focusSec)} label="focused" />
+        <Total value={fmtDuration(sessionUpdate.driftSec)} label="drifting" />
+        <Total
+          value={switchCount}
+          label={switchCount === 1 ? "switch" : "switches"}
+        />
       </div>
 
-      {/* Metric chips */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, padding: '12px 16px' }}>
-        <MetricChip label="switches" value={sessionUpdate.switchCount} />
-        <MetricChip label="focus"    value={fmtDuration(sessionUpdate.focusSec)} color="teal" />
-        <MetricChip label="drift"    value={fmtDuration(sessionUpdate.driftSec)} color="red" />
+      <div
+        style={{
+          flexShrink: 0,
+          padding: "20px 24px 4px",
+          font: "var(--fg-type-label)",
+          color: "var(--fg-text-muted)",
+        }}
+      >
+        recent activity
       </div>
+      <ScrollArea fade={28} style={{ padding: "0 12px 28px 24px" }}>
+        {sessionUpdate.recentSwitches.map((row, i) => (
+          <ActivityRow
+            key={row.timestamp}
+            row={row}
+            status={i > 0 ? null : isPaused ? "paused" : "now"}
+          />
+        ))}
+      </ScrollArea>
 
-      {/* Activity feed */}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 4px 12px 16px' }}>
-        <div style={{ fontSize: 9, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
-          recent activity
-        </div>
-        <ScrollArea fade={28} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 28 }}>
-          {groups.length === 0 && (
-            <div style={{ fontSize: 11, color: '#525252', fontStyle: 'italic' }}>no switches yet</div>
-          )}
-          {groups.map((group, gi) => {
-            const catColor = CATEGORY_COLOR[group.category] ?? '#737373';
-            const isActive = gi === 0;
-            const isSingle = group.entries.length === 1;
-            const onlyEntry = group.entries[0];
-            const showSubRows = !isSingle || (onlyEntry?.sub !== null && onlyEntry?.sub !== undefined);
-
-            return (
-              <div key={gi} style={{
-                background: `linear-gradient(135deg, ${catColor}0f 0%, rgba(255,255,255,0.018) 60%)`,
-                border: `0.5px solid ${catColor}28`,
-                borderRadius: 6, padding: '8px 10px',
-                display: 'flex', gap: 10, alignItems: 'flex-start',
-                opacity: 1 - gi * 0.06,
-              }}>
-                <AppIcon app={group.app} rawTitle={group.rawTitle} size={28} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {/* App name row */}
-                  <div style={{
-                    fontSize: 11, fontWeight: 500, color: '#e5e5e5',
-                    letterSpacing: '-0.005em',
-                    marginBottom: showSubRows ? 4 : 0,
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8,
-                  }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {group.app}
-                    </span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-                      {/* Active indicator dot — most recent group only */}
-                      {isActive && (
-                        <span style={{
-                          width: 6, height: 6, borderRadius: '50%',
-                          background: '#4ade80',
-                          boxShadow: '0 0 5px 1px rgba(74,222,128,0.6)',
-                          display: 'inline-block', flexShrink: 0,
-                        }} />
-                      )}
-                      {/* Duration in header only when single entry with no sub-label */}
-                      {isSingle && !onlyEntry?.sub && (
-                        <span style={{
-                          fontFamily: "'JetBrains Mono', monospace",
-                          fontSize: 10, fontVariantNumeric: 'tabular-nums',
-                          color: onlyEntry.isFirst && onlyEntry.durationSec < 30 ? catColor : '#737373',
-                        }}>
-                          {fmtDur(onlyEntry.durationSec, onlyEntry.isFirst)}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  {/* Sub-rows */}
-                  {showSubRows && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      {group.entries.map((e, ei) => (
-                        <div key={ei} style={{
-                          display: 'flex', justifyContent: 'space-between',
-                          alignItems: 'baseline', gap: 8, fontSize: 10,
-                        }}>
-                          <span style={{
-                            color: '#a3a3a3', overflow: 'hidden',
-                            textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                            flex: 1, minWidth: 0,
-                          }}>
-                            {e.sub ?? '·'}
-                          </span>
-                          <span style={{
-                            fontFamily: "'JetBrains Mono', monospace",
-                            fontSize: 9.5, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
-                            color: e.isFirst && e.durationSec < 30 ? catColor : '#737373',
-                          }}>
-                            {fmtDur(e.durationSec, e.isFirst)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </ScrollArea>
-      </div>
-
-      {/* Bottom bar */}
-      <div style={{ padding: '8px 12px 12px', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ flexShrink: 0, padding: "8px 12px 12px" }}>
         <EndSessionButton />
       </div>
-
-      {/* Ghost mascot — click to open chat */}
-      <button
-        onClick={onOpenChat}
-        style={{
-          position: 'absolute', bottom: 64, right: 12,
-          background: 'transparent', border: 'none', padding: 0,
-          cursor: 'pointer', borderRadius: 8,
-          transition: 'opacity 0.2s, transform 0.15s',
-        }}
-        onMouseEnter={e => (e.currentTarget.style.transform = 'scale(1.1)')}
-        onMouseLeave={e => (e.currentTarget.style.transform = 'scale(1)')}
-        aria-label="open chat"
-      >
-        <GhostMascot state={ghostState} size={40} tint={accent} category={sessionUpdate.category} />
-      </button>
     </div>
   );
 }
