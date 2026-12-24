@@ -1,5 +1,16 @@
-// Settings the main process and the nudge windows share.
+import type { AppSettings } from "./ipc-contract";
+
+// Settings the main process and the app's windows share.
 // Trigger times are in src/main/drift/driftConstants.ts.
+
+// No new nudge for this long after any nudge closes, by nudge sensitivity.
+// Idle and blocking skip it.
+export const QUIET_PERIOD_MS: Record<AppSettings["nudgeSensitivity"], number> =
+  {
+    gentle: 120 * 1000,
+    balanced: 60 * 1000,
+    strict: 30 * 1000,
+  };
 
 // How long a toast stays open if the user doesn't touch it.
 export const TOAST_AUTO_CLOSE_MS = 10 * 1000;

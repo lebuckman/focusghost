@@ -3,15 +3,7 @@ import type { AppSettings, NudgeType } from "../../shared/ipc-contract";
 
 // ── Nudge timing rules ────────────────────────────────────────────────────────
 // How often nudges can appear, whatever their type. nudgeGate.ts applies these.
-
-// No new nudge for this long after any nudge closes, by nudge sensitivity.
-// Idle and blocking skip it.
-export const QUIET_PERIOD_MS: Record<AppSettings["nudgeSensitivity"], number> =
-  {
-    gentle: 120 * 1000,
-    balanced: 60 * 1000,
-    strict: 30 * 1000,
-  };
+// The quiet period is in src/shared/nudge.config.ts, because settings shows it.
 
 // The same nudge can't fire twice within this long.
 export const NUDGE_DEBOUNCE_MS = 2 * 1000;
