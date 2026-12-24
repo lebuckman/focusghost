@@ -250,7 +250,7 @@ export default function CollapsedGhost() {
             reportHover(false);
           }}
           aria-label="open main window"
-          title="opens main window"
+          title="open main window"
           style={{
             border: "none",
             padding: 0,

@@ -259,8 +259,8 @@ export default function NudgeToast({
           onClick={onGhostClick}
           onMouseEnter={() => setGhostHover(true)}
           onMouseLeave={() => setGhostHover(false)}
-          aria-label="open ghost chat"
-          title="opens ghost chat"
+          aria-label="chat with ghost"
+          title="chat with ghost"
           style={{
             flexShrink: 0,
             width: 96,

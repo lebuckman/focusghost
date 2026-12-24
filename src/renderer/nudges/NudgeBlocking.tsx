@@ -60,8 +60,8 @@ export default function NudgeBlocking({
         onClick={onGhostClick}
         onMouseEnter={() => setGhostHover(true)}
         onMouseLeave={() => setGhostHover(false)}
-        aria-label="open ghost chat"
-        title="opens ghost chat"
+        aria-label="chat with ghost"
+        title="chat with ghost"
         style={{
           border: "none",
           padding: 0,
