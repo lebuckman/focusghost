@@ -14,6 +14,8 @@ const shouldPackage = (file: string) =>
 
 const config: ForgeConfig = {
   packagerConfig: {
+    // No extension: macOS uses icon.icns and Windows uses icon.ico.
+    icon: './assets/icon/icon',
     // get-windows runs a helper program on macOS and loads a .node file on
     // Windows. Both need to be real files, outside the archive.
     asar: { unpack: '**/node_modules/get-windows/**' },
@@ -29,7 +31,12 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({
+      setupIcon: './assets/icon/icon.ico',
+      // The icon in Windows' installed apps list. It has to be a public link.
+      iconUrl:
+        'https://raw.githubusercontent.com/lebuckman/focusghost/main/assets/icon/icon.ico',
+    }),
     new MakerZIP({}, ['darwin']),
   ],
   plugins: [
