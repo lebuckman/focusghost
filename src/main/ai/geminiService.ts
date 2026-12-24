@@ -5,7 +5,11 @@ import type {
   DriftType,
   WindowCategory,
 } from "../../shared/ipc-contract";
-import { buildTrail, type TrailStop, type TrailTag } from "../../shared/ghostTrail";
+import {
+  buildTrail,
+  type GhostTrail,
+  type TrailTag,
+} from "../../shared/ghostTrail";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const REQUEST_TIMEOUT_MS = 10000;
@@ -46,6 +50,7 @@ export interface SessionStateForAI {
     app: string;
     category: WindowCategory;
     timestamp: number;
+    activeSec?: number;
   }>;
   focusSec: number;
   driftSec: number;
@@ -79,6 +84,11 @@ function getFocusPct({ focusSec, driftSec }: SessionStateForAI): number {
   return Math.floor((focusSec / Math.max(1, focusSec + driftSec)) * 100);
 }
 
+function formatTime(sec: number): string {
+  const s = Math.round(sec);
+  return s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min`;
+}
+
 // Used without a key, and when a call fails or takes too long. Follows the
 // voice rules in PRODUCT.md.
 export function getFallbackInsight(session: SessionStateForAI): string {
@@ -88,10 +98,7 @@ export function getFallbackInsight(session: SessionStateForAI): string {
   }
   const firstDrift = stops.findIndex((stop) => stop.isDrifting);
   if (firstDrift === -1) {
-    const { focusSec } = session;
-    const time =
-      focusSec < 60 ? `${focusSec} sec` : `${Math.floor(focusSec / 60)} min`;
-    return `no drifting this time. you spent ${time} on "${session.task}".`;
+    return `no drifting this time. you spent ${formatTime(session.focusSec)} on "${session.task}".`;
   }
 
   const { app } = stops[firstDrift];
@@ -107,11 +114,16 @@ export function getFallbackInsight(session: SessionStateForAI): string {
 }
 
 // The trail in plain words. The tags are left out, so the model can't repeat
-// them.
-function describeTrail(stops: TrailStop[]): string[] {
-  const names = stops.map(({ app, isDrifting }) =>
-    isDrifting ? `${app} (drifting)` : app,
-  );
+// them. Page titles are too, because they can be private.
+function describeTrail({ stops, stretches }: GhostTrail): string[] {
+  const names = stretches.map(({ apps, isDrifting, sec }) => {
+    const notes = [
+      ...(isDrifting ? ["drifting"] : []),
+      ...(sec === null ? [] : [formatTime(sec)]),
+    ].join(", ");
+    const name = apps.map(({ app }) => app).join(" and ");
+    return notes ? `${name} (${notes})` : name;
+  });
   const describeMove = (i: number) => {
     if (i < 1) return "none";
     const from = stops[i - 1].app;
@@ -123,7 +135,7 @@ function describeTrail(stops: TrailStop[]): string[] {
     tag === "drift chain" ? [describeMove(i)] : [],
   );
   return [
-    `Apps in order: ${names.join(", ") || "none"}`,
+    `Session in order, with the time in each part: ${names.join(", then ") || "none"}`,
     `First went from work to drifting: ${describeMove(findTag("drift portal"))}`,
     `Went from drifting in one app straight to drifting in another: ${intoDrifting.join(", ") || "none"}`,
     `Last came back to work after drifting: ${describeMove(findTag("recovery"))}`,
@@ -369,7 +381,7 @@ export async function geminiGenerateInsight(
 ): Promise<string> {
   const fallback = getFallbackInsight(session);
   const recentApps = getRecentApps(session, 8);
-  const { stops } = buildTrail(session.switchLog);
+  const trail = buildTrail(session.switchLog);
   // Saved memories say "top distraction", and the model would repeat it
   const history = formatContext(backboardContext).replace(
     /\bdistraction(s?)\b/gi,
@@ -386,7 +398,7 @@ export async function geminiGenerateInsight(
     `Focus rate: ${getFocusPct(session)}%`,
     `Switches: ${session.switchCount}`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
-    ...describeTrail(stops),
+    ...describeTrail(trail),
     `Historical patterns from past sessions (compare against today if relevant): "${history}"`,
     `Say "drifting" for time spent off the task. No em dashes, and no lists of three.`,
     `Casual tone. No preamble, no labels, no markdown. Return only the two sentences.`,
