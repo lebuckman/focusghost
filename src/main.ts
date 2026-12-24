@@ -652,7 +652,11 @@ async function pollActiveWindow() {
   try {
     const win = (await getActiveWin()) as
       | {
-          owner: { name: string; bundleId?: string; processId?: number };
+          owner: {
+            name: string;
+            bundleId?: string;
+            processId?: number;
+          };
           title?: string;
         }
       | undefined;
@@ -663,6 +667,16 @@ async function pollActiveWindow() {
 
     if (!win) {
       // No focused window — still advance the timer so the UI doesn't freeze
+      sendSessionUpdate(buildUnreadUpdate(activeSession));
+      return;
+    }
+
+    // A nudge or the collapsed ghost is in front, not the main window. The user
+    // is still on the app behind it, so its state, row and time carry on.
+    if (
+      win.owner.processId === process.pid &&
+      BrowserWindow.getFocusedWindow() !== mainWindow
+    ) {
       sendSessionUpdate(buildUnreadUpdate(activeSession));
       return;
     }
