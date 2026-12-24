@@ -57,7 +57,6 @@ export default function NudgeBlocking({
       }}
     >
       <button
-        className="fg-nudge-button"
         onClick={onGhostClick}
         onMouseEnter={() => setGhostHover(true)}
         onMouseLeave={() => setGhostHover(false)}
@@ -85,8 +84,6 @@ export default function NudgeBlocking({
           color: "var(--fg-blocked)",
           fontSize: 14,
           fontWeight: 500,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
         }}
       >
         <span
@@ -141,7 +138,6 @@ export default function NudgeBlocking({
 
       <div style={{ display: "flex", gap: 14, marginTop: 14 }}>
         <button
-          className="fg-nudge-button"
           onClick={onEndSession}
           onMouseEnter={() => setEndHover(true)}
           onMouseLeave={() => setEndHover(false)}
@@ -157,7 +153,6 @@ export default function NudgeBlocking({
           end session
         </button>
         <button
-          className="fg-nudge-button"
           onClick={onBackToFocus}
           onMouseEnter={() => setBackHover(true)}
           onMouseLeave={() => setBackHover(false)}

@@ -7,22 +7,38 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Nudge tokens, from DESIGN.md */
+/* Tokens, from DESIGN.md */
 :root {
+  --fg-accent: #2dd4bf;
+  --fg-accent-hover: #5eead4;
+  --fg-accent-fill: rgba(45, 212, 191, 0.14);
+  --fg-accent-line: rgba(45, 212, 191, 0.6);
+
   --fg-focused: #2dd4bf;
   --fg-drifting: #facc15;
   --fg-blocked: #f87171;
   --fg-neutral: #94a3b8;
 
+  --fg-app-bg: #111111;
   --fg-card: #1a1a1a;
   --fg-menu: #202024;
+  --fg-tile: #242424;
+  --fg-bubble: #26262b;
+  --fg-fill-icon: rgba(255, 255, 255, 0.07);
+  --fg-fill-hover: rgba(255, 255, 255, 0.12);
+
   --fg-border: rgba(255, 255, 255, 0.08);
+  --fg-border-hover: rgba(255, 255, 255, 0.14);
+  --fg-border-strong: rgba(255, 255, 255, 0.25);
+
   --fg-action: #5dd8e6;
   --fg-action-ink: #08222a;
 
   --fg-text: #e5e5e5;
   --fg-text-strong: #ffffff;
-  --fg-text-muted: #94a3b8;
+  --fg-text-muted: #94a3b8; /* the dimmest text allowed */
+  --fg-text-disabled: #8b8f96; /* disabled primary button only */
+  --fg-text-invert: #0a0a0a;
 
   --fg-ghost-calm: #5dd8e6;
   --fg-ghost-happy: #6fe0d4;
@@ -33,6 +49,37 @@
 
   --fg-font: "Inter", system-ui, sans-serif;
   --fg-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Main window type scale. Use with `font:`, which sets the size, line
+     height, weight, and family together. */
+  --fg-type-timer: 500 34px/40px var(--fg-mono);
+  --fg-type-heading: 500 20px/26px var(--fg-font);
+  --fg-type-title: 500 15px/20px var(--fg-font);
+  --fg-type-button: 600 14px/1.2 var(--fg-font);
+  --fg-type-button-quiet: 500 13.5px/1.2 var(--fg-font);
+  --fg-type-task: 500 14px/20px var(--fg-font);
+  --fg-type-field: 400 14px/20px var(--fg-font);
+  --fg-type-body: 400 13.5px/20px var(--fg-font);
+  --fg-type-row: 500 13px/18px var(--fg-font);
+  --fg-type-secondary: 400 12.5px/17px var(--fg-font);
+  --fg-type-label: 400 12px/16px var(--fg-font);
+  --fg-type-data: 500 12px/17px var(--fg-mono);
+
+  --fg-radius-icon: 8px;
+  --fg-radius-segment: 9px;
+  --fg-radius-button: 10px;
+  --fg-radius-tile: 11px;
+  --fg-radius-segmented: 12px;
+  --fg-radius-card: 14px;
+  --fg-radius-composer: 22px;
+  --fg-radius-full: 999px;
+
+  --fg-space-icons: 2px;
+  --fg-space-control: 4px;
+  --fg-space-sm: 8px;
+  --fg-space-edge: 12px; /* cards and buttons to the window's edge */
+  --fg-space-text: 24px; /* plain text to the window's edge */
+  --fg-space-section: 30px;
 }
 
 body {
@@ -63,16 +110,272 @@ textarea {
   -webkit-user-select: text;
 }
 
-/* Scrollbar */
+/* Keyboard focus: one ring for every control, in every window */
+:focus-visible {
+  outline: 2px solid var(--fg-accent);
+  outline-offset: 2px;
+}
+/* Drawn inside, where an edge would cut it off */
+.fg-focus-inside:focus-visible {
+  outline-offset: -4px;
+}
+/* A field inside a larger shape: the ring goes around the whole shape */
+.fg-focus-group input:focus-visible {
+  outline: none;
+}
+.fg-focus-group:has(input:focus-visible) {
+  outline: 2px solid var(--fg-accent);
+  outline-offset: 2px;
+}
+
+/* Shared controls (src/renderer/components/Controls.tsx) */
+.fg-icon-button,
+.fg-window-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-icon);
+  background: transparent;
+  color: var(--fg-text-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-icon-button:hover,
+.fg-window-button:hover {
+  background: var(--fg-fill-hover);
+  color: var(--fg-text-strong);
+}
+/* Rounded corners don't take clicks, so this square does it for them */
+.fg-icon-button {
+  position: relative;
+}
+.fg-icon-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* Windows minimize and close touch the window's edge, so the ring is inside */
+.fg-window-button {
+  width: 46px;
+  height: 100%;
+  border-radius: 0;
+}
+.fg-window-button:focus-visible {
+  outline-offset: -3px;
+}
+
+.fg-primary-button {
+  flex-shrink: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-button);
+  background: var(--fg-accent);
+  color: var(--fg-text-invert);
+  font: var(--fg-type-button);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-primary-button:hover {
+  background: var(--fg-accent-hover);
+}
+.fg-primary-button:disabled {
+  background: var(--fg-card);
+  color: var(--fg-text-disabled);
+  cursor: not-allowed;
+}
+
+.fg-end-button {
+  flex-shrink: 0;
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--fg-border-hover);
+  border-radius: var(--fg-radius-button);
+  background: var(--fg-app-bg);
+  color: var(--fg-text-muted);
+  font: var(--fg-type-button-quiet);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.fg-end-button:hover {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.1);
+  color: var(--fg-blocked);
+}
+
+.fg-text-field {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--fg-radius-button);
+  background: var(--fg-card);
+  color: var(--fg-text-strong);
+  font: var(--fg-type-field);
+}
+.fg-text-field::placeholder {
+  color: var(--fg-text-muted);
+  opacity: 1;
+}
+
+.fg-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-button);
+  background: transparent;
+  cursor: pointer;
+}
+.fg-toggle span {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--fg-radius-full);
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 0.2s;
+}
+.fg-toggle span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s;
+}
+.fg-toggle[aria-checked="true"] span {
+  background: var(--fg-accent);
+}
+.fg-toggle[aria-checked="true"] span::after {
+  transform: translateX(16px);
+}
+
+/* The track is painted on the input itself, 4px tall in the 32px click area */
+.fg-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  border-radius: var(--fg-radius-icon);
+  background:
+    linear-gradient(var(--fg-accent), var(--fg-accent)) left center /
+      var(--fg-filled) 4px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16))
+      center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.fg-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.fg-segmented {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--fg-space-icons);
+  padding: var(--fg-space-control);
+  border-radius: var(--fg-radius-segmented);
+  background: var(--fg-card);
+}
+.fg-segmented button {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-segment);
+  background: transparent;
+  color: var(--fg-text-muted);
+  font: var(--fg-type-row);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-segmented button:hover {
+  color: var(--fg-text-strong);
+}
+.fg-segmented button[aria-pressed="true"] {
+  background: var(--fg-accent-fill);
+  box-shadow: inset 0 0 0 1px var(--fg-accent-line);
+  color: var(--fg-text-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-toggle span,
+  .fg-toggle span::after {
+    transition: none;
+  }
+}
+
+/* Scroll area (src/renderer/components/ScrollArea.tsx) */
+.fg-scroll-area {
+  flex: 1;
+  min-height: 0;
+}
+.fg-scroll {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable; /* the content stays put when the bar appears */
+  /* On macOS, an area that drags the window doesn't scroll */
+  -webkit-app-region: no-drag;
+}
+/* 12px wide, so it's easy to grab. The clear border leaves 4px showing. */
 .fg-scroll::-webkit-scrollbar {
-  width: 3px;
+  width: 12px;
 }
 .fg-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 .fg-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
+  border: 4px solid transparent;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.18) padding-box;
+}
+.fg-scroll::-webkit-scrollbar-thumb:hover,
+.fg-scroll::-webkit-scrollbar-thumb:active {
+  background-color: rgba(255, 255, 255, 0.4);
+}
+/* Tab stops here when nothing inside can take focus. The ring is inside,
+   because the area often reaches the window's edges. */
+.fg-scroll:focus-visible {
+  outline: none;
+}
+.fg-scroll-area:has(.fg-scroll:focus-visible) {
+  outline: 2px solid var(--fg-accent);
+  outline-offset: -2px;
 }
 
 /* Ghost animations */
@@ -719,15 +1022,6 @@ textarea {
   100% {
     opacity: 0;
   }
-}
-
-/* Keyboard focus on nudge buttons, for WCAG AA */
-.fg-nudge-button:focus {
-  outline: none;
-}
-.fg-nudge-button:focus-visible {
-  outline: 2px solid var(--fg-action);
-  outline-offset: 3px;
 }
 
 /* The toast's progress line keeps draining, because it shows the time left */

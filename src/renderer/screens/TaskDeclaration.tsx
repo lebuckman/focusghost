@@ -1,26 +1,27 @@
 import React, { useRef, useState } from 'react';
 import LaunchGhostAnimation from '../components/LaunchGhostAnimation';
-import { GearIcon } from './Settings';
+import { PrimaryButton, SegmentedControl, TextField } from '../components/Controls';
 
 interface Props {
   onStart: (task: string, durationMin: number) => void;
-  onOpenSettings: () => void;
   accent: string;
 }
 
-const DURATIONS = [15, 30, 45, 60] as const;
+const DURATIONS = [15, 30, 45, 60].map((min) => ({
+  value: min,
+  text: `${min}m`,
+  label: `${min} minutes`,
+}));
 const MIN_CUSTOM = 1;
 const MAX_CUSTOM = 480;
 
-export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Props) {
+export default function TaskDeclaration({ onStart, accent }: Props) {
   const [task,            setTask]           = useState('');
   const [duration,        setDuration]       = useState<number>(30);
-  const [hoveredDuration, setHoveredDuration] = useState<number | null>(null);
+  const [customHovered,   setCustomHovered]   = useState(false);
   const [isCustom,        setIsCustom]        = useState(false);
-  const [taskFocused,   setTaskFocused]   = useState(false);
   const [customFocused, setCustomFocused] = useState(false);
   const [customValue,   setCustomValue]   = useState('');
-  const inputRef       = useRef<HTMLInputElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
 
   const customMin   = parseInt(customValue, 10);
@@ -66,18 +67,6 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
         position: 'relative',
       }}
     >
-      {/* Settings icon — top right */}
-      <button
-        onClick={onOpenSettings}
-        title="settings"
-        style={{ position: 'absolute', top: 10, right: 12, background: 'transparent', border: 'none', padding: 4, cursor: 'pointer', color: '#525252', display: 'flex', alignItems: 'center' }}
-        onMouseEnter={e => (e.currentTarget.style.color = '#a3a3a3')}
-        onMouseLeave={e => (e.currentTarget.style.color = '#525252')}
-        aria-label="settings"
-      >
-        <GearIcon size={14} />
-      </button>
-
       {/* Ghost */}
       <LaunchGhostAnimation accent={accent} size={56} />
 
@@ -90,32 +79,14 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
       </div>
 
       {/* Task input */}
-      <input
-        ref={inputRef}
+      <TextField
         autoFocus
-        type="text"
+        aria-label="what are you working on?"
         value={task}
         onChange={(e) => setTask(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="e.g. finish calc problem set"
-        style={{
-          width: '100%',
-          background: '#1a1a1a',
-          border: `0.5px solid ${taskFocused ? `${accent}66` : 'rgba(255,255,255,0.08)'}`,
-          borderRadius: 6,
-          padding: '10px 12px',
-          fontSize: 13,
-          color: '#e5e5e5',
-          fontFamily: 'inherit',
-          outline: 'none',
-          marginBottom: 20,
-          boxSizing: 'border-box',
-          transition: 'border-color 0.15s',
-        }}
-        onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.background = '#222222'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)'; } }}
-        onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.background = '#1a1a1a'; e.currentTarget.style.borderColor = taskFocused ? `${accent}66` : 'rgba(255,255,255,0.08)'; } }}
-        onFocus={() => setTaskFocused(true)}
-        onBlur={() => setTaskFocused(false)}
+        style={{ marginBottom: 20 }}
       />
 
       {/* Duration label */}
@@ -123,49 +94,30 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
         duration
       </div>
 
-      {/* Preset duration pills */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-        {DURATIONS.map((d) => {
-          const sel = !isCustom && duration === d;
-          return (
-            <button
-              key={d}
-              onClick={() => selectPreset(d)}
-              onMouseEnter={() => setHoveredDuration(d)}
-              onMouseLeave={() => setHoveredDuration(null)}
-              style={{
-                flex: 1,
-                background: sel ? `${accent}1e` : hoveredDuration === d ? `${accent}0f` : '#1a1a1a',
-                border: `0.5px solid ${sel ? `${accent}80` : hoveredDuration === d ? `${accent}40` : 'rgba(255,255,255,0.08)'}`,
-                borderRadius: 6,
-                padding: '8px 0',
-                fontSize: 12,
-                color: sel ? accent : hoveredDuration === d ? accent : '#a3a3a3',
-                fontFamily: 'inherit',
-                cursor: 'pointer',
-                transition: 'all 0.15s',
-              }}
-            >
-              {d}m
-            </button>
-          );
-        })}
-      </div>
+      {/* Preset durations */}
+      <SegmentedControl
+        label="duration"
+        options={DURATIONS}
+        value={isCustom ? null : duration}
+        onChange={selectPreset}
+      />
 
       {/* Custom pill — full width, inline editable */}
       <div
+        className="fg-focus-group"
         style={{
           position: 'relative',
-          background: isCustom ? `${accent}1e` : hoveredDuration === -1 ? `${accent}0f` : '#1a1a1a',
-          border: `0.5px solid ${isCustom ? `${accent}80` : hoveredDuration === -1 ? `${accent}40` : 'rgba(255,255,255,0.08)'}`,
+          marginTop: 6,
+          background: isCustom ? `${accent}1e` : customHovered ? `${accent}0f` : '#1a1a1a',
+          border: `0.5px solid ${isCustom ? `${accent}80` : customHovered ? `${accent}40` : 'rgba(255,255,255,0.08)'}`,
           borderRadius: 6,
           padding: '8px 0',
           cursor: 'text',
-          transition: 'all 0.15s',
+          transition: 'background 0.15s, border-color 0.15s',
           textAlign: 'center',
         }}
-        onMouseEnter={() => setHoveredDuration(-1)}
-        onMouseLeave={() => setHoveredDuration(null)}
+        onMouseEnter={() => setCustomHovered(true)}
+        onMouseLeave={() => setCustomHovered(false)}
         onClick={() => { setIsCustom(true); customInputRef.current?.focus(); }}
       >
         {/* Display layer */}
@@ -174,7 +126,7 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
           fontFamily: customValue ? "'JetBrains Mono', monospace" : 'inherit',
           color: customValue
             ? (customValid ? accent : '#f87171')
-            : isCustom ? '#737373' : hoveredDuration === -1 ? accent : '#a3a3a3',
+            : isCustom ? '#737373' : customHovered ? accent : '#a3a3a3',
           pointerEvents: 'none',
           letterSpacing: customValue ? '0.02em' : undefined,
         }}>
@@ -199,14 +151,17 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
         <input
           ref={customInputRef}
           type="text"
+          aria-label="custom duration in minutes"
           inputMode="numeric"
           value={customValue}
           onChange={e => {
             const raw = e.target.value.replace(/\D/g, '').slice(0, 3);
+            // On typing, not on focus, so Tab can pass through without choosing it
+            setIsCustom(true);
             setCustomValue(raw);
           }}
           onKeyDown={handleCustomKey}
-          onFocus={() => { setIsCustom(true); setCustomFocused(true); }}
+          onFocus={() => setCustomFocused(true)}
           onBlur={() => setCustomFocused(false)}
           style={{
             position: 'absolute', top: 0, left: 0,
@@ -221,27 +176,9 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
       <div style={{ flex: 1 }} />
 
       {/* Start button */}
-      <button
-        disabled={!canStart}
-        onClick={handleStart}
-        style={{
-          width: '100%',
-          background: canStart ? accent : '#1a1a1a',
-          border: `0.5px solid ${canStart ? accent : 'rgba(255,255,255,0.08)'}`,
-          borderRadius: 6,
-          padding: '11px 0',
-          fontSize: 12,
-          fontWeight: 600,
-          color: canStart ? '#0a0a0a' : '#525252',
-          fontFamily: 'inherit',
-          cursor: canStart ? 'pointer' : 'not-allowed',
-          letterSpacing: '0.02em',
-          transition: 'all 0.15s',
-          marginBottom: 14,
-        }}
-      >
+      <PrimaryButton disabled={!canStart} onClick={handleStart} style={{ marginBottom: 14 }}>
         start focus session
-      </button>
+      </PrimaryButton>
 
       {/* Footer hint */}
       <div style={{ textAlign: 'center', fontSize: 10, color: '#525252' }}>⏎ to start</div>

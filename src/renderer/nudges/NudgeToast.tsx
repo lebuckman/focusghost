@@ -255,6 +255,7 @@ export default function NudgeToast({
         }}
       >
         <button
+          className="fg-focus-inside"
           onClick={onGhostClick}
           onMouseEnter={() => setGhostHover(true)}
           onMouseLeave={() => setGhostHover(false)}
@@ -310,8 +311,6 @@ export default function NudgeToast({
                 color: accent,
                 fontSize: 11,
                 fontWeight: 500,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
                 whiteSpace: "nowrap",
               }}
             >

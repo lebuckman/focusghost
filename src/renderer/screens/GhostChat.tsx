@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import GhostMascot from "../components/GhostMascot";
-import { GearIcon } from "./Settings";
+import ScreenHeader from "../components/ScreenHeader";
+import ScrollArea from "../components/ScrollArea";
 import type {
   ChatEntry,
   GhostMessagePayload,
@@ -17,8 +18,6 @@ interface Props {
   trigger?: string;
   prefillMessage?: string;
   onBack: () => void;
-  onOpenSettings: () => void;
-  onCollapse: () => void;
   accent: string;
 }
 
@@ -35,8 +34,6 @@ export default function GhostChat({
   trigger,
   prefillMessage,
   onBack,
-  onOpenSettings,
-  onCollapse,
   accent,
 }: Props) {
   const [chatHistory, setChatHistory] = useState<ChatEntry[]>([]);
@@ -140,62 +137,26 @@ export default function GhostChat({
         overflow: "hidden",
       }}
     >
-      {/* Header */}
-      <div
-        style={{
-          padding: "12px 14px",
-          borderBottom: "0.5px solid rgba(255,255,255,0.06)",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
+      <ScreenHeader
+        title="ghost chat"
+        backLabel="back to session"
+        onBack={onBack}
       >
-        <button
-          onClick={onBack}
-          aria-label="back"
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "#737373",
-            fontSize: 14,
-            cursor: "pointer",
-            padding: 0,
-            lineHeight: 1,
-            flexShrink: 0,
-          }}
-        >
-          ←
-        </button>
-        <GhostMascot state="calm" size={30} tint={accent} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 500,
-              color: "#e5e5e5",
-              letterSpacing: "-0.01em",
-            }}
-          >
-            ghost companion
-          </div>
-          <div style={{ fontSize: 10, color: "#737373" }}>your focus buddy</div>
-        </div>
         {/* Live indicator */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 5,
-            fontSize: 9,
+            gap: 7,
+            fontSize: 12.5,
+            fontWeight: 500,
             color: accent,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
           }}
         >
           <div
             style={{
-              width: 5,
-              height: 5,
+              width: 7,
+              height: 7,
               borderRadius: "50%",
               background: accent,
               animation: "pulseDot 2s ease-in-out infinite",
@@ -203,64 +164,14 @@ export default function GhostChat({
           />
           live
         </div>
-        {/* Collapse button */}
-        <button
-          onClick={onCollapse}
-          title="collapse"
-          style={{
-            background: "transparent",
-            border: "none",
-            padding: "0 0 0 4px",
-            cursor: "pointer",
-            color: "#525252",
-            display: "flex",
-            alignItems: "center",
-            flexShrink: 0,
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "#a3a3a3")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "#525252")}
-          aria-label="collapse"
-        >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-            <path
-              d="M4.5 2H2V4.5M8.5 2H11V4.5M4.5 11H2V8.5M8.5 11H11V8.5"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        {/* Settings button */}
-        <button
-          onClick={onOpenSettings}
-          title="settings"
-          style={{
-            background: "transparent",
-            border: "none",
-            padding: "0 0 0 4px",
-            cursor: "pointer",
-            color: "#525252",
-            display: "flex",
-            alignItems: "center",
-            flexShrink: 0,
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "#a3a3a3")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "#525252")}
-          aria-label="settings"
-        >
-          <GearIcon size={13} />
-        </button>
-      </div>
+      </ScreenHeader>
 
       {/* Message list */}
-      <div
+      <ScrollArea
         ref={scrollRef}
-        className="fg-scroll"
+        fade={12}
         style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "14px 12px",
+          padding: "14px 0 14px 12px",
           display: "flex",
           flexDirection: "column",
           gap: 12,
@@ -300,7 +211,7 @@ export default function GhostChat({
           ),
         )}
         {isThinking && <ThinkingBubble accent={accent} />}
-      </div>
+      </ScrollArea>
 
       {/* Composer */}
       <div
@@ -310,6 +221,7 @@ export default function GhostChat({
         }}
       >
         <div
+          className="fg-focus-group"
           style={{
             display: "flex",
             alignItems: "center",
@@ -332,7 +244,6 @@ export default function GhostChat({
               flex: 1,
               background: "transparent",
               border: "none",
-              outline: "none",
               fontSize: 11,
               color: "#e5e5e5",
               fontFamily: "inherit",
