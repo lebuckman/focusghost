@@ -296,7 +296,7 @@ Muted is the dimmest text allowed. The one exception is the disabled primary but
 - Body copy, quiet buttons, and hints are Text Muted (`#94a3b8`), because they have to stay above AA contrast even when the idle overlay dims a bright screen. Headlines and the task name are `#ffffff`.
 
 ### Session State Colors
-These are the only fully-saturated colors in the palette, apart from real app icons (see Section 7). They appear exclusively when describing the user's current session state — in the state word, activity row marks, the tray dot, the ghost's glow, and drifting stops on the ghost trail.
+These are the only fully-saturated colors in the palette. They appear exclusively when describing the user's current session state — in the state word, activity row marks, the tray dot, the ghost's glow, and drifting stops on the ghost trail.
 
 | token | value | meaning |
 | --- | --- | --- |
@@ -532,7 +532,7 @@ Glow: two drop shadows in the state color, 5px at 50% and 14px at 35%.
 *Totals:* one line, no boxes. "14m 5s focused", "2m 5s drifting", "5 switches", spread across the width. 12.5px, `#94a3b8`, with the numbers in mono `#e5e5e5`. `16px 24px 0` padding.
 
 *Recent activity:* a "recent activity" label (`20px 24px 4px` padding), then a list that scrolls and fades out over its last 28px.
-- Row: `7px 0` padding, 12px gaps. A 30px app icon (see Section 7), the app name (13px 500, white) over the window title (12px, `#94a3b8`, one line, cut off with an ellipsis), and the time at the right (12px mono, `#94a3b8`).
+- Row: `7px 0` padding, 12px gaps. A 30px app tile (see Section 7), the app name (13px 500, white) over the window title (12px, `#94a3b8`, one line, cut off with an ellipsis), and the time at the right (12px mono, `#94a3b8`).
 - Drifting, blocked, and neutral rows have a 6px dot and the word after the app name, 12px, in the state color. Focused rows have nothing.
 - Older rows never fade, because that would drop them below AA contrast.
 - Current row: "now" (12px 600, white) above its time, which is white and counts up every second from 0s. While paused, "now" becomes "paused" and the time stops. Earlier rows show their final time.
@@ -578,7 +578,7 @@ Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fad
 *Ghost trail:* the highlight of the screen, and the only part with glow and motion besides the ghost. PRODUCT.md, Ghost Trail, has the rules for stops, tags, and where the ghost stands.
 - Label: "ghost trail", 30px below the totals, with the info icon button right next to it
 - Line: 3px, `#2dd4bf`, round ends, with a soft glow (`drop-shadow(0 0 5px rgba(45,212,191,0.35))`). It curves smoothly from stop to stop.
-- Stops: up to 5, 66.5px apart, centered. Each has a 40px tile (`#242424`, `11px` radius) with the app's icon (see Section 7), the app name 6px below (12.5px 500, white, cut off after 64px), and its tag (12px).
+- Stops: up to 5, 66.5px apart, centered. Each has a 40px tile (`#242424`, `11px` radius) with the app's first letter (see Section 7), the app name 6px below (12.5px 500, white, cut off after 64px), and its tag (12px).
 - Drifting stops sit 30px lower than the others, so the trail dips where the user drifted. They have a `1.5px` ring in `#facc15`.
 - Tag colors: `#facc15` on drifting stops, `#94a3b8` on the others
 - A drifting stop can have no tag. It still dips and keeps its ring. The mockup tags its second drift "drift chain", but there's a return to work before it, so by the rules it has no tag.
@@ -740,7 +740,7 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 - Hint at the bottom: "move your mouse or press a key to come back" (11px, Inter 400, `#94a3b8`)
 - No CTAs. No auto-pause countdown. No auto-dismiss.
 - Dismiss: any keyboard/mouse input → overlay fades out
-- On return: ghost transitions to `happy`, main window shows transient "welcome back" line that auto-fades. No second OS notification.
+- On return: ghost transitions to `happy`, main window shows a "welcome back" speech bubble for 3s. No second OS notification.
 - Session timer pauses for the full idle stretch; idle time logged as its own category.
 - Known limit: watching a video without touching the mouse or keyboard counts as idle (see PRODUCT.md).
 
@@ -849,14 +849,14 @@ All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant sta
 Three sources. No icon font, no third-party library.
 
 1. **Inline hand-drawn SVG** for the small functional set: pin, collapse (a window with a small filled one in its corner), gear (settings), back arrow, send arrow, info, and the Windows minimize and close. Round line ends, 1.6 to 2.2px lines on a 24px grid (Windows minimize and close: 1.2px on 12). The whole vocabulary fits on one screen of code — keep it that way.
-2. **App icons** for recent activity and the ghost trail: the real icon of the app or site, in its own colors, centered on a gray tile. A site's icon wins over its browser's, so YouTube shows YouTube. When there's no icon, or it fails to load, the tile shows the app's first letter in Inter 600 instead. The mockups only show this fallback.
+2. **App tiles** for recent activity and the ghost trail: the app's first letter in Inter 600, centered on a gray tile. A site shows its browser's letter. No real icons for now, because Electron's `app.getFileIcon` gives every macOS app the same generic one. #52 can revisit them.
 
-   | | tile | icon | letter fallback |
-   | --- | --- | --- | --- |
-   | recent activity | 30px, `8px` radius, `rgba(255,255,255,0.07)` | 21px | 13px, `#e5e5e5` |
-   | ghost trail | 40px, `11px` radius, `#242424` | 28px | 15px, `#ffffff` |
+   | | tile | letter |
+   | --- | --- | --- |
+   | recent activity | 30px, `8px` radius, `rgba(255,255,255,0.07)` | 13px, `#e5e5e5` |
+   | ghost trail | 40px, `11px` radius, `#242424` | 15px, `#ffffff` |
 
-   Tiles never take a brand color. Icons are decorative (`alt=""`), because the app's name is always beside or below them.
+   Tiles never take a brand color. The letter is decorative (`aria-hidden`), because the app's name is always beside or below it.
 3. **Unicode micro-icons** as punctuation inside text: `↳` (stuck arrow). Flat, tiny, inline, never a button.
 
 ## 8. Do's and Don'ts
