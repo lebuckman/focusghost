@@ -10,7 +10,7 @@ interface Props {
   progressLabel: string; // read by screen readers
 }
 
-// The one box on the active session and the recap. See Active Session in
+// The main box on the active session and the recap. See Active Session in
 // DESIGN.md. Above the rest, because the speech bubble hangs over its edge.
 export default function TopCard({
   ghost,

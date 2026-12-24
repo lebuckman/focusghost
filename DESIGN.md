@@ -351,7 +351,7 @@ The main window scale is small and intentional — this is a companion panel, no
 | Row Name | Inter | 13 / 18px | 500 | normal | App names in recent activity and on the trail, segmented control options |
 | Secondary | Inter | 12.5 / 17px | 400 | normal | Descriptions, totals. The state word and bubble are 12.5px 500 |
 | Label | Inter | 12 / 16px | 400 | normal | "recent activity", "ghost trail", "insight", settings groups, trail tags |
-| Data / Mono | JetBrains Mono | 12 to 14px | 500 | normal, tabular | Every other live number, at the size of the text beside it |
+| Data / Mono | JetBrains Mono | 12 to 14px | 500 | normal, tabular | Every other live number, at the size of the text beside it. The recap's totals are 16px |
 
 ### Nudge Scale
 Used on the idle overlay, blocking card, and toasts only.
@@ -574,9 +574,9 @@ Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fad
 
 *Top card:* same as the active session, but not clickable. The ghost has the smile and teal glow. "session complete" (`#94a3b8`, no dot), the total time with "of 30m" beside it (14px mono, `#94a3b8`), and the task name. The line along the bottom is how much of the planned time was completed.
 
-*Totals:* focused, drifting, and switches, in the same places and style as the active session. Idle and nudges are on a second row, 8px below, centered and 32px apart. "1 nudge", not "1 nudges". The mockup has idle in the first row, which moved switches.
+*Totals:* a box of their own, 8px below the top card and as wide, with the same surface, border, and radius. `13px 8px 12px` padding. Five equal columns: focused, drifting, idle, switches, nudges. Each has its number (16px mono 500, white) centered over its label (12px, `#94a3b8`), 3px apart. "1 nudge", not "1 nudges". The mockup has two rows of plain text, which ran into the insight.
 
-*Insight:* an "insight" label 30px below the totals, then plain text 7px below it (13.5px on a 21px line, `#e5e5e5`). No box and no second ghost. While it loads: two pulsing bars (11px tall, 94% and 62% wide, 10px apart, `rgba(255,255,255,0.1)`). It always keeps room for 3 lines, so the trail doesn't jump when the text arrives.
+*Insight:* an "insight" label 24px below the totals, then plain text 7px below it (13.5px on a 21px line, `#e5e5e5`). No box and no second ghost. While it loads: two pulsing bars (11px tall, 94% and 62% wide, 10px apart, `rgba(255,255,255,0.1)`). It always keeps room for 3 lines, so the trail doesn't jump when the text arrives.
 
 *Ghost trail:* the highlight of the screen, and the only part with glow and motion besides the ghost. PRODUCT.md, Ghost Trail, has the rules for rows, tags, and where the ghost stands. The mockup has a sideways trail of 5 stops above the insight. This one replaces it on purpose, because 5 stops often left out where the user drifted.
 - Label: "ghost trail", 24px below the insight, with the info icon button at the right edge. The trail starts 16px below it.

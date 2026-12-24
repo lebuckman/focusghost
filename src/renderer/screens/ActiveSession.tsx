@@ -4,7 +4,6 @@ import { EndSessionButton } from "../components/Controls";
 import ScrollArea from "../components/ScrollArea";
 import SpeechBubble from "../components/SpeechBubble";
 import TopCard from "../components/TopCard";
-import Total from "../components/Total";
 import { GHOST_LOOKS } from "../nudges/ghostLooks";
 import NudgeGhost from "../nudges/NudgeGhost";
 import { useCatchUp } from "../nudges/useCatchUp";
@@ -72,6 +71,32 @@ function useFirstSessionHint(canShow: boolean, onSeen: () => void): boolean {
 function getMark(row: SwitchEntry) {
   if (row.category !== "distraction") return null;
   return row.blocked ? GHOST_LOOKS.angry : GHOST_LOOKS.concerned;
+}
+
+// A number and what it counts, such as "14m 5s focused"
+function Total({
+  value,
+  label,
+}: {
+  value: string | number;
+  label: string;
+}) {
+  return (
+    <span>
+      <span
+        style={{
+          fontFamily: "var(--fg-mono)",
+          fontWeight: 500,
+          fontVariantNumeric: "tabular-nums",
+          color: "var(--fg-text)",
+          marginRight: 3,
+        }}
+      >
+        {value}
+      </span>{" "}
+      {label}
+    </span>
+  );
 }
 
 type ActivityEntry = { title: string | null; sec: number };

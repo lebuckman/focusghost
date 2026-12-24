@@ -4,7 +4,6 @@ import GhostTrail from "../components/GhostTrail";
 import GhostTrailPopup from "../components/GhostTrailPopup";
 import ScrollArea from "../components/ScrollArea";
 import TopCard from "../components/TopCard";
-import Total from "../components/Total";
 import { fmtMin } from "../activityText";
 import { GHOST_LOOKS } from "../nudges/ghostLooks";
 import NudgeGhost from "../nudges/NudgeGhost";
@@ -24,6 +23,32 @@ const LABEL: CSSProperties = {
   font: "var(--fg-type-label)",
   color: "var(--fg-text-muted)",
 };
+
+// A number over what it counts. The label comes first for screen readers.
+function Stat({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column-reverse",
+        alignItems: "center",
+        gap: 3,
+      }}
+    >
+      <dt style={LABEL}>{label}</dt>
+      <dd
+        style={{
+          margin: 0,
+          font: "500 16px/20px var(--fg-mono)",
+          fontVariantNumeric: "tabular-nums",
+          color: "var(--fg-text-strong)",
+        }}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
 
 export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
   const { switchLog, totalSwitches, nudgesReceived, insight } = recap;
@@ -86,45 +111,32 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
       />
 
       <ScrollArea fade={16} style={{ padding: "0 12px 16px 24px" }}>
-        <div
+        <dl
           style={{
-            // The first row sits exactly where it does on the active session
+            // As wide as the top card, 8px below it
+            margin: "8px -12px 0",
+            padding: "13px 8px 12px",
             display: "grid",
-            gridTemplateColumns: "1fr auto 1fr",
-            paddingTop: 16,
-            whiteSpace: "nowrap",
-            font: "var(--fg-type-secondary)",
-            color: "var(--fg-text-muted)",
+            gridTemplateColumns: "repeat(5, 1fr)",
+            background: "var(--fg-card)",
+            border: "0.5px solid var(--fg-border)",
+            borderRadius: "var(--fg-radius-card)",
           }}
         >
-          <Total value={fmtMin(recap.focusSec)} label="focused" />
-          <Total value={fmtMin(recap.driftSec)} label="drifting" />
-          <span style={{ textAlign: "right" }}>
-            <Total
-              value={totalSwitches}
-              label={totalSwitches === 1 ? "switch" : "switches"}
-            />
-          </span>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            gap: 32,
-            marginTop: 8,
-            whiteSpace: "nowrap",
-            font: "var(--fg-type-secondary)",
-            color: "var(--fg-text-muted)",
-          }}
-        >
-          <Total value={fmtMin(recap.idleSec)} label="idle" />
-          <Total
+          <Stat value={fmtMin(recap.focusSec)} label="focused" />
+          <Stat value={fmtMin(recap.driftSec)} label="drifting" />
+          <Stat value={fmtMin(recap.idleSec)} label="idle" />
+          <Stat
+            value={totalSwitches}
+            label={totalSwitches === 1 ? "switch" : "switches"}
+          />
+          <Stat
             value={nudgesReceived}
             label={nudgesReceived === 1 ? "nudge" : "nudges"}
           />
-        </div>
+        </dl>
 
-        <h2 style={{ ...LABEL, marginTop: 30 }}>insight</h2>
+        <h2 style={{ ...LABEL, marginTop: 24 }}>insight</h2>
         {/* Always here, so screen readers read the insight when it arrives */}
         {/* Room for 3 lines, so the trail below doesn't jump when it does */}
         <div role="status" style={{ display: "flow-root", minHeight: 70 }}>
