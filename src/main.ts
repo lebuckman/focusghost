@@ -497,14 +497,23 @@ function creditTime(activeSession: SessionState, now: number): void {
   );
 }
 
+// Ticks are a second apart, give or take a few ms. Without this, a timer would
+// sometimes repeat a second and then skip one.
+const TICK_JITTER_MS = 250;
+
+// Every timer rounds the same way, so they change together.
+function toShownSec(ms: number): number {
+  return Math.floor((ms + TICK_JITTER_MS) / 1000);
+}
+
 // Refreshes the totals the main window and the AI read. Returns the time that
 // counts toward the session, which leaves out time away.
 function refreshTotals(activeSession: SessionState): number {
   const { focusMs, driftMs, idleMs, activeMs } =
     activeSession.ledger.totals();
-  activeSession.focusSec = Math.round(focusMs / 1000);
-  activeSession.driftSec = Math.round(driftMs / 1000);
-  activeSession.idleSec = Math.round(idleMs / 1000);
+  activeSession.focusSec = toShownSec(focusMs);
+  activeSession.driftSec = toShownSec(driftMs);
+  activeSession.idleSec = toShownSec(idleMs);
   return activeMs;
 }
 
@@ -562,10 +571,6 @@ function updatePause(activeSession: SessionState, now: number): void {
   }
 }
 
-// Ticks are a second apart, give or take a few ms. Without this, a row's time
-// would sometimes repeat a second and then skip one.
-const TICK_JITTER_MS = 250;
-
 // The list groups rows by app, so one group can take many of them
 const RECENT_ROWS = 30;
 
@@ -580,7 +585,7 @@ function buildRecentRows({ switchLog, ledger }: SessionState): SwitchEntry[] {
       const activeMs = ledger.activeBetween(entry.timestamp, end);
       return {
         ...entry,
-        activeSec: Math.floor((activeMs + TICK_JITTER_MS) / 1000),
+        activeSec: toShownSec(activeMs),
       };
     })
     .reverse();
@@ -624,7 +629,7 @@ function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
     };
   }
   return buildSessionUpdate(
-    Math.floor(activeSession.ledger.totals().activeMs / 1000),
+    toShownSec(activeSession.ledger.totals().activeMs),
     activeSession.lastApp,
     "",
     "",
@@ -659,7 +664,7 @@ async function pollActiveWindow() {
     endSession();
     return;
   }
-  const elapsedSec = Math.floor(activeMs / 1000);
+  const elapsedSec = toShownSec(activeMs);
 
   if (activeSession.pausedAt !== null) {
     sendSessionUpdate(buildUnreadUpdate(activeSession));
@@ -974,6 +979,9 @@ function registerIPC() {
       nudgeLog: [],
       chatHistory: [],
     });
+    // Read the first app now, not on the first tick, so its row starts together
+    // with the totals
+    void pollActiveWindow();
   });
 
   ipcMain.handle(IPC.END_SESSION, (event) => {
