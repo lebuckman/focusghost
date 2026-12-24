@@ -128,16 +128,236 @@ textarea {
   outline-offset: 2px;
 }
 
-/* Scrollbar */
+/* Shared controls (src/renderer/components/Controls.tsx) */
+.fg-icon-button,
+.fg-window-button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-icon);
+  background: transparent;
+  color: var(--fg-text-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-icon-button:hover,
+.fg-window-button:hover {
+  background: var(--fg-fill-hover);
+  color: var(--fg-text-strong);
+}
+/* Windows minimize and close touch the window's edge, so the ring is inside */
+.fg-window-button {
+  width: 46px;
+  height: 100%;
+  border-radius: 0;
+}
+.fg-window-button:focus-visible {
+  outline-offset: -3px;
+}
+
+.fg-primary-button {
+  flex-shrink: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-button);
+  background: var(--fg-accent);
+  color: var(--fg-text-invert);
+  font: var(--fg-type-button);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-primary-button:hover {
+  background: var(--fg-accent-hover);
+}
+.fg-primary-button:disabled {
+  background: var(--fg-card);
+  color: var(--fg-text-disabled);
+  cursor: not-allowed;
+}
+
+.fg-end-button {
+  flex-shrink: 0;
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--fg-border-hover);
+  border-radius: var(--fg-radius-button);
+  background: var(--fg-app-bg);
+  color: var(--fg-text-muted);
+  font: var(--fg-type-button-quiet);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.fg-end-button:hover {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.1);
+  color: var(--fg-blocked);
+}
+
+.fg-text-field {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--fg-radius-button);
+  background: var(--fg-card);
+  color: var(--fg-text-strong);
+  font: var(--fg-type-field);
+}
+.fg-text-field::placeholder {
+  color: var(--fg-text-muted);
+  opacity: 1;
+}
+
+.fg-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-button);
+  background: transparent;
+  cursor: pointer;
+}
+.fg-toggle span {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--fg-radius-full);
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 0.2s;
+}
+.fg-toggle span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s;
+}
+.fg-toggle[aria-checked="true"] span {
+  background: var(--fg-accent);
+}
+.fg-toggle[aria-checked="true"] span::after {
+  transform: translateX(16px);
+}
+
+/* The track is painted on the input itself, 4px tall in the 32px click area */
+.fg-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  border-radius: var(--fg-radius-icon);
+  background:
+    linear-gradient(var(--fg-accent), var(--fg-accent)) left center /
+      var(--fg-filled) 4px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16))
+      center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.fg-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.fg-segmented {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--fg-space-icons);
+  padding: var(--fg-space-control);
+  border-radius: var(--fg-radius-segmented);
+  background: var(--fg-card);
+}
+.fg-segmented button {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-segment);
+  background: transparent;
+  color: var(--fg-text-muted);
+  font: var(--fg-type-row);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-segmented button:hover {
+  color: var(--fg-text-strong);
+}
+.fg-segmented button[aria-pressed="true"] {
+  background: var(--fg-accent-fill);
+  box-shadow: inset 0 0 0 1px var(--fg-accent-line);
+  color: var(--fg-text-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-toggle span,
+  .fg-toggle span::after {
+    transition: none;
+  }
+}
+
+/* Scroll area (src/renderer/components/ScrollArea.tsx) */
+.fg-scroll-area {
+  flex: 1;
+  min-height: 0;
+}
+.fg-scroll {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .fg-scroll::-webkit-scrollbar {
-  width: 3px;
+  width: 4px;
 }
 .fg-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 .fg-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 2px;
+}
+/* Tab stops here when nothing inside can take focus. The ring is inside,
+   because the area often reaches the window's edges. */
+.fg-scroll:focus-visible {
+  outline: none;
+}
+.fg-scroll-area:has(.fg-scroll:focus-visible) {
+  outline: 2px solid var(--fg-accent);
+  outline-offset: -2px;
 }
 
 /* Ghost animations */
