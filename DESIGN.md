@@ -574,10 +574,10 @@ Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fad
 
 *Top card:* same as the active session, but not clickable. The ghost has the smile and teal glow. "session complete" (`#94a3b8`, no dot), the total time with "of 30m" beside it (14px mono, `#94a3b8`), and the task name. The line along the bottom is how much of the planned time was completed.
 
-*Totals:* three columns, 16px below the card. Focused, drifting, idle, then switches and nudges on a second row, 8px below. Same style as the active session. "1 nudge", not "1 nudges".
+*Totals:* focused, drifting, and switches, in the same places and style as the active session. Idle and nudges are on a second row, 8px below, centered and 32px apart. "1 nudge", not "1 nudges". The mockup has idle in the first row, which moved switches.
 
 *Ghost trail:* the highlight of the screen, and the only part with glow and motion besides the ghost. PRODUCT.md, Ghost Trail, has the rules for stops, tags, and where the ghost stands.
-- Label: "ghost trail", 30px below the totals, with the info icon button right next to it
+- Label: "ghost trail", 30px below the totals, with the info icon button at the right edge
 - Line: 3px, `#2dd4bf`, round ends, with a soft glow (`drop-shadow(0 0 5px rgba(45,212,191,0.35))`). It curves smoothly from stop to stop.
 - Stops: up to 5, 66.5px apart, centered. Each has a 40px tile (`#242424`, `11px` radius) with the app's icon (see Section 7), the app name 6px below (12.5px 500, white, cut off after 64px), and its tag (12px).
 - Drifting stops sit 30px lower than the others, so the trail dips where the user drifted. They have a `1.5px` ring in `#facc15`.
@@ -594,7 +594,7 @@ Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fad
 
 Explains the trail. No mockup, so this entry is the source. Sizes and colors come from the recap.
 
-- A small popover, not a full-screen dialog. It opens from the info button next to "ghost trail", below it, or above it when there's no room. It always stays inside the window, 12px from each side.
+- A small popover, not a full-screen dialog. It opens from the info button across from "ghost trail", below it, or above it when there's no room. It always stays inside the window, 12px from each side.
 - Surface: same as the recap's top card: `#1a1a1a`, `0.5px` border in `rgba(255,255,255,0.08)`, `14px` radius, no shadow. `16px 18px` padding.
 - Closes on Esc, a click outside, or the info button again
 - Opening it moves focus into it. Closing it returns focus to the info button.

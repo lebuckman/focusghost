@@ -92,24 +92,36 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
       <ScrollArea fade={16} style={{ padding: "0 12px 16px 24px" }}>
         <div
           style={{
+            // The first row sits exactly where it does on the active session
             display: "grid",
-            gridTemplateColumns: "repeat(3, auto)",
-            justifyContent: "space-between",
-            rowGap: 8,
+            gridTemplateColumns: "1fr auto 1fr",
             paddingTop: 16,
             whiteSpace: "nowrap",
-            fontSize: 12.5,
-            lineHeight: "18px",
+            font: "var(--fg-type-secondary)",
             color: "var(--fg-text-muted)",
           }}
         >
           <Total value={fmtMin(recap.focusSec)} label="focused" />
           <Total value={fmtMin(recap.driftSec)} label="drifting" />
+          <span style={{ textAlign: "right" }}>
+            <Total
+              value={totalSwitches}
+              label={totalSwitches === 1 ? "switch" : "switches"}
+            />
+          </span>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            gap: 32,
+            marginTop: 8,
+            whiteSpace: "nowrap",
+            font: "var(--fg-type-secondary)",
+            color: "var(--fg-text-muted)",
+          }}
+        >
           <Total value={fmtMin(recap.idleSec)} label="idle" />
-          <Total
-            value={totalSwitches}
-            label={totalSwitches === 1 ? "switch" : "switches"}
-          />
           <Total
             value={nudgesReceived}
             label={nudgesReceived === 1 ? "nudge" : "nudges"}
@@ -123,6 +135,7 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
               style={{
                 display: "flex",
                 alignItems: "center",
+                justifyContent: "space-between",
                 height: 16,
                 margin: "30px 0 12px",
               }}

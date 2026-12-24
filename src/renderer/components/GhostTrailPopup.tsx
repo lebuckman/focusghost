@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { IconButton } from "./Controls";
 import { InfoIcon } from "./Icons";
 
-// The info button next to "ghost trail" and what it opens. See Ghost Trail Popup
+// The info button across from "ghost trail" and what it opens. See Ghost Trail Popup
 // in DESIGN.md. The colors match the tags on the trail.
 
 const EDGE = 12; // to the window's edges
@@ -67,7 +67,7 @@ export default function GhostTrailPopup() {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        style={{ marginLeft: -2 }}
+        style={{ marginRight: -9 }} // lines the icon up with the text edge
       >
         <InfoIcon />
       </IconButton>
