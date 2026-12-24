@@ -161,6 +161,28 @@ textarea {
   position: absolute;
   inset: 0;
 }
+/* The gear turns and fades into a cross while settings is open, and back */
+.fg-settings-icon > * {
+  transform-origin: 12px 12px;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.fg-settings-icon[data-open="true"] > g,
+.fg-settings-icon[data-open="false"] > path {
+  opacity: 0;
+}
+.fg-settings-icon[data-open="true"] > g {
+  transform: rotate(90deg);
+}
+.fg-settings-icon[data-open="false"] > path {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-settings-icon > * {
+    transition: opacity 0.2s;
+  }
+}
 /* Windows minimize and close touch the window's edge, so the ring is inside */
 .fg-window-button {
   width: 46px;
@@ -289,6 +311,10 @@ textarea {
       center / 100% 4px no-repeat;
   cursor: pointer;
 }
+.fg-slider:disabled,
+.fg-segmented button:disabled {
+  cursor: not-allowed;
+}
 .fg-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 18px;
@@ -322,7 +348,7 @@ textarea {
     background 0.15s,
     color 0.15s;
 }
-.fg-segmented button:hover {
+.fg-segmented button:hover:not(:disabled) {
   color: var(--fg-text-strong);
 }
 .fg-segmented button[aria-pressed="true"] {

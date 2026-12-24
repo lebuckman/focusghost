@@ -69,6 +69,7 @@ export function Slider({
   valueText,
   min,
   max,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -76,6 +77,7 @@ export function Slider({
   valueText: string; // with the unit, "2 min"
   min: number;
   max: number;
+  disabled?: boolean;
   onChange: (value: number) => void;
 }) {
   const filled = ((value - min) / (max - min)) * 100;
@@ -88,6 +90,7 @@ export function Slider({
       min={min}
       max={max}
       value={value}
+      disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}
       style={{ "--fg-filled": `${filled}%` } as CSSProperties}
     />
@@ -104,12 +107,14 @@ export function SegmentedControl<T extends string | number>({
   label,
   options,
   value,
+  disabled,
   onChange,
   children,
 }: {
   label: string;
   options: readonly Segment<T>[];
   value: T | null; // null when nothing is selected
+  disabled?: boolean;
   onChange: (value: T) => void;
   children?: ReactNode; // one more option, when it isn't a plain button
 }) {
@@ -121,6 +126,7 @@ export function SegmentedControl<T extends string | number>({
           type="button" // so it never submits a form
           aria-label={option.label}
           aria-pressed={option.value === value}
+          disabled={disabled}
           onClick={() => onChange(option.value)}
           style={
             typeof option.value === "number"

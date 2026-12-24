@@ -85,7 +85,7 @@ import {
   type NudgeType,
 } from "./shared/ipc-contract";
 import { isSnoozeOption } from "./shared/ipc-validators";
-import { SNOOZE_MS } from "./shared/nudge.config";
+import { QUIET_PERIOD_MS, SNOOZE_MS } from "./shared/nudge.config";
 import {
   fitOnScreen,
   registerWindowControls,
@@ -103,11 +103,7 @@ import {
 import { buildRecap } from "./main/session/recapService";
 import type { SessionState } from "./main/session/sessionTypes";
 import { createTimeLedger, IDLE_SLICE } from "./main/session/timeLedger";
-import {
-  OLD_POPUP_TYPES,
-  QUIET_PERIOD_MS,
-  getNudgeTimings,
-} from "./main/drift/driftConstants";
+import { OLD_POPUP_TYPES, getNudgeTimings } from "./main/drift/driftConstants";
 import { createDriftEngine, isBlocked } from "./main/drift/driftEngine";
 import { createNudgeGate } from "./main/drift/nudgeGate";
 import {

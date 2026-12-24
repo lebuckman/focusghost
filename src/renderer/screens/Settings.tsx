@@ -1,147 +1,232 @@
-import React from 'react';
-import { SegmentedControl, Slider, Toggle } from '../components/Controls';
-import ScreenHeader from '../components/ScreenHeader';
-import ScrollArea from '../components/ScrollArea';
-import type { AppSettings } from '../../shared/ipc-contract';
+import type { ReactNode } from "react";
+import { SegmentedControl, Slider, Toggle } from "../components/Controls";
+import ScreenHeader from "../components/ScreenHeader";
+import ScrollArea from "../components/ScrollArea";
+import type { AppSettings } from "../../shared/ipc-contract";
+import { QUIET_PERIOD_MS } from "../../shared/nudge.config";
 
 interface Props {
   settings: AppSettings;
-  onBack: () => void;
   onChange: (patch: Partial<AppSettings>) => void;
-  accent: string;
 }
 
-// ─── Private helpers ─────────────────────────────────────────────────────────
+const SENSITIVITIES = [
+  { value: "gentle", text: "gentle" },
+  { value: "balanced", text: "balanced" },
+  { value: "strict", text: "strict" },
+] as const;
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+function GroupLabel({
+  first = false,
+  children,
+}: {
+  first?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div style={{
-      fontSize: 9, color: '#737373', textTransform: 'uppercase',
-      letterSpacing: '0.1em', marginBottom: 14, fontWeight: 500,
-    }}>
+    <h2
+      style={{
+        margin: `${first ? 6 : 22}px 0 3px`,
+        font: "var(--fg-type-label)",
+        color: "var(--fg-text-muted)",
+      }}
+    >
       {children}
+    </h2>
+  );
+}
+
+function SettingText({
+  name,
+  description,
+  value,
+}: {
+  name: string;
+  description: string;
+  value?: string; // at the right of the name
+}) {
+  return (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          font: "500 13.5px/19px var(--fg-font)",
+          color: "var(--fg-text-strong)",
+        }}
+      >
+        {name}
+        {value && (
+          <span
+            style={{
+              font: "500 13px/19px var(--fg-mono)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {value}
+          </span>
+        )}
+      </div>
+      <div
+        style={{
+          marginTop: 1,
+          font: "var(--fg-type-secondary)",
+          color: "var(--fg-text-muted)",
+        }}
+      >
+        {description}
+      </div>
     </div>
   );
 }
 
-const SENSITIVITIES = [
-  { value: 'gentle', text: 'gentle' },
-  { value: 'balanced', text: 'balanced' },
-  { value: 'strict', text: 'strict' },
-] as const;
+function ToggleSetting({
+  name,
+  description,
+  on,
+  onChange,
+}: {
+  name: string;
+  description: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 16,
+        padding: "9px 0",
+      }}
+    >
+      <SettingText name={name} description={description} />
+      <Toggle label={name} on={on} onChange={onChange} />
+    </div>
+  );
+}
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// Saved in seconds, shown in minutes
+function MinutesSetting({
+  name,
+  description,
+  seconds,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  description: string;
+  seconds: number;
+  disabled?: boolean;
+  onChange: (seconds: number) => void;
+}) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const valueText = `${minutes} min`;
+  return (
+    // Less space below, because the slider's click area already adds some
+    <div style={{ padding: "9px 0 3px" }}>
+      <SettingText name={name} description={description} value={valueText} />
+      <div style={{ marginTop: 2 }}>
+        <Slider
+          label={name}
+          min={1}
+          max={10}
+          value={minutes}
+          valueText={valueText}
+          disabled={disabled}
+          onChange={(min) => onChange(min * 60)}
+        />
+      </div>
+    </div>
+  );
+}
 
-export default function Settings({ settings, onBack, onChange, accent }: Props) {
-  const driftMin = Math.max(1, Math.round(settings.driftThreshold / 60));
-  const inactivityMin = Math.max(1, Math.round(settings.inactivityThreshold / 60));
+export default function Settings({ settings, onChange }: Props) {
+  const nudgesOff = !settings.nudgeEnabled;
 
   return (
-    <div style={{
-      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-      display: 'flex', flexDirection: 'column',
-      fontFamily: "'Inter', sans-serif", color: '#e5e5e5', overflow: 'hidden',
-    }}>
-      <ScreenHeader title="settings" backLabel="back" onBack={onBack} />
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
+      <ScreenHeader title="settings" />
 
-      {/* Scrollable body */}
-      <ScrollArea fade={24} style={{ padding: '16px 4px 24px 16px' }}>
-
-        {/* ── APPEARANCE ─────────────────────────────────────────────────────── */}
-        <SectionLabel>appearance</SectionLabel>
-
-        {/* Always on top */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>always on top</div>
-            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>keep the window above other apps</div>
-          </div>
-          <Toggle label="always on top" on={settings.alwaysOnTop} onChange={v => onChange({ alwaysOnTop: v })} />
-        </div>
-
-        {/* Auto-collapse */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>auto-collapse when idle</div>
-            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>shrink to the ghost after 30s of inactivity</div>
-          </div>
-          <Toggle label="auto-collapse when idle" on={settings.autoCollapse} onChange={v => onChange({ autoCollapse: v })} />
-        </div>
-
-        {/* Always show timer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>always show timer</div>
-            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>keep the time by the collapsed ghost, not only on hover</div>
-          </div>
-          <Toggle label="always show timer" on={settings.alwaysShowTimer} onChange={v => onChange({ alwaysShowTimer: v })} />
-        </div>
-
-        {/* Auto-dim */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <div>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>auto-dim when idle</div>
-            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>fade window after 5s so you can see through it</div>
-          </div>
-          <Toggle label="auto-dim when idle" on={settings.autoDim} onChange={v => onChange({ autoDim: v })} />
-        </div>
-
-        {/* Divider */}
-        <div style={{ height: '0.5px', background: 'rgba(255,255,255,0.06)', marginBottom: 18 }} />
-
-        {/* ── NUDGES ─────────────────────────────────────────────────────────── */}
-        <SectionLabel>nudges</SectionLabel>
-
-        {/* Sensitivity */}
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 12, color: '#e5e5e5', marginBottom: 3 }}>sensitivity</div>
-          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how quickly the ghost speaks up when you drift</div>
-          <SegmentedControl
-            label="sensitivity"
-            options={SENSITIVITIES}
-            value={settings.nudgeSensitivity}
-            onChange={nudgeSensitivity => onChange({ nudgeSensitivity })}
-          />
-        </div>
-
-        {/* Drift threshold */}
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>drift threshold</div>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: accent, fontVariantNumeric: 'tabular-nums' }}>
-              {driftMin} min
+      <ScrollArea fade={24} style={{ padding: "0 12px 24px 24px" }}>
+        <GroupLabel first>nudges</GroupLabel>
+        <ToggleSetting
+          name="all nudges"
+          description="turn off to stop every kind of nudge"
+          on={settings.nudgeEnabled}
+          onChange={(nudgeEnabled) => onChange({ nudgeEnabled })}
+        />
+        {/* These only affect nudges, so they're disabled with them. They keep
+            their values for when nudges are back on. */}
+        <div style={{ opacity: nudgesOff ? 0.65 : 1 }}>
+          <div style={{ padding: "9px 0" }}>
+            <SettingText
+              name="time between nudges"
+              description="idle and blocked nudges don't wait"
+              value={`${QUIET_PERIOD_MS[settings.nudgeSensitivity] / 1000}s`}
+            />
+            <div style={{ marginTop: 9 }}>
+              <SegmentedControl
+                label="time between nudges"
+                options={SENSITIVITIES}
+                value={settings.nudgeSensitivity}
+                disabled={nudgesOff}
+                onChange={(nudgeSensitivity) => onChange({ nudgeSensitivity })}
+              />
             </div>
           </div>
-          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long you can be drifting before the ghost nudges you</div>
-          <Slider
-            label="drift threshold" min={1} max={10} value={driftMin} valueText={`${driftMin} min`}
-            onChange={min => onChange({ driftThreshold: min * 60 })}
-          />
-        </div>
-        
-        {/* Inactivity timeout */}
-        <div style={{ marginBottom: 18 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>inactivity timeout</div>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: accent, fontVariantNumeric: 'tabular-nums' }}>
-              {inactivityMin} min
-            </div>
-          </div>
-          <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long without mouse or keyboard input before focus time pauses</div>
-          <Slider
-            label="inactivity timeout" min={1} max={10} value={inactivityMin} valueText={`${inactivityMin} min`}
-            onChange={min => onChange({ inactivityThreshold: min * 60 })}
+          <MinutesSetting
+            name="drift threshold"
+            description="how long you can drift before the ghost nudges you"
+            seconds={settings.driftThreshold}
+            disabled={nudgesOff}
+            onChange={(driftThreshold) => onChange({ driftThreshold })}
           />
         </div>
 
-        {/* Proactive insights */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-          <div>
-            <div style={{ fontSize: 12, color: '#e5e5e5' }}>proactive insights</div>
-            <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>ghost shares patterns it notices mid-session</div>
-          </div>
-          <Toggle label="proactive insights" on={settings.nudgeEnabled} onChange={v => onChange({ nudgeEnabled: v })} />
-        </div>
+        <GroupLabel>session timer</GroupLabel>
+        {/* Stays on without nudges, because it also pauses the session */}
+        <MinutesSetting
+          name="inactivity timeout"
+          description="how long without mouse or keyboard input before the session pauses"
+          seconds={settings.inactivityThreshold}
+          onChange={(inactivityThreshold) => onChange({ inactivityThreshold })}
+        />
+        <ToggleSetting
+          name="always show timer"
+          description="keep the time by the collapsed ghost, not only on hover"
+          on={settings.alwaysShowTimer}
+          onChange={(alwaysShowTimer) => onChange({ alwaysShowTimer })}
+        />
+
+        <GroupLabel>window</GroupLabel>
+        <ToggleSetting
+          name="always on top"
+          description="keep the window above other apps"
+          on={settings.alwaysOnTop}
+          onChange={(alwaysOnTop) => onChange({ alwaysOnTop })}
+        />
+        <ToggleSetting
+          name="auto-collapse when idle"
+          description="during a session, shrink to the ghost after 30s without using this window"
+          on={settings.autoCollapse}
+          onChange={(autoCollapse) => onChange({ autoCollapse })}
+        />
+        <ToggleSetting
+          name="auto-dim when idle"
+          description="fade after 5s without using this window"
+          on={settings.autoDim}
+          onChange={(autoDim) => onChange({ autoDim })}
+        />
       </ScrollArea>
     </div>
   );

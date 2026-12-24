@@ -2,9 +2,9 @@ import { IconButton } from "./Controls";
 import {
   CloseIcon,
   CollapseIcon,
-  GearIcon,
   MinimizeIcon,
   PinIcon,
+  SettingsIcon,
 } from "./Icons";
 
 const isWindows = window.electronAPI.platform === "win32";
@@ -12,9 +12,9 @@ const isWindows = window.electronAPI.platform === "win32";
 interface Props {
   pinned: boolean;
   onPinnedChange: (pinned: boolean) => void;
-  // Leave these out on screens that don't have the button
-  onCollapse?: () => void;
-  onOpenSettings?: () => void;
+  onCollapse?: () => void; // left out when there's no session
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
 }
 
 // macOS draws its own traffic lights on the left, so the icons go on the
@@ -24,7 +24,8 @@ export default function TitleBar({
   pinned,
   onPinnedChange,
   onCollapse,
-  onOpenSettings,
+  settingsOpen,
+  onToggleSettings,
 }: Props) {
   return (
     <div
@@ -52,11 +53,13 @@ export default function TitleBar({
             <CollapseIcon />
           </IconButton>
         )}
-        {onOpenSettings && (
-          <IconButton label="settings" onClick={onOpenSettings}>
-            <GearIcon />
-          </IconButton>
-        )}
+        {/* One button for both, so nothing moves and it keeps keyboard focus */}
+        <IconButton
+          label={settingsOpen ? "close settings" : "settings"}
+          onClick={onToggleSettings}
+        >
+          <SettingsIcon open={settingsOpen} />
+        </IconButton>
       </div>
       {isWindows && (
         <div style={{ display: "flex", alignSelf: "stretch" }}>

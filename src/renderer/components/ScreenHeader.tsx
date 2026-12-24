@@ -4,8 +4,9 @@ import { BackIcon } from "./Icons";
 
 interface Props {
   title: string;
-  backLabel: string;
-  onBack: () => void;
+  // Leave these out when the title bar closes the screen
+  backLabel?: string;
+  onBack?: () => void;
   children?: ReactNode; // at the right end
 }
 
@@ -24,12 +25,14 @@ export default function ScreenHeader({
         display: "flex",
         alignItems: "center",
         gap: 6,
-        padding: "0 20px 0 10px",
+        padding: onBack ? "0 20px 0 10px" : "0 24px",
       }}
     >
-      <IconButton label={backLabel} onClick={onBack}>
-        <BackIcon />
-      </IconButton>
+      {onBack && (
+        <IconButton label={backLabel ?? "back"} onClick={onBack}>
+          <BackIcon />
+        </IconButton>
+      )}
       <h1
         style={{
           flex: 1,
