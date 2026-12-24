@@ -802,26 +802,100 @@ textarea {
   }
 }
 
-/* Chat animations */
-@keyframes pulseDot {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
+/* Ghost chat (src/renderer/screens/GhostChat.tsx) */
+.fg-chat-message {
+  padding: 10px 14px;
+  font: var(--fg-type-body);
+  overflow-wrap: anywhere;
 }
-@keyframes thinkDot {
+.fg-chat-message-ghost {
+  border-radius: 2px 14px 14px 14px; /* notched toward the ghost */
+  background: var(--fg-card);
+  color: var(--fg-text);
+}
+.fg-chat-message-user {
+  border-radius: 14px 14px 2px 14px;
+  background: var(--fg-accent-fill);
+  color: var(--fg-text-strong);
+}
+.fg-chat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg-text-muted);
+  animation: fgChatThink 1.2s ease-in-out infinite;
+}
+.fg-chat-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.fg-chat-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes fgChatThink {
   0%,
   80%,
   100% {
-    transform: translateY(0);
-    opacity: 0.4;
+    transform: none;
+    opacity: 0.5;
   }
   40% {
     transform: translateY(-3px);
     opacity: 1;
+  }
+}
+.fg-chat-composer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 6px 0 16px;
+  border: 0.5px solid var(--fg-border-hover);
+  border-radius: var(--fg-radius-composer);
+  background: var(--fg-card);
+}
+.fg-chat-composer input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--fg-text-strong);
+  font: var(--fg-type-body);
+}
+.fg-chat-composer input::placeholder {
+  color: var(--fg-text-muted);
+  opacity: 1;
+}
+.fg-chat-send {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--fg-accent);
+  color: var(--fg-text-invert);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.fg-chat-send:hover {
+  background: var(--fg-accent-hover);
+}
+.fg-chat-send[aria-disabled="true"] {
+  background: var(--fg-fill-icon);
+  color: var(--fg-text-muted);
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-chat-dot {
+    animation: none;
   }
 }
 

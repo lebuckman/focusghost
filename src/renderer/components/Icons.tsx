@@ -58,6 +58,14 @@ export function BackIcon() {
   );
 }
 
+export function SendIcon() {
+  return (
+    <svg {...stroke} width={16} height={16} strokeWidth={2.2}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </svg>
+  );
+}
+
 export function InfoIcon() {
   return (
     <svg {...stroke} width={16} height={16} strokeWidth={1.8}>
