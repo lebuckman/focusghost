@@ -561,6 +561,27 @@ function updatePause(activeSession: SessionState, now: number): void {
   }
 }
 
+// Ticks are a second apart, give or take a few ms. Without this, a row's time
+// would sometimes repeat a second and then skip one.
+const TICK_JITTER_MS = 250;
+
+// The newest rows of the activity log, newest first, each with its time on
+// screen. Time away doesn't count.
+function buildRecentRows({ switchLog, ledger }: SessionState): SwitchEntry[] {
+  const first = Math.max(0, switchLog.length - 8);
+  return switchLog
+    .slice(first)
+    .map((entry, i) => {
+      const end = switchLog[first + i + 1]?.timestamp ?? Infinity;
+      const activeMs = ledger.activeBetween(entry.timestamp, end);
+      return {
+        ...entry,
+        activeSec: Math.floor((activeMs + TICK_JITTER_MS) / 1000),
+      };
+    })
+    .reverse();
+}
+
 function buildSessionUpdate(
   elapsedSec: number,
   appName: string,
@@ -582,7 +603,7 @@ function buildSessionUpdate(
     focusSec: session.focusSec,
     driftSec: session.driftSec,
     ghostState: deriveGhostState(category, session.isOnBlocked),
-    recentSwitches: session.switchLog.slice(-8).reverse(),
+    recentSwitches: buildRecentRows(session),
   };
 }
 
@@ -683,6 +704,15 @@ async function pollActiveWindow() {
       ? "focus"
       : mapActivityToWindow(activityCategory);
     const category: WindowCategory = trueCategory;
+    const isOnBlocked = isBlocked(
+      session,
+      appName,
+      distractionKey,
+      activityCategory,
+      now,
+    );
+    // Exempt wins over the block list
+    const blocked = category === "distraction" && isOnBlocked;
 
     // For browsers: use extracted tab title; for everything else (Discord, etc.): use raw OS title.
     // This lets us detect both browser tab switches and Discord channel switches via one comparison.
@@ -703,7 +733,13 @@ async function pollActiveWindow() {
         clearTimeout(titleSettleTimer);
         titleSettleTimer = null;
       }
-      session.switchLog.push({ app: appName, category, timestamp: now, title });
+      session.switchLog.push({
+        app: appName,
+        category,
+        timestamp: now,
+        title,
+        blocked,
+      });
       session.stuckRollingLog.push({ app: appName, category, timestamp: now });
       session.switchCount += 1;
       session.lastApp = appName;
@@ -737,6 +773,7 @@ async function pollActiveWindow() {
           category: capturedCategory,
           timestamp: t,
           title: capturedTitle,
+          blocked,
         });
         if (!isSwitch) return;
         session.stuckRollingLog.push({
@@ -759,13 +796,7 @@ async function pollActiveWindow() {
       exemptKey: distractionKey,
       category,
     };
-    session.isOnBlocked = isBlocked(
-      session,
-      appName,
-      distractionKey,
-      activityCategory,
-      now,
-    );
+    session.isOnBlocked = isOnBlocked;
 
     sendSessionUpdate(
       buildSessionUpdate(

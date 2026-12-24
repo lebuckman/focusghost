@@ -74,6 +74,10 @@ export interface SwitchEntry {
   timestamp: number;
   title?: string;
   icon?: string;
+  blocked?: boolean; // drifting on something on the block list
+  // Seconds on this row, without time away. Only on the rows in SessionUpdate,
+  // never in the saved log.
+  activeSec?: number;
 }
 export interface ChatEntry {
   role: "user" | "ghost";

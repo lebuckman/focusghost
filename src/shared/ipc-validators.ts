@@ -76,7 +76,9 @@ const isSwitchEntry = (value: unknown): value is SwitchEntry =>
   isOneOf(value.category, WINDOW_CATEGORIES) &&
   isNumber(value.timestamp) &&
   (value.title === undefined || isString(value.title)) &&
-  (value.icon === undefined || isString(value.icon));
+  (value.icon === undefined || isString(value.icon)) &&
+  (value.blocked === undefined || isBoolean(value.blocked)) &&
+  (value.activeSec === undefined || isNumber(value.activeSec));
 
 const isChatResponsePayload = (value: unknown): value is ChatResponsePayload =>
   isObject(value) && isString(value.message) && isNumber(value.timestamp);

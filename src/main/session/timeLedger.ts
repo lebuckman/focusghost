@@ -35,6 +35,7 @@ export type TimeLedger = {
   markIdleFrom: (from: number) => void;
   exempt: (key: string) => void;
   totals: () => LedgerTotals;
+  activeBetween: (start: number, end: number) => number;
   breakdown: () => LedgerRow[];
 };
 
@@ -107,6 +108,18 @@ export function createTimeLedger(startTime: number): TimeLedger {
     return { focusMs, driftMs, idleMs, activeMs: focusMs + driftMs };
   }
 
+  // Milliseconds between two times that weren't idle. Read from the stretches,
+  // because a pause starts at the last input and can reach back over several
+  // rows of the activity log.
+  function activeBetween(start: number, end: number): number {
+    let ms = 0;
+    for (const s of segments) {
+      if (s.category === "inactive") continue;
+      ms += Math.max(0, Math.min(s.end, end) - Math.max(s.start, start));
+    }
+    return ms;
+  }
+
   // Time per app or site and category, longest first. Idle isn't an app, and
   // a stretch before anything was read has no name, so both are left out.
   function breakdown(): LedgerRow[] {
@@ -127,5 +140,12 @@ export function createTimeLedger(startTime: number): TimeLedger {
       .sort((a, b) => b.seconds - a.seconds);
   }
 
-  return { credit, markIdleFrom, exempt, totals, breakdown };
+  return {
+    credit,
+    markIdleFrom,
+    exempt,
+    totals,
+    activeBetween,
+    breakdown,
+  };
 }
