@@ -84,8 +84,6 @@ export default function NudgeBlocking({
           color: "var(--fg-blocked)",
           fontSize: 14,
           fontWeight: 500,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
         }}
       >
         <span
