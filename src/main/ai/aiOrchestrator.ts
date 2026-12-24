@@ -7,6 +7,7 @@ import {
   geminiGenerateChat,
   geminiGenerateInsight,
   geminiGenerateNudge,
+  getFallbackInsight,
   type SessionStateForAI,
 } from "./geminiService";
 import {
@@ -19,6 +20,8 @@ import {
 
 const DEFAULT_DEVICE_ID = "local-device";
 const FALLBACK_BACKBOARD_CONTEXT = "No long-term memory available yet.";
+// The recap shows loading lines meanwhile. Backboard itself allows 30s.
+const INSIGHT_LOOKUP_MS = 4000;
 
 export async function initializeAIOrchestrator(): Promise<void> {
   try {
@@ -61,7 +64,13 @@ export async function generateChatResponse(
 export async function generateInsight(
   session: SessionStateForAI,
 ): Promise<string> {
-  const backboardContext = await getSafeBackboardContext(session);
+  const backboardContext = await Promise.race([
+    getSafeBackboardContext(session),
+    new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), INSIGHT_LOOKUP_MS),
+    ),
+  ]);
+  if (backboardContext === null) return getFallbackInsight(session);
   return geminiGenerateInsight(session, backboardContext);
 }
 

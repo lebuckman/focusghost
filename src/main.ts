@@ -921,7 +921,7 @@ function endSession() {
   void (async () => {
     const recap = buildRecap(endedSession);
 
-    // Transition immediately with the static insight so the UI doesn't feel frozen
+    // Open the recap right away. Its insight is empty, so it shows loading lines.
     mainWindow?.webContents.send(IPC.SESSION_RECAP, recap);
 
     // Fetch AI insight in the background, then push an update so the insight refreshes in place
