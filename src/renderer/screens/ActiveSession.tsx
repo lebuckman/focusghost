@@ -9,6 +9,7 @@ import { GHOST_LOOKS } from "../nudges/ghostLooks";
 import NudgeGhost from "../nudges/NudgeGhost";
 import { useCatchUp } from "../nudges/useCatchUp";
 import { useWelcomeBack } from "../nudges/useWelcomeBack";
+import { deriveSubLabel, ONE_LINE } from "../activityText";
 import type { SessionUpdate, SwitchEntry } from "../../shared/ipc-contract";
 
 // Matches Active Session in DESIGN.md
@@ -22,12 +23,6 @@ interface Props {
   onHintSeen: () => void;
 }
 
-const ONE_LINE: CSSProperties = {
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-};
-
 function fmtCountdown(sec: number): string {
   const m = Math.floor(sec / 60);
   const r = sec % 60;
@@ -40,30 +35,6 @@ function fmtDuration(sec: number): string {
   if (m === 0) return `${s}s`;
   if (s === 0) return `${m}m`;
   return `${m}m ${s}s`;
-}
-
-// Extracts sub-context from a window title, stripping app-name suffixes.
-// "App.jsx — focusghost — Visual Studio Code" → "App.jsx"
-// "#general — Discord" → "#general"
-// Returns null when result equals the app name (nothing useful to show).
-function deriveSubLabel(
-  title: string | undefined,
-  appName: string,
-): string | null {
-  if (!title) return null;
-  const knownSuffixes = [
-    "Visual Studio Code", "VS Code", "Discord", "Google Chrome", "Safari",
-    "Firefox", "Notion", "Obsidian", "Slack", "Figma", "Spotify",
-  ];
-  let result = title;
-  for (const suffix of [appName, ...knownSuffixes]) {
-    const escaped = suffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    result = result
-      .replace(new RegExp(`\\s*[\\-—|]\\s*${escaped}.*$`, "i"), "")
-      .trim();
-  }
-  if (!result || result.toLowerCase() === appName.toLowerCase()) return null;
-  return result;
 }
 
 // False while the window is collapsed or minimized
