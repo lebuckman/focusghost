@@ -352,7 +352,7 @@ export default function SessionRecap({ recap, onNewSession, accent }: Props) {
       </div>
 
       {/* Scrollable body */}
-      <ScrollArea fade={16} style={{ padding: '14px 14px 16px' }}>
+      <ScrollArea fade={16} style={{ padding: '14px 2px 16px 14px' }}>
         {/* Metric grid */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 6 }}>
           {timeMetrics.map((m) => <MetricTile key={m.label} metric={m} />)}

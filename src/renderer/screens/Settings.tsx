@@ -45,7 +45,7 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
       <ScreenHeader title="settings" backLabel="back" onBack={onBack} />
 
       {/* Scrollable body */}
-      <ScrollArea fade={24} style={{ padding: '16px 16px 24px' }}>
+      <ScrollArea fade={24} style={{ padding: '16px 4px 24px 16px' }}>
 
         {/* ── APPEARANCE ─────────────────────────────────────────────────────── */}
         <SectionLabel>appearance</SectionLabel>

@@ -10,7 +10,8 @@ interface Props {
 
 // Fills the space left on a screen, and fades out at the bottom so it's clear
 // there's more. Keep the bottom padding at least as tall as the fade, or the
-// last item stays faded at the end.
+// last item stays faded at the end. The scrollbar takes 12px on the right, so the
+// right padding is 12px less than the left.
 //
 // Three layers, because the fade hides part of everything inside it. The focus
 // ring is on the outer one, where it stays whole.

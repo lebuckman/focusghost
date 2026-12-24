@@ -303,7 +303,7 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
       </div>
 
       {/* Activity feed */}
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 16px 12px' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 4px 12px 16px' }}>
         <div style={{ fontSize: 9, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
           recent activity
         </div>

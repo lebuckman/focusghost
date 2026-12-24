@@ -171,7 +171,7 @@ export default function GhostChat({
         ref={scrollRef}
         fade={12}
         style={{
-          padding: "14px 12px",
+          padding: "14px 0 14px 12px",
           display: "flex",
           flexDirection: "column",
           gap: 12,
