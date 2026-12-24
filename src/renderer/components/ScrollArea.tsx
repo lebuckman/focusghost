@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
+import { useElasticScroll } from "./useElasticScroll";
 
 interface Props {
   fade: number; // px at the bottom that fade out
@@ -14,11 +15,12 @@ interface Props {
 // Three layers, because the fade hides part of everything inside it. The focus
 // ring is on the outer one, where it stays whole.
 export default function ScrollArea({ fade, style, ref, children }: Props) {
+  const onWheel = useElasticScroll();
   const mask = `linear-gradient(#000 calc(100% - ${fade}px), transparent)`;
   return (
     <div className="fg-scroll-area">
       <div style={{ height: "100%", overflow: "hidden", maskImage: mask }}>
-        <div ref={ref} className="fg-scroll" style={style}>
+        <div ref={ref} className="fg-scroll" style={style} onWheel={onWheel}>
           {children}
         </div>
       </div>
