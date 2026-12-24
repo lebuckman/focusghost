@@ -103,7 +103,10 @@ const isSessionUpdate = (value: unknown): value is SessionUpdate =>
   isNumber(value.driftSec) &&
   isOneOf(value.ghostState, GHOST_STATES) &&
   Array.isArray(value.recentSwitches) &&
-  value.recentSwitches.every(isSwitchEntry);
+  value.recentSwitches.every(isSwitchEntry) &&
+  (value.appIcons === undefined ||
+    (isObject(value.appIcons) &&
+      Object.values(value.appIcons).every(isString)));
 
 const isNudgePayload = (value: unknown): value is NudgePayload =>
   isObject(value) &&

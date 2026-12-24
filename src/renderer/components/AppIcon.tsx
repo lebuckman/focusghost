@@ -1,5 +1,6 @@
-// A gray tile with the app's first letter. See DESIGN.md, 7 Iconography.
-export default function AppIcon({ app }: { app: string }) {
+// A gray tile with the app's icon, or its first letter when there isn't one.
+// See DESIGN.md, 7 Iconography.
+export default function AppIcon({ app, icon }: { app: string; icon?: string }) {
   const [letter = ""] = app.trim(); // by character, so an emoji stays whole
   return (
     <span
@@ -18,7 +19,11 @@ export default function AppIcon({ app }: { app: string }) {
         justifyContent: "center",
       }}
     >
-      {letter.toUpperCase()}
+      {icon ? (
+        <img src={icon} alt="" width={21} height={21} />
+      ) : (
+        letter.toUpperCase()
+      )}
     </span>
   );
 }

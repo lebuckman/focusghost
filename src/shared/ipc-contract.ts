@@ -115,6 +115,7 @@ export interface SessionUpdate {
   driftSec: number;
   ghostState: GhostMascotState;
   recentSwitches: SwitchEntry[];
+  appIcons?: Record<string, string>; // app name → image data, main window only
 }
 
 export interface NudgePayload {

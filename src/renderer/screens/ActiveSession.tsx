@@ -188,9 +188,11 @@ function RowTime({ sec, isCurrent }: { sec: number; isCurrent: boolean }) {
 
 function ActivityRow({
   group,
+  icon,
   status,
 }: {
   group: ActivityGroup;
+  icon: string | undefined;
   status: "now" | "paused" | null; // null for earlier rows
 }) {
   const { app, mark, entries } = group;
@@ -218,7 +220,7 @@ function ActivityRow({
         padding: "7px 0",
       }}
     >
-      <AppIcon app={app} />
+      <AppIcon app={app} icon={icon} />
       <div
         style={{
           flex: 1,
@@ -503,6 +505,7 @@ export default function ActiveSession({
           <ActivityRow
             key={group.key}
             group={group}
+            icon={sessionUpdate.appIcons?.[group.app]}
             status={i > 0 ? null : isPaused ? "paused" : "now"}
           />
         ))}

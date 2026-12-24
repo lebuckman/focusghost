@@ -63,6 +63,7 @@ import {
 } from "./main/collapsed-window";
 import { showTray, updateTray, closeTray } from "./main/tray";
 import { returnFocusToPreviousApp } from "./main/focus-return";
+import { getAppIcons, loadAppIcon } from "./main/app-icons";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -626,8 +627,12 @@ function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
 }
 
 function sendSessionUpdate(update: SessionUpdate): void {
-  if (mainWindow && !mainWindow.isDestroyed())
-    mainWindow.webContents.send(IPC.SESSION_UPDATE, update);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    // Only the main window shows icons. They're beside the rows, not on them,
+    // so each app's icon is sent once and never ends up in the saved log.
+    const appIcons = getAppIcons(update.recentSwitches.map((row) => row.app));
+    mainWindow.webContents.send(IPC.SESSION_UPDATE, { ...update, appIcons });
+  }
   sendToCollapsedWindow(update);
   updateTray(update);
 }
@@ -659,6 +664,7 @@ async function pollActiveWindow() {
       | {
           owner: {
             name: string;
+            path?: string;
             bundleId?: string;
             processId?: number;
           };
@@ -687,6 +693,7 @@ async function pollActiveWindow() {
     }
 
     const appName = win.owner.name;
+    loadAppIcon(appName, win.owner.path);
     const bundleId = win.owner.bundleId ?? "";
     const title = win.title ?? "";
     const displayName = extractTabTitle(title, appName);
