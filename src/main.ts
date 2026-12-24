@@ -567,10 +567,13 @@ function updatePause(activeSession: SessionState, now: number): void {
 // would sometimes repeat a second and then skip one.
 const TICK_JITTER_MS = 250;
 
+// The list groups rows by app, so one group can take many of them
+const RECENT_ROWS = 30;
+
 // The newest rows of the activity log, newest first, each with its time on
 // screen. Time away doesn't count.
 function buildRecentRows({ switchLog, ledger }: SessionState): SwitchEntry[] {
-  const first = Math.max(0, switchLog.length - 8);
+  const first = Math.max(0, switchLog.length - RECENT_ROWS);
   return switchLog
     .slice(first)
     .map((entry, i) => {

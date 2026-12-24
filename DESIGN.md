@@ -533,6 +533,7 @@ Glow: two drop shadows in the state color, 5px at 50% and 14px at 35%.
 
 *Recent activity:* a "recent activity" label (`20px 24px 4px` padding), then a list that scrolls and fades out over its last 28px.
 - Row: `7px 0` padding, 12px gaps. A 30px app tile (see Section 7), the app name (13px 500, white) over the window title (12px, `#94a3b8`, one line, cut off with an ellipsis), and the time at the right (12px mono, `#94a3b8`).
+- Back-to-back tabs, channels, or files in one app share a row, until its state changes. Each has its own line under the app name, newest first, with its title at the left and its time at the right. Going back to one adds to its time. After three lines, the rest become one: "2 more".
 - Drifting, blocked, and neutral rows have a 6px dot and the word after the app name, 12px, in the state color. Focused rows have nothing.
 - Older rows never fade, because that would drop them below AA contrast.
 - Current row: "now" (12px 600, white) above its time, which is white and counts up every second from 0s. While paused, "now" becomes "paused" and the time stops. Earlier rows show their final time.

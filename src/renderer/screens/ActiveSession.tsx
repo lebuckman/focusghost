@@ -117,20 +117,108 @@ function Total({ value, label }: { value: string | number; label: string }) {
   );
 }
 
+type ActivityEntry = { title: string | null; sec: number };
+
+type ActivityGroup = {
+  key: number;
+  app: string;
+  mark: ReturnType<typeof getMark>;
+  entries: ActivityEntry[]; // newest first, one per tab, channel or file
+};
+
+// Back-to-back rows in one app share an entry, until the user starts or stops
+// drifting there. Rows come newest first.
+function groupRows(rows: SwitchEntry[]): ActivityGroup[] {
+  const groups: ActivityGroup[] = [];
+  for (const row of rows) {
+    const mark = getMark(row);
+    const title = deriveSubLabel(row.title, row.app);
+    const sec = row.activeSec ?? 0;
+    const last = groups[groups.length - 1];
+    if (last?.app !== row.app || last.mark !== mark) {
+      const entries = [{ title, sec }];
+      groups.push({ key: row.timestamp, app: row.app, mark, entries });
+      continue;
+    }
+    last.key = row.timestamp; // the oldest row, so it stays the same
+    // Going back to a tab adds to its time instead of listing it twice
+    const same = last.entries.find((entry) => entry.title === title);
+    if (same) same.sec += sec;
+    else last.entries.push({ title, sec });
+  }
+  return groups;
+}
+
+// Keeps one busy app from filling the list
+const MAX_TITLES = 3;
+
+function getLines({ app, entries }: ActivityGroup): ActivityEntry[] {
+  const lines = entries
+    .slice(0, MAX_TITLES)
+    .map(({ title, sec }) => ({ title: title ?? app, sec }));
+  const rest = entries.slice(MAX_TITLES);
+  if (rest.length > 0) {
+    const sec = rest.reduce((sum, entry) => sum + entry.sec, 0);
+    lines.push({ title: `${rest.length} more`, sec });
+  }
+  return lines;
+}
+
+const TITLE: CSSProperties = {
+  ...ONE_LINE,
+  fontSize: 12,
+  lineHeight: "17px",
+  color: "var(--fg-text-muted)",
+};
+
+function RowTime({ sec, isCurrent }: { sec: number; isCurrent: boolean }) {
+  return (
+    <span
+      style={{
+        flexShrink: 0,
+        font: "var(--fg-type-data)",
+        fontVariantNumeric: "tabular-nums",
+        color: isCurrent ? "var(--fg-text-strong)" : "var(--fg-text-muted)",
+      }}
+    >
+      {fmtDuration(sec)}
+    </span>
+  );
+}
+
 function ActivityRow({
-  row,
+  group,
   status,
 }: {
-  row: SwitchEntry;
+  group: ActivityGroup;
   status: "now" | "paused" | null; // null for earlier rows
 }) {
-  const mark = getMark(row);
-  const title = deriveSubLabel(row.title, row.app);
+  const { app, mark, entries } = group;
+  const isSingle = entries.length === 1;
+  const [{ title, sec }] = entries;
+  const statusText = status && (
+    <span
+      style={{
+        flexShrink: 0,
+        fontSize: 12,
+        lineHeight: "18px",
+        fontWeight: 600,
+        color: "var(--fg-text-strong)",
+      }}
+    >
+      {status}
+    </span>
+  );
   return (
     <div
-      style={{ display: "flex", alignItems: "center", gap: 12, padding: "7px 0" }}
+      style={{
+        display: "flex",
+        alignItems: isSingle ? "center" : "flex-start",
+        gap: 12,
+        padding: "7px 0",
+      }}
     >
-      <AppIcon app={row.app} />
+      <AppIcon app={app} />
       <div
         style={{
           flex: 1,
@@ -149,7 +237,7 @@ function ActivityRow({
             color: "var(--fg-text-strong)",
           }}
         >
-          <span style={ONE_LINE}>{row.app}</span>
+          <span style={ONE_LINE}>{app}</span>
           {mark && (
             <span
               style={{
@@ -173,51 +261,43 @@ function ActivityRow({
               {mark.word}
             </span>
           )}
+          {!isSingle && (
+            <span style={{ marginLeft: "auto", display: "flex" }}>
+              {statusText}
+            </span>
+          )}
         </div>
-        {title && (
-          <div
-            style={{
-              ...ONE_LINE,
-              fontSize: 12,
-              lineHeight: "17px",
-              color: "var(--fg-text-muted)",
-            }}
-          >
-            {title}
-          </div>
-        )}
+        {isSingle
+          ? title && <div style={TITLE}>{title}</div>
+          : getLines(group).map((line, i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <span style={TITLE}>{line.title}</span>
+                <RowTime sec={line.sec} isCurrent={status !== null && i === 0} />
+              </div>
+            ))}
       </div>
-      <div
-        style={{
-          flexShrink: 0,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-end",
-          gap: 1,
-        }}
-      >
-        {status && (
-          <span
-            style={{
-              fontSize: 12,
-              lineHeight: "18px",
-              fontWeight: 600,
-              color: "var(--fg-text-strong)",
-            }}
-          >
-            {status}
-          </span>
-        )}
-        <span
+      {isSingle && (
+        <div
           style={{
-            font: "var(--fg-type-data)",
-            fontVariantNumeric: "tabular-nums",
-            color: status ? "var(--fg-text-strong)" : "var(--fg-text-muted)",
+            flexShrink: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 1,
           }}
         >
-          {fmtDuration(row.activeSec ?? 0)}
-        </span>
-      </div>
+          {statusText}
+          <RowTime sec={sec} isCurrent={status !== null} />
+        </div>
+      )}
     </div>
   );
 }
@@ -419,10 +499,10 @@ export default function ActiveSession({
         recent activity
       </div>
       <ScrollArea fade={28} style={{ padding: "0 12px 28px 24px" }}>
-        {sessionUpdate.recentSwitches.map((row, i) => (
+        {groupRows(sessionUpdate.recentSwitches).map((group, i) => (
           <ActivityRow
-            key={row.timestamp}
-            row={row}
+            key={group.key}
+            group={group}
             status={i > 0 ? null : isPaused ? "paused" : "now"}
           />
         ))}
