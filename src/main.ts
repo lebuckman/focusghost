@@ -571,13 +571,26 @@ function updatePause(activeSession: SessionState, now: number): void {
   }
 }
 
-// The list groups rows by app, so one group can take many of them
-const RECENT_ROWS = 30;
+// How many visits to an app the activity list goes back
+const RECENT_APPS = 30;
+
+// Where the list starts in the log. The window adds up back-to-back rows in one
+// app, so it needs all of them. Cutting between two would shrink their time.
+function findFirstRecentRow(switchLog: SwitchEntry[]): number {
+  let first = switchLog.length;
+  let apps = 0;
+  while (first > 0) {
+    const isNewApp = switchLog[first - 1].app !== switchLog[first]?.app;
+    if (isNewApp && ++apps > RECENT_APPS) break;
+    first--;
+  }
+  return first;
+}
 
 // The newest rows of the activity log, newest first, each with its time on
 // screen. Time away doesn't count.
 function buildRecentRows({ switchLog, ledger }: SessionState): SwitchEntry[] {
-  const first = Math.max(0, switchLog.length - RECENT_ROWS);
+  const first = findFirstRecentRow(switchLog);
   return switchLog
     .slice(first)
     .map((entry, i) => {
