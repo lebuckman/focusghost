@@ -1,4 +1,4 @@
-import type { SessionRecapPayload } from "../../shared/ipc-contract";
+import type { SessionRecapPayload, SwitchEntry } from "../../shared/ipc-contract";
 import type { SessionState } from "./sessionTypes";
 
 export function buildRecap(currentSession: SessionState): SessionRecapPayload {
@@ -9,10 +9,16 @@ export function buildRecap(currentSession: SessionState): SessionRecapPayload {
 
   // How long each row was on screen, for the ghost trail. Not rounded, because
   // the trail adds rows up.
-  const switchLog = currentSession.switchLog.map((entry, i, log) => {
+  const switchLog = currentSession.switchLog.map((entry, i, log): SwitchEntry => {
     const end = log[i + 1]?.timestamp ?? Infinity;
     const activeSec = ledger.activeBetween(entry.timestamp, end) / 1000;
-    return { ...entry, activeSec };
+    // Exempting an app also clears its earlier drifting, but only in the ledger
+    const isExempted =
+      entry.category === "distraction" &&
+      activeSec > 0 &&
+      ledger.driftBetween(entry.timestamp, end) === 0;
+    const category = isExempted ? "focus" : entry.category;
+    return { ...entry, category, activeSec };
   });
 
   return {
