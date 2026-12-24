@@ -260,9 +260,14 @@ export default function App() {
     window.electronAPI.collapseWindow();
   };
 
-  const openSettings = () => {
-    setPrevScreen(screen);
-    setScreen("settings");
+  // Opens settings, or goes back to the screen it was opened from
+  const toggleSettings = () => {
+    if (screen === "settings") {
+      setScreen(prevScreen);
+    } else {
+      setPrevScreen(screen);
+      setScreen("settings");
+    }
   };
 
   const handleSettingsChange = useCallback((patch: Partial<AppSettings>) => {
@@ -280,6 +285,10 @@ export default function App() {
   }, [screen, settings.ghostHintSeen, markHintSeen]);
 
   const remainingSec = Math.max(0, activeMins * 60 - sessionUpdate.elapsedSec);
+
+  // Settings keeps the title bar of the screen it was opened from, so the
+  // buttons don't move
+  const shownUnder = screen === "settings" ? prevScreen : screen;
 
   if (isNudgeView) return <NudgeView />;
 
@@ -299,9 +308,12 @@ export default function App() {
         pinned={settings.alwaysOnTop}
         onPinnedChange={(alwaysOnTop) => handleSettingsChange({ alwaysOnTop })}
         onCollapse={
-          screen === "session" || screen === "chat" ? collapse : undefined
+          shownUnder === "session" || shownUnder === "chat"
+            ? collapse
+            : undefined
         }
-        onOpenSettings={screen === "settings" ? undefined : openSettings}
+        settingsOpen={screen === "settings"}
+        onToggleSettings={toggleSettings}
       />
       <div
         style={{
@@ -367,7 +379,6 @@ export default function App() {
         {screen === "settings" && (
           <Settings
             settings={settings}
-            onBack={() => setScreen(prevScreen)}
             onChange={handleSettingsChange}
           />
         )}

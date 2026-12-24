@@ -432,7 +432,7 @@ Borders inside the app window are `0.5px`, with two `1px` exceptions: the end se
 | Windows | pin, collapse, settings | minimize, close | `0 0 0 10px` |
 
 - Windows minimize and close: 46px wide, the full 40px tall, square corners, no gap. Icon 12px with a 1.2px line. They hover like the icon buttons. The focus ring is drawn 3px inside, because the window edge would clip it.
-- Collapse only shows during a session, because the collapsed ghost only exists during one:
+- Collapse only shows during a session, because the collapsed ghost only exists during one. Settings keeps the icons of the screen it was opened from, so nothing moves:
 
 | screen | icons |
 | --- | --- |
@@ -440,11 +440,13 @@ Borders inside the app window are `0.5px`, with two `1px` exceptions: the end se
 | active session | pin, collapse, settings |
 | ghost chat | pin, collapse, settings |
 | recap | pin, settings |
-| settings | pin |
+| settings | pin, collapse (during a session), close settings |
 
 **Pin.** Turns "always on top" on and off (one setting, see PRODUCT.md). On: filled icon. Off: outlined icon. Both are `#94a3b8` with no background, and the pin always shows. `aria-pressed` says which.
 
-**Screen header.** Ghost chat and settings have a 40px row under the title bar, `0 20px 0 10px` padding: a back icon button, 6px, then the screen title.
+**Settings and close.** One button, in the same place on every screen. While settings is open, the gear turns into a cross that goes back to the screen before (see Motion). Settings has no back arrow. The mockup has one, and this replaces it on purpose.
+
+**Screen header.** Ghost chat and settings have a 40px row under the title bar. Ghost chat: `0 20px 0 10px` padding, a back icon button, 6px, then the screen title. Settings: `0 24px` padding and only the title, in line with the text below it.
 
 ### Buttons
 - **Icon button:** 32 × 32px click area with a 16 to 17px icon in the middle, `8px` radius, no border. The whole square takes the click, the hover, and the focus ring. `#94a3b8` icon. Hover: `rgba(255,255,255,0.12)` fill, white icon. 2px between neighbors, so click areas never overlap.
@@ -464,8 +466,8 @@ Borders inside the app window are `0.5px`, with two `1px` exceptions: the end se
 | pin | keep on top | "stop keeping on top" when on, "keep on top" when off |
 | collapse | collapse to ghost | collapse to ghost |
 | settings | settings | settings |
+| settings, while it's open | close settings | close settings |
 | back, in chat | back to session | back to session |
-| back, in settings | back | back |
 | trail info | how the ghost trail works | how the ghost trail works |
 | send | send | send |
 
@@ -795,12 +797,12 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 
 ## 6. Motion
 
-Fades and slides only, apart from the nudge motion, elastic scrolling, the opening animation, and the ghost trail drawing itself, all below. No other bounces, no spring overshoot beyond ~1.02× scale.
+Fades and slides only, apart from the settings icon, the nudge motion, elastic scrolling, the opening animation, and the ghost trail drawing itself, all below. No other bounces, no spring overshoot beyond ~1.02× scale.
 
 | timing | use |
 | --- | --- |
 | 150ms | hover state transitions, trail popup fade |
-| 200ms | toggle |
+| 200ms | toggle, and the gear turning a quarter as it fades into the close icon. With reduced motion, it only fades |
 | 250ms | speech bubble fade |
 | 350ms, cubic-bezier(0.16, 1, 0.3, 1) | screen / element entry (soft-out curve) |
 | 500ms linear | progress fill |
@@ -853,7 +855,7 @@ All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant sta
 
 Three sources. No icon font, no third-party library.
 
-1. **Inline hand-drawn SVG** for the small functional set: pin, collapse (a window with a small filled one in its corner), gear (settings), back arrow, send arrow, info, and the Windows minimize and close. Round line ends, 1.6 to 2.2px lines on a 24px grid (Windows minimize and close: 1.2px on 12). The whole vocabulary fits on one screen of code — keep it that way.
+1. **Inline hand-drawn SVG** for the small functional set: pin, collapse (a window with a small filled one in its corner), gear (settings), cross (close settings), back arrow, send arrow, info, and the Windows minimize and close. Round line ends, 1.6 to 2.2px lines on a 24px grid (Windows minimize and close: 1.2px on 12). The whole vocabulary fits on one screen of code — keep it that way.
 2. **App icons** for recent activity and the ghost trail: the app's own icon, in its own colors, centered on a gray tile. Icons are read from the app on disk and nothing is downloaded, so a site shows its browser's icon. When there's no icon, the tile shows the app's first letter in Inter 600 instead. The mockups only show this fallback.
 
    | | tile | icon | letter fallback |

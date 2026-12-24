@@ -7,7 +7,6 @@ import { QUIET_PERIOD_MS } from "../../shared/nudge.config";
 
 interface Props {
   settings: AppSettings;
-  onBack: () => void;
   onChange: (patch: Partial<AppSettings>) => void;
 }
 
@@ -143,7 +142,7 @@ function MinutesSetting({
   );
 }
 
-export default function Settings({ settings, onBack, onChange }: Props) {
+export default function Settings({ settings, onChange }: Props) {
   const nudgesOff = !settings.nudgeEnabled;
 
   return (
@@ -156,7 +155,7 @@ export default function Settings({ settings, onBack, onChange }: Props) {
         overflow: "hidden",
       }}
     >
-      <ScreenHeader title="settings" backLabel="back" onBack={onBack} />
+      <ScreenHeader title="settings" />
 
       <ScrollArea fade={24} style={{ padding: "0 12px 24px 24px" }}>
         <GroupLabel first>nudges</GroupLabel>
