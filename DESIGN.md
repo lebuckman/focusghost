@@ -348,8 +348,8 @@ The main window scale is small and intentional — this is a companion panel, no
 | Button | Inter | 14px | 600 | normal | Primary button. "end session" is 13.5px 500 |
 | Task | Inter | 14 / 20px | 500 | normal | Task name on the top card. The task field is 14px 400 |
 | Body | Inter | 13.5 / 20px | 400 | normal | Chat (insight: 21px line). Setting names are 13.5px 500 |
-| Row Name | Inter | 13 / 18px | 500 | normal | App names in recent activity, segmented control options |
-| Secondary | Inter | 12.5 / 17px | 400 | normal | Descriptions, totals. The state word, bubble, and trail app names are 12.5px 500 |
+| Row Name | Inter | 13 / 18px | 500 | normal | App names in recent activity and on the trail, segmented control options |
+| Secondary | Inter | 12.5 / 17px | 400 | normal | Descriptions, totals. The state word and bubble are 12.5px 500 |
 | Label | Inter | 12 / 16px | 400 | normal | "recent activity", "ghost trail", "insight", settings groups, trail tags |
 | Data / Mono | JetBrains Mono | 12 to 14px | 500 | normal, tabular | Every other live number, at the size of the text beside it |
 
@@ -576,17 +576,19 @@ Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fad
 
 *Totals:* focused, drifting, and switches, in the same places and style as the active session. Idle and nudges are on a second row, 8px below, centered and 32px apart. "1 nudge", not "1 nudges". The mockup has idle in the first row, which moved switches.
 
-*Ghost trail:* the highlight of the screen, and the only part with glow and motion besides the ghost. PRODUCT.md, Ghost Trail, has the rules for stops, tags, and where the ghost stands.
-- Label: "ghost trail", 30px below the totals, with the info icon button at the right edge
-- Line: 3px, `#2dd4bf`, round ends, with a soft glow (`drop-shadow(0 0 5px rgba(45,212,191,0.35))`). It curves smoothly from stop to stop.
-- Stops: up to 5, 66.5px apart, centered. Each has a 40px tile (`#242424`, `11px` radius) with the app's icon (see Section 7), the app name 6px below (12.5px 500, white, cut off after 64px), and its tag (12px).
-- Drifting stops sit 30px lower than the others, so the trail dips where the user drifted. They have a `1.5px` ring in `#facc15`.
-- Tag colors: `#facc15` on drifting stops, `#94a3b8` on the others
-- A drifting stop can have no tag. It still dips and keeps its ring. The mockup tags its second drift "drift chain", but there's a return to work before it, so by the rules it has no tag.
-- The trail is 108px tall, or 78px when nothing dips
-- Ghost: 36px, floating above its stop. On a drifting stop: `concerned`, with a yellow glow. In the middle, with no drifting: the smile, with a teal glow.
+*Insight:* an "insight" label 30px below the totals, then plain text 7px below it (13.5px on a 21px line, `#e5e5e5`). No box and no second ghost. While it loads: two pulsing bars (11px tall, 94% and 62% wide, 10px apart, `rgba(255,255,255,0.1)`). It always keeps room for 3 lines, so the trail doesn't jump when the text arrives.
 
-*Insight:* an "insight" label 30px below, then plain text 7px below it (13.5px on a 21px line, `#e5e5e5`). No box and no second ghost. While it loads: two pulsing bars (11px tall, 94% and 62% wide, 10px apart, `rgba(255,255,255,0.1)`).
+*Ghost trail:* the highlight of the screen, and the only part with glow and motion besides the ghost. PRODUCT.md, Ghost Trail, has the rules for rows, tags, and where the ghost stands. The mockup has a sideways trail of 5 stops above the insight. This one replaces it on purpose, because 5 stops often left out where the user drifted.
+- Label: "ghost trail", 24px below the insight, with the info icon button at the right edge. The trail starts 16px below it.
+- Rows: top to bottom, 22px apart. Each has a 40px tile (`#242424`, `11px` radius) with the app's icon (see Section 7), 12px from its text.
+  - First line: the name (13px 500, white), its tag 8px after it (12px), and the time at the right (12px mono, white). Tags are `#facc15` on drifting stops and `#94a3b8` on the others.
+  - Work in one app: the app's name
+  - Work in several apps: "focused", with the icon of the app with the most time. Then a line per app with its time (12px on a 17px line, `#94a3b8`), most time first. After three, the rest become one: "2 more".
+  - Drifting: the app's name, then the title of the page with the most time (12px, `#94a3b8`, cut off with an ellipsis)
+- Drifting stops sit 40px further right, with a `1.5px` ring in `#facc15`. They keep both when they have no tag.
+- Times: whole minutes, or seconds under a minute. Recaps saved without them show none.
+- Line: 3px, `#2dd4bf`, round ends, with a soft glow (`drop-shadow(0 0 5px rgba(45,212,191,0.35))`), behind the tiles. It runs straight down and curves over the last 56px before a tile on the other side.
+- Ghost: 36px. Beside the first drifting stop, in the space to its left: `concerned`, with a yellow glow. With no drifting, the line goes on past the last row to the ghost at its end: the smile, with a teal glow.
 
 ---
 
@@ -594,7 +596,7 @@ Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fad
 
 Explains the trail. No mockup, so this entry is the source. Sizes and colors come from the recap.
 
-- A small popover, not a full-screen dialog. It opens from the info button across from "ghost trail", below it, or above it when there's no room. It always stays inside the window, 12px from each side.
+- A small popover, not a full-screen dialog. It opens from the info button across from "ghost trail", below it, or above it when there's no room. It always stays inside the window, 12px from each side. Keep the text this short: with one more line, it covers the button at some scroll positions.
 - Surface: same as the recap's top card: `#1a1a1a`, `0.5px` border in `rgba(255,255,255,0.08)`, `14px` radius, no shadow. `16px 18px` padding.
 - Closes on Esc, a click outside, or the info button again
 - Opening it moves focus into it. Closing it returns focus to the info button.
@@ -604,12 +606,12 @@ Explains the trail. No mockup, so this entry is the source. Sizes and colors com
 | part | text | style |
 | --- | --- | --- |
 | title | how the ghost trail works | 13.5px 500, white |
-| intro | your first 5 stops this session, in order. back-to-back time in one app counts as one stop, unless you start or stop drifting there. | 12.5px, `#94a3b8` |
+| intro | your whole session, in order. work between two drifts is one stop, and each drift gets its own. | 12.5px, `#94a3b8` |
 | start | where the session began | term in `#94a3b8` |
 | drift portal | the first time you drifted away from your work | term in `#facc15` |
 | drift chain | drifting from one app straight into another | term in `#facc15` |
 | recovery | where you came back to work after drifting | term in `#94a3b8` |
-| last line | the ghost marks where you first drifted, or waits in the middle if these stops have no drifting. | 12.5px, `#94a3b8` |
+| last line | the ghost marks where you first drifted, or waits at the end if you never did. | 12.5px, `#94a3b8` |
 
 Terms are 12.5px 500, in the same color as their tag on the trail. Their explanations are 12.5px, `#e5e5e5`, so a gray term still stands apart.
 
@@ -825,7 +827,7 @@ Gentle infinite loops only on the ghost mascot, the chat thinking dots, and the 
 - The task field has focus from the start, so nobody waits for the animation. Starting a session stops it at once.
 - Leaving the screen early counts as played. On later visits, and with reduced motion, the ghost is already there.
 
-**Ghost trail.** When the recap opens, after 0.3s, the line draws itself from left to right (1s) while the ghost rides along it to its stop (0.8s), fading in on the way. Both use `cubic-bezier(0.5, 0, 0.2, 1)`. Once per recap. With reduced motion, both are already in place.
+**Ghost trail.** When the recap opens, after 0.3s, the line draws itself from top to bottom (1s) while the ghost slides straight down behind the tiles to its place (0.8s), fading in on the way. Both use `cubic-bezier(0.5, 0, 0.2, 1)`. Once per recap. With reduced motion, both are already in place.
 
 **Elastic scrolling.** In every scrolling area of the main window (recent activity, recap, chat, settings), scrolling past an end pulls the area up to 28px, with less give the further it goes. It eases back in about a third of a second, with no overshoot. Only when there's something to scroll, and off with reduced motion. Custom, so it works the same on Windows. Electron's `scrollBounce` is macOS only and stays off.
 

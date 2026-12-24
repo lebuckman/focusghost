@@ -494,11 +494,7 @@ textarea {
 }
 .fg-trail-ghost {
   position: absolute;
-  top: 0;
-  left: 0;
   pointer-events: none;
-  offset-rotate: 0deg;
-  offset-anchor: 50% 57px; /* floats above the stop */
 }
 /* With reduced motion, the component leaves fg-trail-play out */
 .fg-trail-play .fg-trail-line {
@@ -516,7 +512,7 @@ textarea {
 }
 @keyframes fgTrailRide {
   from {
-    offset-distance: 0%;
+    transform: translateY(var(--fg-trail-ride)); /* from the top of the trail */
   }
 }
 @keyframes fgTrailGhostIn {

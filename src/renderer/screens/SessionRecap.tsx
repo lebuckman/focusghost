@@ -5,6 +5,7 @@ import GhostTrailPopup from "../components/GhostTrailPopup";
 import ScrollArea from "../components/ScrollArea";
 import TopCard from "../components/TopCard";
 import Total from "../components/Total";
+import { fmtMin } from "../activityText";
 import { GHOST_LOOKS } from "../nudges/ghostLooks";
 import NudgeGhost from "../nudges/NudgeGhost";
 import { buildTrail } from "../../shared/ghostTrail";
@@ -23,11 +24,6 @@ const LABEL: CSSProperties = {
   font: "var(--fg-type-label)",
   color: "var(--fg-text-muted)",
 };
-
-function fmtMin(sec: number): string {
-  const m = Math.floor(sec / 60);
-  return m === 0 ? `${sec}s` : `${m}m`;
-}
 
 export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
   const { switchLog, totalSwitches, nudgesReceived, insight } = recap;
@@ -128,32 +124,10 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
           />
         </div>
 
-        {/* Nothing to draw when no app was read, for example without permission */}
-        {trail.shown.length > 0 && (
-          <>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                height: 16,
-                margin: "30px 0 12px",
-              }}
-            >
-              <h2 style={LABEL}>ghost trail</h2>
-              <GhostTrailPopup />
-            </div>
-            <GhostTrail
-              trail={trail}
-              sessionId={switchLog[0].timestamp}
-              appIcons={appIcons}
-            />
-          </>
-        )}
-
         <h2 style={{ ...LABEL, marginTop: 30 }}>insight</h2>
         {/* Always here, so screen readers read the insight when it arrives */}
-        <div role="status">
+        {/* Room for 3 lines, so the trail below doesn't jump when it does */}
+        <div role="status" style={{ display: "flow-root", minHeight: 70 }}>
           {insight === "" ? (
             <div
               role="img"
@@ -182,6 +156,29 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
             </p>
           )}
         </div>
+
+        {/* Nothing to draw when no app was read, for example without permission */}
+        {trail.stops.length > 0 && (
+          <>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                height: 16,
+                margin: "24px 0 16px",
+              }}
+            >
+              <h2 style={LABEL}>ghost trail</h2>
+              <GhostTrailPopup />
+            </div>
+            <GhostTrail
+              trail={trail}
+              sessionId={switchLog[0].timestamp}
+              appIcons={appIcons}
+            />
+          </>
+        )}
       </ScrollArea>
 
       <div style={{ flexShrink: 0, padding: "8px 12px 12px" }}>

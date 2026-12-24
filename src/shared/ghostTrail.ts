@@ -29,11 +29,8 @@ export interface TrailStretch {
 export interface GhostTrail {
   stops: TrailStop[]; // the whole session
   stretches: TrailStretch[]; // the same stops, with work folded together
-  shown: TrailStop[]; // the first few, which the recap draws
-  ghostIndex: number; // the stop in `shown` where the ghost stands
+  ghostIndex: number; // the first drifting stretch, or -1 without drifting
 }
-
-const MAX_SHOWN = 5;
 
 type LogRow = Pick<SwitchEntry, "app" | "category" | "title" | "activeSec">;
 
@@ -120,8 +117,6 @@ export function buildTrail(switchLog: readonly LogRow[]): GhostTrail {
     i = end;
   }
 
-  const shown = stops.slice(0, MAX_SHOWN);
-  const firstDrift = shown.findIndex((stop) => stop.isDrifting);
-  const middle = Math.floor(shown.length / 2);
-  return { stops, stretches, shown, ghostIndex: firstDrift === -1 ? middle : firstDrift };
+  const ghostIndex = stretches.findIndex((stretch) => stretch.isDrifting);
+  return { stops, stretches, ghostIndex };
 }

@@ -8,6 +8,12 @@ export const ONE_LINE: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+// Whole minutes, or seconds under a minute
+export function fmtMin(sec: number): string {
+  const s = Math.round(sec);
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m`;
+}
+
 // Extracts sub-context from a window title, stripping app-name suffixes.
 // "App.jsx — focusghost — Visual Studio Code" → "App.jsx"
 // "#general — Discord" → "#general"

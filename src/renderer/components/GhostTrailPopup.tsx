@@ -98,8 +98,8 @@ export default function GhostTrailPopup() {
           >
             <h2 id="fg-trail-popup-title">how the ghost trail works</h2>
             <p>
-              your first 5 stops this session, in order. back-to-back time in one
-              app counts as one stop, unless you start or stop drifting there.
+              your whole session, in order. work between two drifts is one stop,
+              and each drift gets its own.
             </p>
             <dl>
               {TERMS.map(({ tag, text, isDrifting }) => (
@@ -112,8 +112,8 @@ export default function GhostTrailPopup() {
               ))}
             </dl>
             <p>
-              the ghost marks where you first drifted, or waits in the middle if
-              these stops have no drifting.
+              the ghost marks where you first drifted, or waits at the end if you
+              never did.
             </p>
           </div>
         </div>,
