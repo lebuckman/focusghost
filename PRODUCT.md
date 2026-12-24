@@ -102,7 +102,7 @@ The trail on the recap shows where a session went off track. The AI insight read
 - A stop has one tag at most. "start" always wins on the first stop.
 - A tag only shows if its stop is one of the first 5. If the last return to work comes later, the trail has no "recovery".
 - Drifting again after a return to work gets no tag, unless it leads straight to more drifting. Then the next stop is a "drift chain".
-- **The ghost** stands on the first drifting stop shown, even if that's the start. With no drifting in the stops shown, it waits on the middle one: the 3rd of 5, or the 3rd of 4.
+- **The ghost** stands on the first drifting stop shown, even if that's the start. With no drifting in the stops shown, it waits on the middle one: the 3rd of 5, the 3rd of 4, or the 2nd of 3. With only 1 or 2 stops, it waits on the last one.
 
 Example: Preview (start), Zen (drift portal), Discord (drift chain), Preview, Steam (no tag), Preview (recovery, but it's the 6th stop, so it isn't shown).
 
