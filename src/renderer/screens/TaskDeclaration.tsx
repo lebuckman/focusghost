@@ -107,7 +107,6 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
           fontSize: 13,
           color: '#e5e5e5',
           fontFamily: 'inherit',
-          outline: 'none',
           marginBottom: 20,
           boxSizing: 'border-box',
           transition: 'border-color 0.15s',
@@ -154,6 +153,7 @@ export default function TaskDeclaration({ onStart, onOpenSettings, accent }: Pro
 
       {/* Custom pill — full width, inline editable */}
       <div
+        className="fg-focus-group"
         style={{
           position: 'relative',
           background: isCustom ? `${accent}1e` : hoveredDuration === -1 ? `${accent}0f` : '#1a1a1a',

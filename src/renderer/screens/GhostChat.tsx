@@ -310,6 +310,7 @@ export default function GhostChat({
         }}
       >
         <div
+          className="fg-focus-group"
           style={{
             display: "flex",
             alignItems: "center",
@@ -332,7 +333,6 @@ export default function GhostChat({
               flex: 1,
               background: "transparent",
               border: "none",
-              outline: "none",
               fontSize: 11,
               color: "#e5e5e5",
               fontFamily: "inherit",

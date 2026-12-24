@@ -255,6 +255,7 @@ export default function NudgeToast({
         }}
       >
         <button
+          className="fg-focus-inside"
           onClick={onGhostClick}
           onMouseEnter={() => setGhostHover(true)}
           onMouseLeave={() => setGhostHover(false)}
