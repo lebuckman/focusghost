@@ -152,6 +152,15 @@ textarea {
   background: var(--fg-fill-hover);
   color: var(--fg-text-strong);
 }
+/* Rounded corners don't take clicks, so this square does it for them */
+.fg-icon-button {
+  position: relative;
+}
+.fg-icon-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 /* Windows minimize and close touch the window's edge, so the ring is inside */
 .fg-window-button {
   width: 46px;

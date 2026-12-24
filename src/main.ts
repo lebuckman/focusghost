@@ -1247,7 +1247,7 @@ const createWindow = () => {
     frame: process.platform === "darwin",
     titleBarStyle: process.platform === "darwin" ? "hidden" : undefined,
     trafficLightPosition:
-      process.platform === "darwin" ? { x: 14, y: 14 } : undefined,
+      process.platform === "darwin" ? { x: 14, y: 13 } : undefined,
     resizable: true,
     movable: true,
     webPreferences: {
