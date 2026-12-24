@@ -64,6 +64,8 @@ import {
 import { showTray, updateTray, closeTray } from "./main/tray";
 import { returnFocusToPreviousApp } from "./main/focus-return";
 import { getAppIcons, loadAppIcon } from "./main/app-icons";
+import { uses24HourTime } from "./main/clock-format";
+import { CLOCK_24_HOUR_ARG } from "./shared/launchArgs";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -1344,6 +1346,8 @@ const createWindow = () => {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      // Read by preload. It's fixed while the app runs, so it needs no channel.
+      additionalArguments: uses24HourTime() ? [CLOCK_24_HOUR_ARG] : [],
     },
   });
 

@@ -49,6 +49,7 @@ declare global {
       classifyCorrection: (payload: unknown) => Promise<void>;
       setWindowDim: (dimmed: boolean) => Promise<void>;
       platform: string;
+      uses24HourTime: boolean; // the system setting, main window only
     };
   }
 }

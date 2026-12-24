@@ -14,6 +14,7 @@ import type {
   NudgeType,
 } from "./shared/ipc-contract";
 import type { SnoozeOption } from "./shared/nudge.config";
+import { CLOCK_24_HOUR_ARG } from "./shared/launchArgs";
 import {
   isAppSettings,
   isChatResponsePayload,
@@ -117,4 +118,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
   setWindowDim: (dimmed: boolean) =>
     ipcRenderer.invoke(IPC.SET_WINDOW_DIM, dimmed),
   platform: process.platform,
+  uses24HourTime: process.argv.includes(CLOCK_24_HOUR_ARG),
 });
