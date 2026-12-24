@@ -70,8 +70,8 @@ export function createTimeLedger(startTime: number): TimeLedger {
     creditedUntil = now;
   }
 
-  // Everything from `from` on becomes idle, because the user was already gone
-  // then. Used when the idle time is reached, counted from the last input.
+  // Everything from `from` on becomes idle. Used when a pause starts, which can
+  // be a little before the tick that noticed it.
   function markIdleFrom(from: number) {
     const kept = segments.splice(0);
     for (const s of kept) {
@@ -109,8 +109,8 @@ export function createTimeLedger(startTime: number): TimeLedger {
   }
 
   // Milliseconds between two times that weren't idle. Read from the stretches,
-  // because a pause starts at the last input and can reach back over several
-  // rows of the activity log.
+  // because a row can have several pauses in it, and a pause noticed late can
+  // reach back over more than one row.
   function activeBetween(start: number, end: number): number {
     let ms = 0;
     for (const s of segments) {

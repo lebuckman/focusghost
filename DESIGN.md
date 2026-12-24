@@ -741,7 +741,7 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 - No CTAs. No auto-pause countdown. No auto-dismiss.
 - Dismiss: any keyboard/mouse input → overlay fades out
 - On return: ghost transitions to `happy`, main window shows a "welcome back" speech bubble for 3s. No second OS notification.
-- Session timer pauses for the full idle stretch; idle time logged as its own category.
+- Session timers stop where they are when the idle time is reached, and never step back. Time from then on is logged as idle.
 - Known limit: watching a video without touching the mouse or keyboard counts as idle (see PRODUCT.md).
 
 ---

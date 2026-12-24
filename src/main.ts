@@ -507,8 +507,7 @@ function refreshTotals(activeSession: SessionState): number {
   return activeMs;
 }
 
-// Pauses the session from the last input, so the minutes before the idle
-// time was reached count as idle too.
+// Pauses the session. The time after `from` counts as idle.
 function pauseSession(activeSession: SessionState, from: number): void {
   if (activeSession.pausedAt !== null) return;
   activeSession.pausedAt = from;
@@ -554,8 +553,11 @@ function updatePause(activeSession: SessionState, now: number): void {
   const lastIdleSec = activeSession.lastIdleSec;
   activeSession.lastIdleSec = idleSec;
   if (activeSession.pausedAt === null) {
-    if (idleSec >= getNudgeTimings(settings).idleSec)
-      pauseSession(activeSession, now - idleSec * 1000);
+    const limitSec = getNudgeTimings(settings).idleSec;
+    if (idleSec >= limitSec)
+      // From when the idle time was reached, not the last input, so the timers
+      // stop where they are. That's about now, unless ticks were missed.
+      pauseSession(activeSession, now - (idleSec - limitSec) * 1000);
   } else if (!isGoingToSleep(activeSession, now) && (idleSec < lastIdleSec || idleSec < 1)) {
     resumeSession(activeSession);
   }
@@ -1330,7 +1332,7 @@ function registerPowerEvents() {
     if (!session) return;
     const now = Date.now();
     creditTime(session, now);
-    pauseSession(session, now - powerMonitor.getSystemIdleTime() * 1000);
+    pauseSession(session, now);
     session.suspendedAt = now;
   });
 

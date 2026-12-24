@@ -25,7 +25,7 @@ export interface SessionState {
   idleSec: number;
   // Paused while the user is away. Paused time counts as idle and doesn't
   // bring the end closer.
-  pausedAt: number | null; // the last input before the pause
+  pausedAt: number | null; // when the idle time was reached, or the computer went to sleep
   suspendedAt: number | null; // when the computer went to sleep
   lastIdleSec: number; // system idle time on the last tick; a drop means input
   switchCount: number;
