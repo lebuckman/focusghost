@@ -415,7 +415,10 @@ export async function geminiGenerateInsight(
       6000,
     );
     const text = normalizeOutput(result || "");
-    return text || fallback;
+    // The prompt asks for this, but the model doesn't always listen. The task is
+    // the user's own words, so those can stay.
+    const breaksVoice = /distract|\u2014/i.test(text.replaceAll(session.task, ""));
+    return text && !breaksVoice ? text : fallback;
   } catch {
     return fallback;
   }
