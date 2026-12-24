@@ -1,12 +1,14 @@
 // angry: blocking card, sleepy: idle overlay, happy and neutral: collapsed ghost
-// and active session, which use every mood but open. open: task declaration
+// and active session, which use every mood but open and thinking. open: task
+// declaration, thinking: ghost chat
 export type GhostMood =
   | "calm"
   | "angry"
   | "sleepy"
   | "happy"
   | "neutral"
-  | "open";
+  | "open"
+  | "thinking";
 
 interface Props {
   tint: string; // body color
@@ -14,17 +16,19 @@ interface Props {
   blush?: boolean;
   mood?: GhostMood;
   glow?: string; // a CSS filter, where the glow follows the session state
+  still?: boolean; // no motion, beside chat messages
 }
 
-// The ghost on nudge windows, task declaration, the active session, and the
-// recap, drawn from the mockups. The other screens still use GhostMascot. On
-// nudges its glow is always cyan, whatever the tint (DESIGN.md).
+// The ghost on every screen and nudge window, drawn from the mockups. Only the
+// old popups still use GhostMascot. On nudges its glow is always cyan, whatever
+// the tint (DESIGN.md).
 export default function NudgeGhost({
   tint,
   size = 68,
   blush = false,
   mood = "calm",
   glow,
+  still = false,
 }: Props) {
   const isAngry = mood === "angry";
   const className = {
@@ -34,10 +38,11 @@ export default function NudgeGhost({
     happy: "fg-nudge-ghost",
     neutral: "fg-nudge-ghost",
     open: "fg-nudge-ghost",
+    thinking: "fg-nudge-ghost",
   }[mood];
   return (
     <svg
-      className={className}
+      className={still ? undefined : className}
       viewBox="0 0 100 110"
       width={size}
       height={(size * 110) / 100}
@@ -75,6 +80,13 @@ export default function NudgeGhost({
           <ellipse cx={38} cy={45.5} rx={3.4} ry={5.2} fill="#111" />
           <ellipse cx={62} cy={45.5} rx={3.4} ry={5.2} fill="#111" />
         </>
+      ) : mood === "thinking" ? (
+        // Open eyes and a small open mouth
+        <g fill="#111">
+          <ellipse cx={38} cy={45.5} rx={3.4} ry={5.2} />
+          <ellipse cx={62} cy={45.5} rx={3.4} ry={5.2} />
+          <ellipse cx={50} cy={61} rx={3.4} ry={2} />
+        </g>
       ) : mood === "open" ? (
         // Grouped, so they can look around in the opening animation
         <g className="fg-ghost-eyes" fill="#111">

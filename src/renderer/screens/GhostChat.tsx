@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import GhostMascot from "../components/GhostMascot";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SendIcon } from "../components/Icons";
 import ScreenHeader from "../components/ScreenHeader";
 import ScrollArea from "../components/ScrollArea";
+import { GHOST_LOOKS } from "../nudges/ghostLooks";
+import NudgeGhost, { type GhostMood } from "../nudges/NudgeGhost";
 import type {
   ChatEntry,
+  GhostMascotState,
   GhostMessagePayload,
   ChatResponsePayload,
 } from "../../shared/ipc-contract";
@@ -13,28 +16,29 @@ import {
   isGhostMessagePayload,
 } from "../../shared/ipc-validators";
 
+// Matches Ghost Chat in DESIGN.md
+
 interface Props {
   task: string;
   trigger?: string;
   prefillMessage?: string;
+  ghostState: GhostMascotState; // the session state, shown in the header
   onBack: () => void;
-  accent: string;
 }
 
-function relativeTime(timestamp: number): string {
-  const sec = Math.floor((Date.now() - timestamp) / 1000);
-  if (sec < 60) return "just now";
-  const m = Math.floor(sec / 60);
-  if (m < 60) return `${m}m ago`;
-  return `${Math.floor(m / 60)}h ago`;
-}
+// English like the rest of the app, with 12 or 24 hours from the system
+const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: window.electronAPI.uses24HourTime ? "h23" : "h12",
+});
 
 export default function GhostChat({
   task,
   trigger,
   prefillMessage,
+  ghostState,
   onBack,
-  accent,
 }: Props) {
   const [chatHistory, setChatHistory] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState("");
@@ -51,8 +55,8 @@ export default function GhostChat({
         role: "ghost",
         content:
           trigger === "stuck"
-            ? `looks like you might be stuck on "${task}" — what's blocking you? (syntax error, logic issue, or just not sure where to start?)`
-            : `hey — i'm here while you work on "${task}". i'll stay quiet unless something changes.`,
+            ? `looks like you might be stuck on "${task}". what's blocking you?`
+            : `hey, i'm here while you work on "${task}". i'll stay quiet unless something changes.`,
         timestamp: Date.now(),
       };
 
@@ -126,14 +130,17 @@ export default function GhostChat({
     window.electronAPI.sendChat({ message: text, chatHistory: next });
   };
 
+  const canSend = input.trim() !== "" && !isThinking;
+  const look = GHOST_LOOKS[ghostState];
+
   return (
     <div
       style={{
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        fontFamily: "'Inter', sans-serif",
-        color: "#e5e5e5",
+        fontFamily: "var(--fg-font)",
+        color: "var(--fg-text)",
         overflow: "hidden",
       }}
     >
@@ -142,141 +149,101 @@ export default function GhostChat({
         backLabel="back to session"
         onBack={onBack}
       >
-        {/* Live indicator */}
-        <div
+        <span
           style={{
             display: "flex",
             alignItems: "center",
             gap: 7,
             fontSize: 12.5,
             fontWeight: 500,
-            color: accent,
+            color: look.state,
           }}
         >
-          <div
+          <span
             style={{
               width: 7,
               height: 7,
               borderRadius: "50%",
-              background: accent,
-              animation: "pulseDot 2s ease-in-out infinite",
+              background: look.state,
             }}
           />
-          live
-        </div>
+          {look.word}
+        </span>
       </ScreenHeader>
 
-      {/* Message list */}
       <ScrollArea
         ref={scrollRef}
         fade={12}
         style={{
-          padding: "14px 0 14px 12px",
+          padding: "12px 8px 16px 20px",
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: 14,
         }}
       >
-        {trigger === "stuck" && (
-          <div
-            style={{
-              background: "rgba(250,204,21,0.06)",
-              border: "0.5px solid rgba(250,204,21,0.25)",
-              borderRadius: 8,
-              padding: "10px 12px",
-            }}
-          >
-            <div
-              style={{
-                fontSize: 10,
-                color: "#facc15",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                fontWeight: 600,
-                marginBottom: 4,
-              }}
-            >
-              ↳ stuck mode activated
+        {/* Screen readers read each new message. The thinking dots stay out,
+            because they announce themselves. */}
+        <div
+          role="log"
+          aria-label="chat"
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
+          {chatHistory.map((msg, i) =>
+            msg.role === "user" ? (
+              <UserMessage key={i} entry={msg} />
+            ) : (
+              <GhostRow key={i} mood="happy">
+                <div className="fg-chat-message fg-chat-message-ghost">
+                  {msg.content}
+                </div>
+                <TimeSent timestamp={msg.timestamp} />
+              </GhostRow>
+            ),
+          )}
+        </div>
+        {isThinking && (
+          <GhostRow mood="thinking">
+            <div className="fg-chat-message fg-chat-message-ghost">
+              <div
+                role="status"
+                aria-label="ghost is thinking"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  height: 20,
+                }}
+              >
+                <span className="fg-chat-dot" />
+                <span className="fg-chat-dot" />
+                <span className="fg-chat-dot" />
+              </div>
             </div>
-            <div style={{ fontSize: 12, color: "#94a3b8", lineHeight: 1.4 }}>
-              tell me what's snagging you and we'll work through it.
-            </div>
-          </div>
+          </GhostRow>
         )}
-        {chatHistory.map((msg, i) =>
-          msg.role === "user" ? (
-            <UserBubble key={i} entry={msg} accent={accent} />
-          ) : (
-            <GhostBubble key={i} entry={msg} accent={accent} />
-          ),
-        )}
-        {isThinking && <ThinkingBubble accent={accent} />}
       </ScrollArea>
 
-      {/* Composer */}
-      <div
-        style={{
-          padding: "10px 12px 12px",
-          borderTop: "0.5px solid rgba(255,255,255,0.06)",
-        }}
-      >
-        <div
-          className="fg-focus-group"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            background: "#1a1a1a",
-            border: "0.5px solid rgba(255,255,255,0.08)",
-            borderRadius: 18,
-            padding: "4px 4px 4px 12px",
-          }}
-        >
+      <div style={{ flexShrink: 0, padding: "8px 12px 12px" }}>
+        <div className="fg-chat-composer fg-focus-group">
           <input
             type="text"
+            aria-label="message"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") sendMessage();
             }}
-            placeholder="chat with your ghost…"
-            style={{
-              flex: 1,
-              background: "transparent",
-              border: "none",
-              fontSize: 11,
-              color: "#e5e5e5",
-              fontFamily: "inherit",
-              padding: "6px 0",
-            }}
+            placeholder="chat with your ghost"
           />
+          {/* Not disabled, so it keeps keyboard focus after sending */}
           <button
+            className="fg-chat-send"
             onClick={sendMessage}
-            disabled={!input.trim() || isThinking}
+            aria-disabled={!canSend}
             aria-label="send"
-            style={{
-              width: 26,
-              height: 26,
-              borderRadius: "50%",
-              background: input.trim() && !isThinking ? accent : `${accent}26`,
-              border: "none",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: input.trim() && !isThinking ? "pointer" : "default",
-              transition: "all 0.15s",
-              flexShrink: 0,
-            }}
+            title="send"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path
-                d="M1.5 6L10.5 1.5L8 6L10.5 10.5L1.5 6Z"
-                stroke={input.trim() && !isThinking ? "#0a0a0a" : accent}
-                strokeWidth="1"
-                strokeLinejoin="round"
-                fill={input.trim() && !isThinking ? "#0a0a0a" : "none"}
-              />
-            </svg>
+            <SendIcon />
           </button>
         </div>
       </div>
@@ -284,117 +251,71 @@ export default function GhostChat({
   );
 }
 
-function GhostBubble({ entry, accent }: { entry: ChatEntry; accent: string }) {
+function TimeSent({ timestamp }: { timestamp: number }) {
+  return (
+    <span
+      style={{
+        padding: "0 2px",
+        font: "500 12px/16px var(--fg-mono)",
+        fontVariantNumeric: "tabular-nums",
+        color: "var(--fg-text-muted)",
+      }}
+    >
+      {TIME_FORMAT.format(timestamp).toLowerCase()}
+    </span>
+  );
+}
+
+function GhostRow({ mood, children }: { mood: GhostMood; children: ReactNode }) {
   return (
     <div
       style={{
         display: "flex",
-        gap: 8,
         alignItems: "flex-start",
-        paddingRight: 20,
+        gap: 10,
+        paddingRight: 28,
       }}
     >
-      <div style={{ flexShrink: 0, marginTop: 2 }}>
-        <GhostMascot state="calm" size={22} tint={accent} />
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            background: "#1a1a1a",
-            border: "0.5px solid rgba(255,255,255,0.06)",
-            borderRadius: "2px 10px 10px 10px",
-            padding: "7px 10px",
-            fontSize: 11,
-            color: "#d4d4d4",
-            lineHeight: 1.5,
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
-          {entry.content}
-        </div>
-        <div
-          style={{
-            fontSize: 9,
-            color: "#525252",
-            marginTop: 3,
-            paddingLeft: 2,
-          }}
-        >
-          {relativeTime(entry.timestamp)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function UserBubble({ entry, accent }: { entry: ChatEntry; accent: string }) {
-  return (
-    <div
-      style={{ display: "flex", justifyContent: "flex-end", paddingLeft: 32 }}
-    >
-      <div>
-        <div
-          style={{
-            background: `${accent}1e`,
-            border: `0.5px solid ${accent}4d`,
-            borderRadius: "10px 10px 2px 10px",
-            padding: "7px 10px",
-            fontSize: 11,
-            color: "#e5e5e5",
-            lineHeight: 1.5,
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
-          {entry.content}
-        </div>
-        <div
-          style={{
-            fontSize: 9,
-            color: "#525252",
-            marginTop: 3,
-            textAlign: "right",
-            paddingRight: 2,
-          }}
-        >
-          {relativeTime(entry.timestamp)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ThinkingBubble({ accent }: { accent: string }) {
-  return (
-    <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-      <div style={{ flexShrink: 0, marginTop: 2 }}>
-        <GhostMascot state="thinking" size={22} tint={accent} />
+      <div style={{ flexShrink: 0 }}>
+        <NudgeGhost
+          tint="var(--fg-ghost-calm)"
+          mood={mood}
+          glow="none"
+          size={28}
+          still
+        />
       </div>
       <div
         style={{
-          background: "#1a1a1a",
-          border: "0.5px solid rgba(255,255,255,0.06)",
-          borderRadius: "2px 10px 10px 10px",
-          padding: "10px 12px",
+          minWidth: 0,
           display: "flex",
-          gap: 3,
-          alignItems: "center",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          gap: 4,
         }}
       >
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            style={{
-              width: 4,
-              height: 4,
-              borderRadius: "50%",
-              background: accent,
-              animation: `thinkDot 1.2s ease-in-out ${i * 0.15}s infinite`,
-            }}
-          />
-        ))}
+        {children}
       </div>
+    </div>
+  );
+}
+
+function UserMessage({ entry }: { entry: ChatEntry }) {
+  return (
+    <div
+      style={{
+        alignSelf: "flex-end",
+        maxWidth: 270,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        gap: 4,
+      }}
+    >
+      <div className="fg-chat-message fg-chat-message-user">
+        {entry.content}
+      </div>
+      <TimeSent timestamp={entry.timestamp} />
     </div>
   );
 }

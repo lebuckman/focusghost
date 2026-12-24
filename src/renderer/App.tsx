@@ -350,8 +350,8 @@ export default function App() {
             task={activeTask}
             trigger={chatTrigger}
             prefillMessage={chatPrefill}
+            ghostState={sessionUpdate.ghostState}
             onBack={leaveChat}
-            accent={ACCENT}
           />
         )}
         {screen === "recap" && recap && (
