@@ -22,6 +22,8 @@ Three mutually exclusive states describe what the user is doing at any given mom
 - **drifting** — the foreground app/tab is unrelated to the task and not on the block list.
 - **neutral** — the foreground surface is neither focus nor drift (empty tab, file explorer, desktop, settings).
 
+**Neutral is designed but off until #30.** The classifier also calls every app it doesn't know neutral, so for now that time counts and shows as focused.
+
 **Blocked is not a fourth state.** It is a policy flag applied on top of classification. The classifier returns focused/drifting/neutral; a separate layer checks whether the app/site is on the block list. Drifting + blocked = blocking nudge. Drifting alone = drifting nudge. Ambient status escalates: neutral = gray, drifting = amber, blocked = red.
 
 Use "drifting" language throughout — never "distraction" in copy or code. The word signals a pattern the user can correct, not a moral failure.
@@ -56,7 +58,7 @@ One visible nudge window at a time. Priority when two fire on the same tick: idl
 
 The old popups (pattern, stuck, clarify, and in-app) are off. Only the debug command opens them. #52 decides whether any come back.
 
-A global quiet period of 60s after any nudge closes prevents stacking. Idle and blocking skip it. Nudge sensitivity scales it: gentle 120s, balanced 60s (default), strict 30s.
+A global quiet period of 60s after any nudge closes prevents stacking. Idle and blocking skip it. Nudge sensitivity ("time between nudges" in settings) scales it: gentle 120s, balanced 60s (default), strict 30s.
 
 Production timings:
 
@@ -74,7 +76,35 @@ Dev timings are separate. They are shorter, only for testing, and win over the s
 Known limits:
 
 - Watching a video without touching the mouse or keyboard counts as idle.
-- A wrongly blocked game can't be exempted. The only ways to stop its card are ending the session or turning off all nudges ("proactive insights" in settings).
+- A wrongly blocked game can't be exempted. The only ways to stop its card are ending the session or turning off all nudges ("all nudges" in settings).
+
+## Main Window
+
+- **The pin and "always on top" are one setting.** The pin in the title bar and the toggle in settings read and change the same value, so they always match.
+- **Every ghost that opens chat is labeled "chat with ghost"**: in the main window, on toasts, and on the blocking card. The collapsed ghost is the exception. It opens the main window, so it's labeled "open main window".
+- **"click me if you want to talk" shows once**, in a bubble under the ghost at the start of the first session. It counts as seen after its full 10s on screen, or once chat has been opened. If the window is collapsed or the session ends before that, it shows again next time.
+
+## Ghost Trail
+
+The trail on the recap shows where a session went off track. The AI insight reads the same trail, so both follow one set of rules, worked out over the whole session.
+
+- **Stops:** each app the user was in, in order. Back-to-back time in one app is one stop, but it splits when the user starts or stops drifting there. Going from homework to YouTube in the same browser is two stops.
+- **Shown:** the first 5 stops. The insight can mention later ones.
+- **Work** means anything that isn't drifting. Until #30, that includes neutral.
+
+| tag | goes on |
+| --- | --- |
+| start | the first stop, even if it's drifting |
+| drift portal | the first drifting stop that comes straight after work |
+| drift chain | every drifting stop that comes straight after another drifting stop |
+| recovery | the last stop where the user returned to work straight after drifting, wherever it is |
+
+- A stop has one tag at most. "start" always wins on the first stop.
+- A tag only shows if its stop is one of the first 5. If the last return to work comes later, the trail has no "recovery".
+- Drifting again after a return to work gets no tag, unless it leads straight to more drifting. Then the next stop is a "drift chain".
+- **The ghost** stands on the first drifting stop shown, even if that's the start. With no drifting in the stops shown, it waits on the middle one: the 3rd of 5, or the 3rd of 4.
+
+Example: Preview (start), Zen (drift portal), Discord (drift chain), Preview, Steam (no tag), Preview (recovery, but it's the 6th stop, so it isn't shown).
 
 ## Positioning
 
@@ -101,6 +131,8 @@ Perceptive, low-key, honest. The ghost is an observant presence that notices pat
 ## Voice Rules
 
 Everything in the app is lowercase. The only exceptions: proper app names ("YouTube", "VS Code") and user-typed input.
+
+These rules also cover everything Gemini writes, in ghost chat and the recap insight, and the built-in texts used without a key or when a call fails.
 
 - No em dashes. Use a hyphen with spaces (" - ") or a comma.
 - No rule-of-three cadence.
