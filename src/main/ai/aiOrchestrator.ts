@@ -7,7 +7,6 @@ import {
   geminiGenerateChat,
   geminiGenerateInsight,
   geminiGenerateNudge,
-  getFallbackInsight,
   type SessionStateForAI,
 } from "./geminiService";
 import {
@@ -64,13 +63,13 @@ export async function generateChatResponse(
 export async function generateInsight(
   session: SessionStateForAI,
 ): Promise<string> {
+  // Too slow is the same as failed: write the insight without long-term memory
   const backboardContext = await Promise.race([
     getSafeBackboardContext(session),
-    new Promise<null>((resolve) =>
-      setTimeout(() => resolve(null), INSIGHT_LOOKUP_MS),
+    new Promise<string>((resolve) =>
+      setTimeout(() => resolve(FALLBACK_BACKBOARD_CONTEXT), INSIGHT_LOOKUP_MS),
     ),
   ]);
-  if (backboardContext === null) return getFallbackInsight(session);
   return geminiGenerateInsight(session, backboardContext);
 }
 

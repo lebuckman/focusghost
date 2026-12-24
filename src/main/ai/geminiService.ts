@@ -91,7 +91,7 @@ function formatTime(sec: number): string {
 
 // Used without a key, and when a call fails or takes too long. Follows the
 // voice rules in PRODUCT.md.
-export function getFallbackInsight(session: SessionStateForAI): string {
+function getFallbackInsight(session: SessionStateForAI): string {
   const { stops } = buildTrail(session.switchLog);
   if (stops.length === 0) {
     return "there's no trail this time, so there's nothing to point out yet.";
