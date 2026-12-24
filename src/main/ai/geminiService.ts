@@ -5,6 +5,11 @@ import type {
   DriftType,
   WindowCategory,
 } from "../../shared/ipc-contract";
+import {
+  buildTrail,
+  type GhostTrail,
+  type TrailTag,
+} from "../../shared/ghostTrail";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const REQUEST_TIMEOUT_MS = 10000;
@@ -31,8 +36,10 @@ const AI_COPY = {
     "Return only the message text. No extra labels, no markdown, no emojis.",
   insightConstraint: "Include one concrete suggestion for the next session.",
   insightReturn: "Return only the insight text.",
-  cuteness: "Use cutesy, playful, friendly language. Be warm and encouraging.",
-  lowercaseOnly: "IMPORTANT: Use ONLY lowercase letters in your entire response. No capital letters anywhere, not even for proper nouns or sentence starts.",
+  voice:
+    "Be perceptive, low-key, and honest. Say what you notice plainly, with no cheerleading and no guilt.",
+  lowercase:
+    "IMPORTANT: Write in lowercase, even at the start of a sentence. The only exceptions are app names and the user's own words, like the task. Keep their capitals exactly as given.",
 } as const;
 
 export interface SessionStateForAI {
@@ -43,6 +50,7 @@ export interface SessionStateForAI {
     app: string;
     category: WindowCategory;
     timestamp: number;
+    activeSec?: number;
   }>;
   focusSec: number;
   driftSec: number;
@@ -71,97 +79,67 @@ function getFallbackChat(task: string): string {
   return "got you. let's shrink it down. what's one thing you're trying to finish right now?";
 }
 
-interface TrailAnalysis {
-  sequence: string;
-  driftPortal: string | null;
-  driftChain: string | null;
-  focusLoop: string | null;
-  recovery: string | null;
+function getFocusPct({ focusSec, driftSec }: SessionStateForAI): number {
+  // Rounded down, so a session with any drifting never says 100%
+  return Math.floor((focusSec / Math.max(1, focusSec + driftSec)) * 100);
 }
 
-function analyzeTrail(switchLog: SessionStateForAI['switchLog']): TrailAnalysis {
-  // Collapse consecutive duplicate apps
-  const collapsed: SessionStateForAI['switchLog'] = [];
-  for (const entry of switchLog) {
-    if (!collapsed.length || collapsed[collapsed.length - 1].app !== entry.app) {
-      collapsed.push(entry);
-    }
-  }
-
-  const sequence = collapsed.length
-    ? collapsed.map(e => e.app).join(' → ')
-    : 'none';
-
-  // Drift portal: first focus/research → distraction transition
-  let driftPortal: string | null = null;
-  for (let i = 0; i < collapsed.length - 1; i++) {
-    if (
-      (collapsed[i].category === 'focus' || collapsed[i].category === 'research') &&
-      collapsed[i + 1].category === 'distraction'
-    ) {
-      driftPortal = `${collapsed[i].app} → ${collapsed[i + 1].app}`;
-      break;
-    }
-  }
-
-  // Drift chain: 2+ consecutive distraction apps
-  let driftChain: string | null = null;
-  let chainStart = -1;
-  for (let i = 0; i <= collapsed.length; i++) {
-    const isDistraction = i < collapsed.length && collapsed[i].category === 'distraction';
-    if (isDistraction) {
-      if (chainStart === -1) chainStart = i;
-    } else if (chainStart !== -1) {
-      if (i - chainStart >= 2) {
-        driftChain = collapsed.slice(chainStart, i).map(e => e.app).join(' → ');
-      }
-      chainStart = -1;
-    }
-  }
-
-  // Focus loop: focus → (research only) → focus productive cycle
-  let focusLoop: string | null = null;
-  for (let i = 0; i < collapsed.length - 2 && !focusLoop; i++) {
-    if (collapsed[i].category === 'focus') {
-      for (let j = i + 2; j <= Math.min(i + 3, collapsed.length - 1); j++) {
-        if (
-          collapsed[j].category === 'focus' &&
-          collapsed.slice(i + 1, j).every(e => e.category === 'research')
-        ) {
-          focusLoop = collapsed.slice(i, j + 1).map(e => e.app).join(' → ');
-          break;
-        }
-      }
-    }
-  }
-
-  // Recovery: last distraction → focus/research return
-  let recovery: string | null = null;
-  for (let i = collapsed.length - 2; i >= 0; i--) {
-    if (
-      collapsed[i].category === 'distraction' &&
-      (collapsed[i + 1].category === 'focus' || collapsed[i + 1].category === 'research')
-    ) {
-      recovery = `${collapsed[i].app} → ${collapsed[i + 1].app}`;
-      break;
-    }
-  }
-
-  return { sequence, driftPortal, driftChain, focusLoop, recovery };
+function formatTime(sec: number): string {
+  const s = Math.round(sec);
+  return s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min`;
 }
 
+// Used without a key, and when a call fails or takes too long. Follows the
+// voice rules in PRODUCT.md.
 function getFallbackInsight(session: SessionStateForAI): string {
-  const totalSec = Math.max(1, session.focusSec + session.driftSec);
-  const focusPct = Math.round((session.focusSec / totalSec) * 100);
-  const trail = analyzeTrail(session.switchLog);
-  const portalNote = trail.driftPortal ? ` the drift started at ${trail.driftPortal}.` : '';
-  if (focusPct >= 80) {
-    return `strong session — ${focusPct}% focused on "${session.task}".${portalNote} keep this same start routine next time.`;
+  const { stops } = buildTrail(session.switchLog);
+  if (stops.length === 0) {
+    return "there's no trail this time, so there's nothing to point out yet.";
   }
-  if (focusPct >= 60) {
-    return `solid effort — ${focusPct}% focus on "${session.task}".${portalNote} catching that drift portal earlier next time could make a real difference.`;
+  const firstDrift = stops.findIndex((stop) => stop.isDrifting);
+  if (firstDrift === -1) {
+    return `no drifting this time. you spent ${formatTime(session.focusSec)} on "${session.task}".`;
   }
-  return `tough one at ${focusPct}% focus on "${session.task}".${trail.driftPortal ? ` watch that ${trail.driftPortal} doorway` : ' try closing distracting tabs before you start'} next session.`;
+
+  const { app } = stops[firstDrift];
+  const focused = `${getFocusPct(session)}% of the session was focused`;
+  if (firstDrift === 0) {
+    return `you started out drifting in ${app}, and ${focused}. next time, open what you need for "${session.task}" first.`;
+  }
+  const from = stops[firstDrift - 1].app;
+  const drift =
+    from === app ? `without leaving ${app}` : `from ${from} to ${app}`;
+  // Back to the task, not to the app before, which can be FocusGhost itself
+  return `you first drifted ${drift}, and ${focused}. next time you notice it, go straight back to "${session.task}".`;
+}
+
+// The trail in plain words. The tags are left out, so the model can't repeat
+// them. Page titles are too, because they can be private.
+function describeTrail({ stops, stretches }: GhostTrail): string[] {
+  const names = stretches.map(({ apps, isDrifting, sec }) => {
+    const notes = [
+      ...(isDrifting ? ["drifting"] : []),
+      ...(sec === null ? [] : [formatTime(sec)]),
+    ].join(", ");
+    const name = apps.map(({ app }) => app).join(" and ");
+    return notes ? `${name} (${notes})` : name;
+  });
+  const describeMove = (i: number) => {
+    if (i < 1) return "none";
+    const from = stops[i - 1].app;
+    const to = stops[i].app;
+    return from === to ? `without leaving ${to}` : `from ${from} to ${to}`;
+  };
+  const findTag = (tag: TrailTag) => stops.findIndex((s) => s.tag === tag);
+  const intoDrifting = stops.flatMap(({ tag }, i) =>
+    tag === "drift chain" ? [describeMove(i)] : [],
+  );
+  return [
+    `Session in order, with the time in each part: ${names.join(", then ") || "none"}`,
+    `First went from work to drifting: ${describeMove(findTag("drift portal"))}`,
+    `Went from drifting in one app straight to drifting in another: ${intoDrifting.join(", ") || "none"}`,
+    `Last came back to work after drifting: ${describeMove(findTag("recovery"))}`,
+  ];
 }
 
 // Several rows in a row can be the same app, one per tab or file
@@ -209,7 +187,6 @@ function normalizeOutput(text: string): string {
     .replace(/^"+|"+$/g, "")
     .replace(/^'+|'+$/g, "")
     .replace(/\s+/g, " ")
-    .toLowerCase() // Convert to lowercase
     .trim();
 
   if (!cleaned) return "";
@@ -309,8 +286,8 @@ export async function geminiGenerateNudge(
     AI_COPY.nudgeFormat,
     AI_COPY.nudgeConstraint,
     AI_COPY.noLecture,
-    AI_COPY.cuteness,
-    AI_COPY.lowercaseOnly,
+    AI_COPY.voice,
+    AI_COPY.lowercase,
   ].join("\n");
 
   const text = await generateText(prompt);
@@ -380,8 +357,8 @@ export async function geminiGenerateChat(
     "Clear next step example:",
     "User: I have to add everyone up.",
     "Good: yep, that's the right move. add them carefully, then count how many people are in the list.",
-    AI_COPY.cuteness,
-    AI_COPY.lowercaseOnly,
+    AI_COPY.voice,
+    AI_COPY.lowercase,
   ].join("\n");
 
   const text = await generateText(prompt);
@@ -403,31 +380,30 @@ export async function geminiGenerateInsight(
   backboardContext: string,
 ): Promise<string> {
   const fallback = getFallbackInsight(session);
-  const totalSec = Math.max(1, session.focusSec + session.driftSec);
-  const focusPct = Math.round((session.focusSec / totalSec) * 100);
   const recentApps = getRecentApps(session, 8);
-  const trail = analyzeTrail(session.switchLog);
+  const trail = buildTrail(session.switchLog);
+  // Saved memories say "top distraction", and the model would repeat it
+  const history = formatContext(backboardContext).replace(
+    /\bdistraction(s?)\b/gi,
+    "drift$1",
+  );
 
   const prompt = [
     AI_COPY.insightTone,
     `Write a ghost trail insight in exactly 2 short sentences.`,
-    `Sentence 1: describe the specific attention pattern visible in the trail — name the actual apps (drift portal, drift chain, focus loop, or recovery moment). Be specific, not generic.`,
+    `Sentence 1: describe the specific attention pattern visible in the trail, naming the actual apps. Be specific, not generic.`,
     `Sentence 2: give one concrete suggestion informed by the user's historical patterns from Backboard. If no history exists, suggest something based on this session's stats.`,
     `Task: "${session.task}"`,
     `Duration target: ${session.durationMin} min`,
-    `Focus rate: ${focusPct}%`,
+    `Focus rate: ${getFocusPct(session)}%`,
     `Switches: ${session.switchCount}`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
-    `Attention trail: ${trail.sequence}`,
-    `Drift portal (focus→distraction gateway): ${trail.driftPortal ?? "none"}`,
-    `Drift chain (consecutive distractions): ${trail.driftChain ?? "none"}`,
-    `Focus loop (productive cycle): ${trail.focusLoop ?? "none"}`,
-    `Recovery moment (distraction→focus return): ${trail.recovery ?? "none"}`,
-    `Historical patterns from past sessions (compare against today if relevant): "${formatContext(backboardContext)}"`,
-    `If the user did something well compared to past sessions, praise them.`,
-    `Write in lowercase, casual tone. No preamble, no labels, no markdown. Return only the two sentences.`,
-    AI_COPY.cuteness,
-    AI_COPY.lowercaseOnly,
+    ...describeTrail(trail),
+    `Historical patterns from past sessions (compare against today if relevant): "${history}"`,
+    `Say "drifting" for time spent off the task. No em dashes, and no lists of three.`,
+    `Casual tone. No preamble, no labels, no markdown. Return only the two sentences.`,
+    AI_COPY.voice,
+    AI_COPY.lowercase,
   ].join("\n");
 
   const model = getModel();
@@ -439,7 +415,10 @@ export async function geminiGenerateInsight(
       6000,
     );
     const text = normalizeOutput(result || "");
-    return text || fallback;
+    // The prompt asks for this, but the model doesn't always listen. The task is
+    // the user's own words, so those can stay.
+    const breaksVoice = /distract|\u2014/i.test(text.replaceAll(session.task, ""));
+    return text && !breaksVoice ? text : fallback;
   } catch {
     return fallback;
   }

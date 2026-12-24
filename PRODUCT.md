@@ -89,7 +89,7 @@ Known limits:
 The trail on the recap shows where a session went off track. The AI insight reads the same trail, so both follow one set of rules, worked out over the whole session.
 
 - **Stops:** each app the user was in, in order. Back-to-back time in one app is one stop, but it splits when the user starts or stops drifting there. Going from homework to YouTube in the same browser is two stops.
-- **Shown:** the first 5 stops. The insight can mention later ones.
+- **Shown:** the whole session. All the work between two drifts is one row, with the time in each app. Each drifting stop has its own row, with how long it lasted. Time away doesn't count.
 - **Work** means anything that isn't drifting. Until #30, that includes neutral.
 
 | tag | goes on |
@@ -100,11 +100,11 @@ The trail on the recap shows where a session went off track. The AI insight read
 | recovery | the last stop where the user returned to work straight after drifting, wherever it is |
 
 - A stop has one tag at most. "start" always wins on the first stop.
-- A tag only shows if its stop is one of the first 5. If the last return to work comes later, the trail has no "recovery".
+- Folding work into one row never hides a tag, because "start" and "recovery" can only be on the first stop of a row.
 - Drifting again after a return to work gets no tag, unless it leads straight to more drifting. Then the next stop is a "drift chain".
-- **The ghost** stands on the first drifting stop shown, even if that's the start. With no drifting in the stops shown, it waits on the middle one: the 3rd of 5, or the 3rd of 4.
+- **The ghost** stands beside the first drifting stop, even if that's the start. With no drifting, it waits at the end of the trail.
 
-Example: Preview (start), Zen (drift portal), Discord (drift chain), Preview, Steam (no tag), Preview (recovery, but it's the 6th stop, so it isn't shown).
+Example: Preview (start), Zen (drift portal), Discord (drift chain), Preview, Steam (no tag), Preview (recovery). Each is its own row, because no two work stops are back to back.
 
 ## Positioning
 

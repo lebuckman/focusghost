@@ -75,8 +75,8 @@ export interface SwitchEntry {
   title?: string;
   icon?: string;
   blocked?: boolean; // drifting on something on the block list
-  // Seconds on this row, without time away. Only on the rows in SessionUpdate,
-  // never in the saved log.
+  // Seconds on this row, without time away. Only on the rows in SessionUpdate and
+  // the recap. Recaps saved by older versions don't have it.
   activeSec?: number;
 }
 export interface ChatEntry {

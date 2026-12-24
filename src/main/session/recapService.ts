@@ -1,24 +1,25 @@
-import type { SessionRecapPayload } from "../../shared/ipc-contract";
+import type { SessionRecapPayload, SwitchEntry } from "../../shared/ipc-contract";
 import type { SessionState } from "./sessionTypes";
 
 export function buildRecap(currentSession: SessionState): SessionRecapPayload {
   // Each app or site gets a row per category, so time is labeled by what it
   // was at the time, not by how the app was first seen
-  const appBreakdown = currentSession.ledger.breakdown();
+  const { ledger } = currentSession;
+  const appBreakdown = ledger.breakdown();
 
-  const totalSec = Math.max(
-    1,
-    currentSession.focusSec + currentSession.driftSec,
-  );
-  const focusPct = Math.round((currentSession.focusSec / totalSec) * 100);
-  let insight: string;
-  if (focusPct >= 80) {
-    insight = `Strong session - you stayed focused ${focusPct}% of the time on "${currentSession.task}". Keep that streak going.`;
-  } else if (focusPct >= 60) {
-    insight = `Decent focus at ${focusPct}% on "${currentSession.task}". A few drifts but you pulled back. Try closing distracting tabs before the next session.`;
-  } else {
-    insight = `Tough one - only ${focusPct}% focus time. Identify what pulled you away from "${currentSession.task}" and eliminate it before the next session.`;
-  }
+  // How long each row was on screen, for the ghost trail. Not rounded, because
+  // the trail adds rows up.
+  const switchLog = currentSession.switchLog.map((entry, i, log): SwitchEntry => {
+    const end = log[i + 1]?.timestamp ?? Infinity;
+    const activeSec = ledger.activeBetween(entry.timestamp, end) / 1000;
+    // Exempting an app also clears its earlier drifting, but only in the ledger
+    const isExempted =
+      entry.category === "distraction" &&
+      activeSec > 0 &&
+      ledger.driftBetween(entry.timestamp, end) === 0;
+    const category = isExempted ? "focus" : entry.category;
+    return { ...entry, category, activeSec };
+  });
 
   return {
     task: currentSession.task,
@@ -30,7 +31,7 @@ export function buildRecap(currentSession: SessionState): SessionRecapPayload {
     nudgesReceived: currentSession.nudgeLog.length,
     nudgesDismissedAsBreak: 0,
     appBreakdown,
-    insight,
-    switchLog: currentSession.switchLog,
+    insight: "", // loading, until the real one is ready
+    switchLog,
   };
 }

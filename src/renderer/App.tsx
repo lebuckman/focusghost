@@ -37,6 +37,13 @@ const isOpenGhostChatPayload = (
   );
 };
 
+// The payload has no id, but two sessions never log their first app at the same
+// time
+const isSameSession = (a: SessionRecapPayload, b: SessionRecapPayload) =>
+  a.task === b.task &&
+  a.switchLog.length === b.switchLog.length &&
+  a.switchLog[0]?.timestamp === b.switchLog[0]?.timestamp;
+
 const isNudgeView =
   new URLSearchParams(window.location.search).get("view") === "nudge";
 
@@ -46,6 +53,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("declare");
   const [prevScreen, setPrevScreen] = useState<Screen>("declare");
   const [recap, setRecap] = useState<SessionRecapPayload | null>(null);
+  // Each update only has the icons of recent apps, and the trail needs the first
+  // ones, so keep them all
+  const [appIcons, setAppIcons] = useState<Record<string, string>>({});
   const [activeTask, setActiveTask] = useState("");
   const [activeMins, setActiveMins] = useState(30);
   const [nudge, setNudge] = useState<NudgePayload | null>(null);
@@ -172,6 +182,7 @@ export default function App() {
       }
 
       setSessionUpdate(d);
+      setAppIcons((known) => ({ ...known, ...d.appIcons }));
     });
     window.electronAPI.onSessionRecap((d) => {
       if (!isSessionRecapPayload(d)) {
@@ -179,8 +190,15 @@ export default function App() {
         return;
       }
 
-      setRecap(d);
-      setScreen("recap");
+      // Each recap arrives twice: first without an insight, then with it. The
+      // second one can come after the user has moved on, so it never opens
+      // anything.
+      if (d.insight === "") {
+        setRecap(d);
+        setScreen("recap");
+        return;
+      }
+      setRecap((open) => (open && isSameSession(open, d) ? d : open));
     });
     return () => {
       window.electronAPI.removeAllListeners(IPC.TRIGGER_NUDGE);
@@ -339,11 +357,11 @@ export default function App() {
         {screen === "recap" && recap && (
           <SessionRecap
             recap={recap}
+            appIcons={appIcons}
             onNewSession={() => {
               setRecap(null);
               setScreen("declare");
             }}
-            accent={ACCENT}
           />
         )}
         {screen === "settings" && (

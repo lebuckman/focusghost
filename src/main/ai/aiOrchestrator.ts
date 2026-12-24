@@ -19,6 +19,8 @@ import {
 
 const DEFAULT_DEVICE_ID = "local-device";
 const FALLBACK_BACKBOARD_CONTEXT = "No long-term memory available yet.";
+// The recap shows loading lines meanwhile. Backboard itself allows 30s.
+const INSIGHT_LOOKUP_MS = 4000;
 
 export async function initializeAIOrchestrator(): Promise<void> {
   try {
@@ -61,7 +63,13 @@ export async function generateChatResponse(
 export async function generateInsight(
   session: SessionStateForAI,
 ): Promise<string> {
-  const backboardContext = await getSafeBackboardContext(session);
+  // Too slow is the same as failed: write the insight without long-term memory
+  const backboardContext = await Promise.race([
+    getSafeBackboardContext(session),
+    new Promise<string>((resolve) =>
+      setTimeout(() => resolve(FALLBACK_BACKBOARD_CONTEXT), INSIGHT_LOOKUP_MS),
+    ),
+  ]);
   return geminiGenerateInsight(session, backboardContext);
 }
 

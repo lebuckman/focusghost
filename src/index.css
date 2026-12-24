@@ -487,6 +487,127 @@ textarea {
   }
 }
 
+/* Ghost trail (src/renderer/components/GhostTrail.tsx). These are the styles
+   once it's drawn. The motion is added on top, below. */
+.fg-trail-line {
+  stroke-dasharray: 1; /* the path's length is set to 1 */
+}
+.fg-trail-ghost {
+  position: absolute;
+  pointer-events: none;
+}
+/* With reduced motion, the component leaves fg-trail-play out */
+.fg-trail-play .fg-trail-line {
+  animation: fgTrailDraw 1s cubic-bezier(0.5, 0, 0.2, 1) 0.3s backwards;
+}
+.fg-trail-play .fg-trail-ghost {
+  animation:
+    fgTrailRide 0.8s cubic-bezier(0.5, 0, 0.2, 1) 0.3s backwards,
+    fgTrailGhostIn 0.8s linear 0.3s backwards;
+}
+@keyframes fgTrailDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fgTrailRide {
+  from {
+    transform: translateY(var(--fg-trail-ride)); /* from the top of the trail */
+  }
+}
+@keyframes fgTrailGhostIn {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  85% {
+    opacity: 1;
+  }
+}
+
+/* Ghost trail popup (src/renderer/components/GhostTrailPopup.tsx) */
+.fg-trail-popup-outside {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  -webkit-app-region: no-drag;
+}
+.fg-trail-popup {
+  position: fixed;
+  z-index: 11;
+  box-sizing: border-box;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border: 0.5px solid var(--fg-border);
+  border-radius: var(--fg-radius-card);
+  background: var(--fg-card);
+  color: var(--fg-text-muted);
+  font: var(--fg-type-secondary);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.15s,
+    visibility 0.15s;
+}
+/* Visible right away when it opens, or it couldn't take focus */
+.fg-trail-popup.fg-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.15s;
+  -webkit-app-region: no-drag;
+}
+.fg-trail-popup h2 {
+  margin: 0 0 4px;
+  font: 500 13.5px/20px var(--fg-font);
+  color: var(--fg-text-strong);
+}
+.fg-trail-popup p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.fg-trail-popup dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 8px 0;
+}
+.fg-trail-popup dt {
+  font-weight: 500;
+}
+.fg-trail-popup dd {
+  margin: 0;
+  color: var(--fg-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-trail-popup,
+  .fg-trail-popup.fg-open {
+    transition: none;
+  }
+}
+
+/* Recap: the insight while it loads */
+.fg-insight-bar {
+  height: 11px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  animation: fgInsightPulse 1.4s ease-in-out infinite;
+}
+@keyframes fgInsightPulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-insight-bar {
+    animation: none;
+  }
+}
+
 /* Ghost animations */
 @keyframes ghostFloat {
   0%,
@@ -681,20 +802,6 @@ textarea {
   }
 }
 
-/* Insight loading shimmer */
-@keyframes insightShimmer {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.65;
-  }
-}
-.insight-shimmer {
-  animation: insightShimmer 1.4s ease-in-out infinite;
-}
-
 /* Chat animations */
 @keyframes pulseDot {
   0%,
@@ -715,51 +822,6 @@ textarea {
   40% {
     transform: translateY(-3px);
     opacity: 1;
-  }
-}
-
-/* Ghost Trails recap animations */
-@keyframes fgTrailDraw {
-  from {
-    stroke-dashoffset: var(--trail-start, 1000);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes fgTrailNodeIn {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.9);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-@keyframes fgTrailMarkerPulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.18),
-      0 0 11px rgba(45, 212, 191, 0.36);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.26),
-      0 0 18px rgba(45, 212, 191, 0.58);
-  }
-}
-
-@keyframes fgTrailTagFloat {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(0);
-  }
-  50% {
-    transform: translateX(-50%) translateY(-2px);
   }
 }
 

@@ -36,6 +36,7 @@ export type TimeLedger = {
   exempt: (key: string) => void;
   totals: () => LedgerTotals;
   activeBetween: (start: number, end: number) => number;
+  driftBetween: (start: number, end: number) => number;
   breakdown: () => LedgerRow[];
 };
 
@@ -112,9 +113,22 @@ export function createTimeLedger(startTime: number): TimeLedger {
   // because a pause starts at the last input and can reach back over several
   // rows of the activity log.
   function activeBetween(start: number, end: number): number {
+    return addBetween(start, end, (category) => category !== "inactive");
+  }
+
+  // The part of it that still counts as drifting, after any exempts
+  function driftBetween(start: number, end: number): number {
+    return addBetween(start, end, (category) => category === "distraction");
+  }
+
+  function addBetween(
+    start: number,
+    end: number,
+    counts: (category: WindowCategory) => boolean,
+  ): number {
     let ms = 0;
     for (const s of segments) {
-      if (s.category === "inactive") continue;
+      if (!counts(s.category)) continue;
       ms += Math.max(0, Math.min(s.end, end) - Math.max(s.start, start));
     }
     return ms;
@@ -146,6 +160,7 @@ export function createTimeLedger(startTime: number): TimeLedger {
     exempt,
     totals,
     activeBetween,
+    driftBetween,
     breakdown,
   };
 }
