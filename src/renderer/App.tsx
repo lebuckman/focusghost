@@ -4,6 +4,7 @@ import ActiveSession from "./screens/ActiveSession";
 import GhostChat from "./screens/GhostChat";
 import SessionRecap from "./screens/SessionRecap";
 import Settings from "./screens/Settings";
+import TitleBar from "./components/TitleBar";
 import NudgePopup from "./components/NudgePopup";
 import NudgeView from "./screens/NudgeView";
 import NudgePreview from "./nudges/NudgePreview";
@@ -38,116 +39,6 @@ const isOpenGhostChatPayload = (
 
 const isNudgeView =
   new URLSearchParams(window.location.search).get("view") === "nudge";
-const isWindows = window.electronAPI.platform === "win32";
-
-// ─── Custom frameless title bar ───────────────────────────────────────────────
-
-function TitleBar({ alwaysOnTop }: { alwaysOnTop: boolean }) {
-  const drag = { WebkitAppRegion: "drag" } as React.CSSProperties;
-  const noDrag = { WebkitAppRegion: "no-drag" } as React.CSSProperties;
-  return (
-    <div
-      style={{
-        height: 30,
-        background: "#111111",
-        flexShrink: 0,
-        display: "flex",
-        alignItems: "center",
-        paddingLeft: isWindows ? 12 : 65,
-        paddingRight: isWindows ? 0 : 20,
-        position: "relative",
-        ...drag,
-      }}
-    >
-      <span
-        style={{
-          position: "absolute",
-          left: "50%",
-          transform: "translateX(-50%)",
-          fontSize: 10,
-          color: "#737373",
-          fontWeight: 500,
-          letterSpacing: "0.04em",
-          ...noDrag,
-        }}
-      >
-        focusghost
-      </span>
-      {/* macOS: pinned indicator sits on the right, traffic lights handle close/min */}
-      {!isWindows && alwaysOnTop && (
-        <span
-          style={{
-            fontSize: 9,
-            color: "#525252",
-            letterSpacing: "0.04em",
-            marginLeft: "auto",
-          }}
-        >
-          ◉ pinned
-        </span>
-      )}
-      {/* Windows: pinned indicator + close/minimize buttons */}
-      {isWindows && (
-        <div
-          style={{
-            marginLeft: "auto",
-            display: "flex",
-            alignItems: "center",
-            height: "100%",
-            ...noDrag,
-          }}
-        >
-          {alwaysOnTop && (
-            <span
-              style={{
-                fontSize: 9,
-                color: "#525252",
-                letterSpacing: "0.04em",
-                marginRight: 8,
-              }}
-            >
-              ◉ pinned
-            </span>
-          )}
-          <button
-            onClick={() => window.electronAPI.minimizeWindow()}
-            style={{
-              width: 46,
-              height: 30,
-              background: "transparent",
-              border: "none",
-              color: "#737373",
-              fontSize: 16,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            &#x2013;
-          </button>
-          <button
-            onClick={() => window.electronAPI.closeWindow()}
-            style={{
-              width: 46,
-              height: 30,
-              background: "transparent",
-              border: "none",
-              color: "#737373",
-              fontSize: 14,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            &#x2715;
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 type Screen = "declare" | "session" | "chat" | "recap" | "settings";
 
@@ -339,8 +230,20 @@ export default function App() {
     setScreen("chat");
   };
 
-  const openSettings = (from: Screen) => {
-    setPrevScreen(from);
+  const leaveChat = () => {
+    setChatTrigger(undefined);
+    setChatPrefill(undefined);
+    setScreen("session");
+  };
+
+  // From chat too, so expanding again opens the session
+  const collapse = () => {
+    leaveChat();
+    window.electronAPI.collapseWindow();
+  };
+
+  const openSettings = () => {
+    setPrevScreen(screen);
     setScreen("settings");
   };
 
@@ -365,7 +268,14 @@ export default function App() {
         flexDirection: "column",
       }}
     >
-      <TitleBar alwaysOnTop={settings.alwaysOnTop} />
+      <TitleBar
+        pinned={settings.alwaysOnTop}
+        onPinnedChange={(alwaysOnTop) => handleSettingsChange({ alwaysOnTop })}
+        onCollapse={
+          screen === "session" || screen === "chat" ? collapse : undefined
+        }
+        onOpenSettings={screen === "settings" ? undefined : openSettings}
+      />
       <div
         style={{
           flex: 1,
@@ -396,7 +306,6 @@ export default function App() {
               });
               setScreen("session");
             }}
-            onOpenSettings={() => openSettings("declare")}
             accent={ACCENT}
           />
         )}
@@ -406,8 +315,6 @@ export default function App() {
             durationMin={activeMins}
             sessionUpdate={sessionUpdate}
             onOpenChat={openChat}
-            onOpenSettings={() => openSettings("session")}
-            onCollapse={() => window.electronAPI.collapseWindow()}
             accent={ACCENT}
           />
         )}
@@ -416,18 +323,7 @@ export default function App() {
             task={activeTask}
             trigger={chatTrigger}
             prefillMessage={chatPrefill}
-            onBack={() => {
-              setChatTrigger(undefined);
-              setChatPrefill(undefined);
-              setScreen("session");
-            }}
-            onOpenSettings={() => openSettings("chat")}
-            onCollapse={() => {
-              setChatTrigger(undefined);
-              setChatPrefill(undefined);
-              setScreen("session");
-              window.electronAPI.collapseWindow();
-            }}
+            onBack={leaveChat}
             accent={ACCENT}
           />
         )}
@@ -438,7 +334,6 @@ export default function App() {
               setRecap(null);
               setScreen("declare");
             }}
-            onOpenSettings={() => openSettings("recap")}
             accent={ACCENT}
           />
         )}

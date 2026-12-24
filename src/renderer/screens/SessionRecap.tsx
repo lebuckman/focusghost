@@ -1,12 +1,12 @@
 import React from 'react';
 import GhostMascot from '../components/GhostMascot';
-import { GearIcon } from './Settings';
+import { PrimaryButton } from '../components/Controls';
+import ScrollArea from '../components/ScrollArea';
 import type { SessionRecapPayload, WindowCategory } from '../../shared/ipc-contract';
 
 interface Props {
   recap: SessionRecapPayload;
   onNewSession: () => void;
-  onOpenSettings: () => void;
   accent: string;
 }
 
@@ -231,7 +231,7 @@ function MetricTile({ metric }: { metric: Metric }) {
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
-export default function SessionRecap({ recap, onNewSession, onOpenSettings, accent }: Props) {
+export default function SessionRecap({ recap, onNewSession, accent }: Props) {
   const totalSec   = recap.focusSec + recap.driftSec;
   const plannedSec = recap.durationMin * 60;
   const completedPct = Math.min(100, Math.round((totalSec / Math.max(1, plannedSec)) * 100));
@@ -348,21 +348,11 @@ export default function SessionRecap({ recap, onNewSession, onOpenSettings, acce
               {completedPct}% of {recap.durationMin}m
             </div>
           </div>
-          <button
-            onClick={onOpenSettings}
-            title="settings"
-            style={{ background: 'transparent', border: 'none', padding: 4, cursor: 'pointer', color: '#525252', display: 'flex', alignItems: 'center' }}
-            onMouseEnter={e => (e.currentTarget.style.color = '#a3a3a3')}
-            onMouseLeave={e => (e.currentTarget.style.color = '#525252')}
-            aria-label="settings"
-          >
-            <GearIcon size={14} />
-          </button>
         </div>
       </div>
 
       {/* Scrollable body */}
-      <div className="fg-scroll" style={{ flex: 1, overflowY: 'auto', padding: '14px 14px' }}>
+      <ScrollArea fade={16} style={{ padding: '14px 14px 16px' }}>
         {/* Metric grid */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 6 }}>
           {timeMetrics.map((m) => <MetricTile key={m.label} metric={m} />)}
@@ -407,30 +397,11 @@ export default function SessionRecap({ recap, onNewSession, onOpenSettings, acce
             )}
           </div>
         </div>
-      </div>
+      </ScrollArea>
 
       {/* Footer CTA */}
-      <div style={{ padding: '10px 14px 14px', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
-        <button
-          onClick={onNewSession}
-          style={{
-            width: '100%',
-            background: accent,
-            border: `0.5px solid ${accent}`,
-            borderRadius: 6,
-            padding: '11px 0',
-            fontSize: 11,
-            fontWeight: 600,
-            color: '#0a0a0a',
-            fontFamily: 'inherit',
-            cursor: 'pointer',
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            boxShadow: `0 4px 12px -4px ${accent}80, inset 0 1px 0 rgba(255,255,255,0.4)`,
-          }}
-        >
-          start new session
-        </button>
+      <div style={{ padding: '8px 12px 12px', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+        <PrimaryButton onClick={onNewSession}>start new session</PrimaryButton>
       </div>
     </div>
   );

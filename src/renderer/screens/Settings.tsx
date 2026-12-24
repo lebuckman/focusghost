@@ -1,4 +1,7 @@
 import React from 'react';
+import { SegmentedControl, Slider, Toggle } from '../components/Controls';
+import ScreenHeader from '../components/ScreenHeader';
+import ScrollArea from '../components/ScrollArea';
 import type { AppSettings } from '../../shared/ipc-contract';
 
 interface Props {
@@ -8,45 +11,7 @@ interface Props {
   accent: string;
 }
 
-// ─── Exported icon — imported by other screens ───────────────────────────────
-
-export function GearIcon({ size = 13 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <path
-        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
-        d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"
-      />
-      <path
-        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
-        d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-      />
-    </svg>
-  );
-}
-
 // ─── Private helpers ─────────────────────────────────────────────────────────
-
-function Toggle({ on, onChange, accent }: { on: boolean; onChange: (v: boolean) => void; accent: string }) {
-  return (
-    <button
-      onClick={() => onChange(!on)}
-      style={{
-        width: 36, height: 20, borderRadius: 10,
-        background: on ? accent : 'rgba(255,255,255,0.1)',
-        border: 'none', cursor: 'pointer', position: 'relative',
-        transition: 'background 0.2s', flexShrink: 0,
-      }}
-    >
-      <div style={{
-        position: 'absolute', top: 2, left: on ? 18 : 2,
-        width: 16, height: 16, borderRadius: '50%',
-        background: '#fff', transition: 'left 0.2s',
-        boxShadow: '0 1px 2px rgba(0,0,0,0.4)',
-      }} />
-    </button>
-  );
-}
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -58,6 +23,12 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+const SENSITIVITIES = [
+  { value: 'gentle', text: 'gentle' },
+  { value: 'balanced', text: 'balanced' },
+  { value: 'strict', text: 'strict' },
+] as const;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -71,26 +42,10 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
       display: 'flex', flexDirection: 'column',
       fontFamily: "'Inter', sans-serif", color: '#e5e5e5', overflow: 'hidden',
     }}>
-      {/* Header */}
-      <div style={{
-        padding: '14px 16px 12px',
-        borderBottom: '0.5px solid rgba(255,255,255,0.06)',
-        display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
-      }}>
-        <button
-          onClick={onBack}
-          style={{ background: 'transparent', border: 'none', color: '#737373', fontSize: 14, cursor: 'pointer', padding: 0, lineHeight: 1, flexShrink: 0 }}
-        >
-          ←
-        </button>
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#e5e5e5', letterSpacing: '-0.01em' }}>settings</div>
-          <div style={{ fontSize: 10, color: '#737373' }}>tune your ghost</div>
-        </div>
-      </div>
+      <ScreenHeader title="settings" backLabel="back" onBack={onBack} />
 
       {/* Scrollable body */}
-      <div className="fg-scroll" style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 24px' }}>
+      <ScrollArea fade={24} style={{ padding: '16px 16px 24px' }}>
 
         {/* ── APPEARANCE ─────────────────────────────────────────────────────── */}
         <SectionLabel>appearance</SectionLabel>
@@ -101,7 +56,7 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>always on top</div>
             <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>keep the window above other apps</div>
           </div>
-          <Toggle on={settings.alwaysOnTop} onChange={v => onChange({ alwaysOnTop: v })} accent={accent} />
+          <Toggle label="always on top" on={settings.alwaysOnTop} onChange={v => onChange({ alwaysOnTop: v })} />
         </div>
 
         {/* Auto-collapse */}
@@ -110,7 +65,7 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>auto-collapse when idle</div>
             <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>shrink to the ghost after 30s of inactivity</div>
           </div>
-          <Toggle on={settings.autoCollapse} onChange={v => onChange({ autoCollapse: v })} accent={accent} />
+          <Toggle label="auto-collapse when idle" on={settings.autoCollapse} onChange={v => onChange({ autoCollapse: v })} />
         </div>
 
         {/* Always show timer */}
@@ -119,7 +74,7 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>always show timer</div>
             <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>keep the time by the collapsed ghost, not only on hover</div>
           </div>
-          <Toggle on={settings.alwaysShowTimer} onChange={v => onChange({ alwaysShowTimer: v })} accent={accent} />
+          <Toggle label="always show timer" on={settings.alwaysShowTimer} onChange={v => onChange({ alwaysShowTimer: v })} />
         </div>
 
         {/* Auto-dim */}
@@ -128,7 +83,7 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>auto-dim when idle</div>
             <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>fade window after 5s so you can see through it</div>
           </div>
-          <Toggle on={settings.autoDim} onChange={v => onChange({ autoDim: v })} accent={accent} />
+          <Toggle label="auto-dim when idle" on={settings.autoDim} onChange={v => onChange({ autoDim: v })} />
         </div>
 
         {/* Divider */}
@@ -141,26 +96,12 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
         <div style={{ marginBottom: 18 }}>
           <div style={{ fontSize: 12, color: '#e5e5e5', marginBottom: 3 }}>sensitivity</div>
           <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how quickly the ghost speaks up when you drift</div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {(['gentle', 'balanced', 'strict'] as const).map(s => {
-              const sel = settings.nudgeSensitivity === s;
-              return (
-                <button
-                  key={s}
-                  onClick={() => onChange({ nudgeSensitivity: s })}
-                  style={{
-                    flex: 1, background: sel ? 'rgba(255,255,255,0.06)' : '#1a1a1a',
-                    border: `0.5px solid ${sel ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)'}`,
-                    borderRadius: 5, padding: '7px 0', fontSize: 11,
-                    color: sel ? accent : '#737373', fontFamily: 'inherit',
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                >
-                  {s}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            label="sensitivity"
+            options={SENSITIVITIES}
+            value={settings.nudgeSensitivity}
+            onChange={nudgeSensitivity => onChange({ nudgeSensitivity })}
+          />
         </div>
 
         {/* Drift threshold */}
@@ -172,10 +113,9 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             </div>
           </div>
           <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long you can be drifting before the ghost nudges you</div>
-          <input
-            type="range" min={1} max={10} value={driftMin}
-            onChange={e => onChange({ driftThreshold: Number(e.target.value) * 60 })}
-            style={{ width: '100%', accentColor: accent, cursor: 'pointer' }}
+          <Slider
+            label="drift threshold" min={1} max={10} value={driftMin} valueText={`${driftMin} min`}
+            onChange={min => onChange({ driftThreshold: min * 60 })}
           />
         </div>
         
@@ -188,10 +128,9 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             </div>
           </div>
           <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>how long without mouse or keyboard input before focus time pauses</div>
-          <input
-            type="range" min={1} max={10} value={inactivityMin}
-            onChange={e => onChange({ inactivityThreshold: Number(e.target.value) * 60 })}
-            style={{ width: '100%', accentColor: accent, cursor: 'pointer' }}
+          <Slider
+            label="inactivity timeout" min={1} max={10} value={inactivityMin} valueText={`${inactivityMin} min`}
+            onChange={min => onChange({ inactivityThreshold: min * 60 })}
           />
         </div>
 
@@ -201,9 +140,9 @@ export default function Settings({ settings, onBack, onChange, accent }: Props) 
             <div style={{ fontSize: 12, color: '#e5e5e5' }}>proactive insights</div>
             <div style={{ fontSize: 10, color: '#737373', marginTop: 2 }}>ghost shares patterns it notices mid-session</div>
           </div>
-          <Toggle on={settings.nudgeEnabled} onChange={v => onChange({ nudgeEnabled: v })} accent={accent} />
+          <Toggle label="proactive insights" on={settings.nudgeEnabled} onChange={v => onChange({ nudgeEnabled: v })} />
         </div>
-      </div>
+      </ScrollArea>
     </div>
   );
 }

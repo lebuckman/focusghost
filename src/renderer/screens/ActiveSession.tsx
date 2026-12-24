@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import GhostMascot from '../components/GhostMascot';
 import AppBadge from '../components/AppBadge';
 import MetricChip from '../components/MetricChip';
-import { GearIcon } from './Settings';
+import { EndSessionButton } from '../components/Controls';
+import ScrollArea from '../components/ScrollArea';
 import { useWelcomeBack } from '../nudges/useWelcomeBack';
 import type { SessionUpdate, SwitchEntry, WindowCategory } from '../../shared/ipc-contract';
 
@@ -11,8 +12,6 @@ interface Props {
   durationMin: number;
   sessionUpdate: SessionUpdate;
   onOpenChat: () => void;
-  onOpenSettings: () => void;
-  onCollapse: () => void;
   accent: string;
 }
 
@@ -246,7 +245,7 @@ function WelcomeBack() {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function ActiveSession({ task, durationMin, sessionUpdate, onOpenChat, onOpenSettings, onCollapse, accent }: Props) {
+export default function ActiveSession({ task, durationMin, sessionUpdate, onOpenChat, accent }: Props) {
   const durationSec = durationMin * 60;
 
   const remaining = Math.max(0, durationSec - sessionUpdate.elapsedSec);
@@ -277,30 +276,6 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
           }}>
             {fmtCountdown(remaining)}
           </div>
-          {/* Collapse button */}
-          <button
-            onClick={onCollapse}
-            title="collapse"
-            style={{ background: 'transparent', border: 'none', padding: '0 0 0 4px', cursor: 'pointer', color: '#525252', flexShrink: 0, display: 'flex', alignItems: 'center' }}
-            onMouseEnter={e => (e.currentTarget.style.color = '#a3a3a3')}
-            onMouseLeave={e => (e.currentTarget.style.color = '#525252')}
-            aria-label="collapse"
-          >
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-              <path d="M4.5 2H2V4.5M8.5 2H11V4.5M4.5 11H2V8.5M8.5 11H11V8.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-          {/* Settings button */}
-          <button
-            onClick={onOpenSettings}
-            title="settings"
-            style={{ background: 'transparent', border: 'none', padding: '0 0 0 4px', cursor: 'pointer', color: '#525252', flexShrink: 0, display: 'flex', alignItems: 'center' }}
-            onMouseEnter={e => (e.currentTarget.style.color = '#a3a3a3')}
-            onMouseLeave={e => (e.currentTarget.style.color = '#525252')}
-            aria-label="settings"
-          >
-            <GearIcon size={13} />
-          </button>
         </div>
         {/* Progress bar */}
         <div style={{ height: 2, background: 'rgba(255,255,255,0.05)', borderRadius: 1, overflow: 'hidden' }}>
@@ -332,7 +307,7 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
         <div style={{ fontSize: 9, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
           recent activity
         </div>
-        <div className="fg-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <ScrollArea fade={28} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 28 }}>
           {groups.length === 0 && (
             <div style={{ fontSize: 11, color: '#525252', fontStyle: 'italic' }}>no switches yet</div>
           )}
@@ -415,30 +390,19 @@ export default function ActiveSession({ task, durationMin, sessionUpdate, onOpen
               </div>
             );
           })}
-        </div>
+        </ScrollArea>
       </div>
 
       {/* Bottom bar */}
-      <div style={{ padding: '10px 16px 14px', borderTop: '0.5px solid rgba(255,255,255,0.06)', display: 'flex', gap: 6 }}>
-        <button
-          onClick={() => window.electronAPI.endSession()}
-          style={{
-            flex: 1, background: 'transparent',
-            border: '0.5px solid rgba(248,113,113,0.3)',
-            borderRadius: 5, padding: '8px 0',
-            fontSize: 11, color: '#f87171',
-            fontFamily: 'inherit', cursor: 'pointer',
-          }}
-        >
-          end session
-        </button>
+      <div style={{ padding: '8px 12px 12px', borderTop: '0.5px solid rgba(255,255,255,0.06)' }}>
+        <EndSessionButton />
       </div>
 
       {/* Ghost mascot — click to open chat */}
       <button
         onClick={onOpenChat}
         style={{
-          position: 'absolute', bottom: 58, right: 12,
+          position: 'absolute', bottom: 64, right: 12,
           background: 'transparent', border: 'none', padding: 0,
           cursor: 'pointer', borderRadius: 8,
           transition: 'opacity 0.2s, transform 0.15s',
