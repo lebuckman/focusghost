@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import TaskDeclaration from "./screens/TaskDeclaration";
 import ActiveSession from "./screens/ActiveSession";
 import GhostChat from "./screens/GhostChat";
@@ -247,10 +247,19 @@ export default function App() {
     setScreen("settings");
   };
 
-  const handleSettingsChange = (patch: Partial<AppSettings>) => {
+  const handleSettingsChange = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
     window.electronAPI.updateSettings(patch);
-  };
+  }, []);
+
+  const markHintSeen = useCallback(
+    () => handleSettingsChange({ ghostHintSeen: true }),
+    [handleSettingsChange],
+  );
+  // However chat was opened, the user has found it
+  useEffect(() => {
+    if (screen === "chat" && !settings.ghostHintSeen) markHintSeen();
+  }, [screen, settings.ghostHintSeen, markHintSeen]);
 
   const remainingSec = Math.max(0, activeMins * 60 - sessionUpdate.elapsedSec);
 
@@ -315,6 +324,8 @@ export default function App() {
             durationMin={activeMins}
             sessionUpdate={sessionUpdate}
             onOpenChat={openChat}
+            hintSeen={settings.ghostHintSeen}
+            onHintSeen={markHintSeen}
           />
         )}
         {screen === "chat" && (

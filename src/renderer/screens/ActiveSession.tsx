@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import AppIcon from "../components/AppIcon";
 import { EndSessionButton } from "../components/Controls";
 import ScrollArea from "../components/ScrollArea";
@@ -15,6 +15,8 @@ interface Props {
   durationMin: number;
   sessionUpdate: SessionUpdate;
   onOpenChat: () => void;
+  hintSeen: boolean; // the first session bubble has had its time
+  onHintSeen: () => void;
 }
 
 const MONO: CSSProperties = {
@@ -65,6 +67,37 @@ function deriveSubLabel(
   }
   if (!result || result.toLowerCase() === appName.toLowerCase()) return null;
   return result;
+}
+
+// False while the window is collapsed or minimized
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(!document.hidden);
+  useEffect(() => {
+    const update = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  return visible;
+}
+
+const HINT_DELAY_MS = 2_000;
+const HINT_MS = 10_000;
+
+// The first session bubble only counts as seen after its full time on screen.
+// Anything that gets in the way makes it start over.
+function useFirstSessionHint(canShow: boolean, onSeen: () => void): boolean {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!canShow) return;
+    const open = setTimeout(() => setShow(true), HINT_DELAY_MS);
+    const close = setTimeout(onSeen, HINT_DELAY_MS + HINT_MS);
+    return () => {
+      clearTimeout(open);
+      clearTimeout(close);
+      setShow(false);
+    };
+  }, [canShow, onSeen]);
+  return show;
 }
 
 // Neutral rows stay unmarked until #30, because neutral time shows as focused
@@ -194,6 +227,8 @@ export default function ActiveSession({
   durationMin,
   sessionUpdate,
   onOpenChat,
+  hintSeen,
+  onHintSeen,
 }: Props) {
   const { elapsedSec, switchCount } = sessionUpdate;
   const durationSec = durationMin * 60;
@@ -202,6 +237,11 @@ export default function ActiveSession({
 
   const isPaused = sessionUpdate.category === "inactive";
   const welcomeBack = useWelcomeBack(sessionUpdate.category);
+  const isVisible = usePageVisible();
+  const showHint = useFirstSessionHint(
+    !hintSeen && isVisible && !isPaused && !welcomeBack,
+    onHintSeen,
+  );
 
   const look = GHOST_LOOKS[sessionUpdate.ghostState];
   const ghost = welcomeBack ? GHOST_LOOKS.calm : look;
@@ -247,7 +287,15 @@ export default function ActiveSession({
               size={72}
             />
           </span>
-          <SpeechBubble text={welcomeBack ? "welcome back" : null} />
+          <SpeechBubble
+            text={
+              welcomeBack
+                ? "welcome back"
+                : showHint
+                  ? "click me if you want to talk"
+                  : null
+            }
+          />
         </button>
 
         <div

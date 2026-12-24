@@ -154,7 +154,8 @@ const isAppSettings = (value: unknown): value is AppSettings =>
   isBoolean(value.alwaysOnTop) &&
   isBoolean(value.autoCollapse) &&
   isBoolean(value.alwaysShowTimer) &&
-  isBoolean(value.autoDim);
+  isBoolean(value.autoDim) &&
+  isBoolean(value.ghostHintSeen);
 
 const isSessionRecapPayload = (value: unknown): value is SessionRecapPayload =>
   isObject(value) &&

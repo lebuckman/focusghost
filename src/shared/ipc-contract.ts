@@ -191,6 +191,7 @@ export interface AppSettings {
   autoCollapse: boolean;
   alwaysShowTimer: boolean; // on the collapsed ghost, not only on hover
   autoDim: boolean;
+  ghostHintSeen: boolean; // "click me if you want to talk", shown once
 }
 
 export interface ActiveSession {
@@ -222,6 +223,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoCollapse: false,
   alwaysShowTimer: false,
   autoDim: false,
+  ghostHintSeen: false,
 };
 
 export const MOCK_SESSION_UPDATE: SessionUpdate = {
