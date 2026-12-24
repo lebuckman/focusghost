@@ -40,6 +40,10 @@ const AI_COPY = {
     "Be perceptive, low-key, and honest. Say what you notice plainly, with no cheerleading and no guilt.",
   lowercase:
     "IMPORTANT: Write in lowercase, even at the start of a sentence. The only exceptions are app names and the user's own words, like the task. Keep their capitals exactly as given.",
+  appNames:
+    'App and site names always keep their capitals, even at the start of a sentence: "Spotify is fine", not "spotify is fine".',
+  wording:
+    'Say "drifting" for time spent off the task. No em dashes, and no lists of three.',
 } as const;
 
 export interface SessionStateForAI {
@@ -75,8 +79,9 @@ function getFallbackNudge(driftType: DriftType): string {
   return `you drifted away for a bit... are you ready to jump back in?`;
 }
 
+// Doesn't pretend to have read the message
 function getFallbackChat(task: string): string {
-  return "got you. let's shrink it down. what's one thing you're trying to finish right now?";
+  return `i can't answer that right now, but what's the next small step on "${task}"?`;
 }
 
 function getFocusPct({ focusSec, driftSec }: SessionStateForAI): number {
@@ -179,6 +184,58 @@ function getCurrentContext(session: SessionStateForAI): {
     app: session.lastApp || lastSwitch?.app || "Unknown",
     category: session.lastCategory || lastSwitch?.category || "unknown",
   };
+}
+
+// Saved memories say "top distraction", and the model would repeat it
+function replaceDistraction(text: string): string {
+  return text.replace(/\bdistraction(s?)\b/gi, "drift$1");
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Names that are safe to capitalize in a reply. A capital in the middle of the
+// user's sentence is a name, such as "Google Docs". Session apps only count when
+// they can't be plain words, so "take notes" never becomes "take Notes".
+function getKnownNames(userMessage: string, apps: string[]): string[] {
+  const written =
+    userMessage.match(/(?<=[\w,] )[A-Z][\w']*(?: [A-Z][\w']*)*/g) ?? [];
+  return [
+    ...written.filter((name) => /[a-z]/.test(name) && !/^I\b/.test(name)),
+    ...apps.filter((app) => /\s|[a-z][A-Z]/.test(app)),
+  ];
+}
+
+// The prompt asks for this, but the model doesn't always listen. The task and
+// quotes from the user's message are their own words, so those stay.
+function applyVoiceRules(
+  reply: string,
+  task: string,
+  userMessage: string,
+  apps: string[],
+): string {
+  const ownWords = `${task}\n${userMessage}`.toLowerCase();
+  const pattern = [escapeRegExp(task), '"[^"]*"'].filter(Boolean).join("|");
+  const reworded = reply
+    .split(new RegExp(`(${pattern})`, "i"))
+    .map((part, i) => {
+      // Odd parts are the ones the pattern matched
+      const words = part.replace(/"/g, "").toLowerCase();
+      if (i % 2 === 1 && ownWords.includes(words)) return part;
+      return replaceDistraction(part)
+        .replace(/\s*\u2014\s*|\s+\u2013\s+/g, " - ")
+        .replace(/\bdistract(s|ed|ing)?\b/gi, "sidetrack$1");
+    })
+    .join("");
+  return getKnownNames(userMessage, apps).reduce(
+    (text, name) =>
+      text.replace(
+        new RegExp(`(?<!\\w)${escapeRegExp(name)}(?!\\w)`, "gi"),
+        () => name,
+      ),
+    reworded,
+  );
 }
 
 function normalizeOutput(text: string): string {
@@ -317,19 +374,16 @@ export async function geminiGenerateChat(
     AI_COPY.chatToneDetail,
     "You are a small desktop ghost companion helping the user keep focus and take the next tiny step.",
     `Current task: "${session.task}"`,
-    `Current app: "${current.app}" (${current.category})`,
-    `Session: ${elapsedMin} min elapsed, ${session.switchCount} switches, ${focusMin}m focused, ${driftMin}m drifted`,
+    `Current app: "${current.app}" (${current.category === "distraction" ? "drifting" : "focused"})`,
+    `Session: ${elapsedMin} min elapsed, ${session.switchCount} switches, ${focusMin}m focused, ${driftMin}m drifting`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
-    `Historical patterns from past sessions (use sparingly to personalize responses): "${formatContext(backboardContext)}"`,
-    `If the user has shared personal interests in past chats, customize chats to appeal to their interests or personality traits when relevant.`,
-    `(e.g. If the user likes sports, and says they're stuck, you can offer to help them get the ball rolling.)`,
+    `Historical patterns from past sessions (use sparingly to personalize responses): "${replaceDistraction(formatContext(backboardContext))}"`,
     `Latest user message: "${userMessage}"`,
     `Previous chat: ${JSON.stringify(compactHistory)}`,
     AI_COPY.chatFormat,
     AI_COPY.chatConstraint,
     AI_COPY.chatReplyConstraint,
     AI_COPY.chatNoLecture,
-    "Do not use em dash characters.",
     "Avoid phrases like: 'It sounds like...', 'What aspects of...', 'How are you approaching...', 'Can you elaborate...', 'That sounds like a clear step...'.",
     "Prefer action-oriented responses over broad reflective questions.",
     "Do not shame or scold the user.",
@@ -351,17 +405,27 @@ export async function geminiGenerateChat(
     "Off-track question example:",
     "User: what's the best fast food place?",
     "Good: taco bell is solid if you want cheap and quick. tiny redirect though, let's finish this focus step first.",
+    "App name example:",
+    "User: should i write this in Google Docs?",
+    "Good: Google Docs works. start with a rough title.",
     "Stuck example:",
     "User: I'm stuck on my speech title.",
     "Good: got you. give me the topic and whether you're trying to persuade or inform, and i'll help make a few title options.",
     "Clear next step example:",
     "User: I have to add everyone up.",
     "Good: yep, that's the right move. add them carefully, then count how many people are in the list.",
+    AI_COPY.wording,
     AI_COPY.voice,
     AI_COPY.lowercase,
+    AI_COPY.appNames,
   ].join("\n");
 
-  const text = await generateText(prompt);
+  const text = applyVoiceRules(
+    await generateText(prompt),
+    session.task,
+    userMessage,
+    recentApps,
+  );
 
   if (text) {
     await saveChatMemory(deviceId, {
@@ -382,11 +446,7 @@ export async function geminiGenerateInsight(
   const fallback = getFallbackInsight(session);
   const recentApps = getRecentApps(session, 8);
   const trail = buildTrail(session.switchLog);
-  // Saved memories say "top distraction", and the model would repeat it
-  const history = formatContext(backboardContext).replace(
-    /\bdistraction(s?)\b/gi,
-    "drift$1",
-  );
+  const history = replaceDistraction(formatContext(backboardContext));
 
   const prompt = [
     AI_COPY.insightTone,
@@ -400,7 +460,7 @@ export async function geminiGenerateInsight(
     `Recent apps: ${recentApps.join(", ") || "none"}`,
     ...describeTrail(trail),
     `Historical patterns from past sessions (compare against today if relevant): "${history}"`,
-    `Say "drifting" for time spent off the task. No em dashes, and no lists of three.`,
+    AI_COPY.wording,
     `Casual tone. No preamble, no labels, no markdown. Return only the two sentences.`,
     AI_COPY.voice,
     AI_COPY.lowercase,
