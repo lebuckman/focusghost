@@ -1,7 +1,8 @@
 import type { GhostMascotState } from "../../shared/ipc-contract";
 import type { GhostMood } from "./NudgeGhost";
 
-// How each session state looks, on the collapsed ghost and the active session.
+// How each session state looks, on the collapsed ghost, the active session, and
+// the recap.
 // Same states as STATUSES in tray.ts, so the tray dot matches them.
 
 export type GhostLook = {

@@ -4,7 +4,7 @@ import { app, nativeImage } from "electron";
 // Real app icons, read from the app on disk. Nothing is downloaded, so a site
 // shows its browser's icon.
 
-const ICON_SIZE = 21; // see DESIGN.md, 7 Iconography
+const ICON_SIZE = 28; // the trail, the larger of the two in DESIGN.md, 7 Iconography
 // By app name. Null while it loads, or when it couldn't be read.
 const icons = new Map<string, string | null>();
 

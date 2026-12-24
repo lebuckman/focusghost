@@ -53,6 +53,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("declare");
   const [prevScreen, setPrevScreen] = useState<Screen>("declare");
   const [recap, setRecap] = useState<SessionRecapPayload | null>(null);
+  // Each update only has the icons of recent apps, and the trail needs the first
+  // ones, so keep them all
+  const [appIcons, setAppIcons] = useState<Record<string, string>>({});
   const [activeTask, setActiveTask] = useState("");
   const [activeMins, setActiveMins] = useState(30);
   const [nudge, setNudge] = useState<NudgePayload | null>(null);
@@ -179,6 +182,7 @@ export default function App() {
       }
 
       setSessionUpdate(d);
+      setAppIcons((known) => ({ ...known, ...d.appIcons }));
     });
     window.electronAPI.onSessionRecap((d) => {
       if (!isSessionRecapPayload(d)) {
@@ -353,11 +357,11 @@ export default function App() {
         {screen === "recap" && recap && (
           <SessionRecap
             recap={recap}
+            appIcons={appIcons}
             onNewSession={() => {
               setRecap(null);
               setScreen("declare");
             }}
-            accent={ACCENT}
           />
         )}
         {screen === "settings" && (

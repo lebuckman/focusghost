@@ -58,6 +58,15 @@ export function BackIcon() {
   );
 }
 
+export function InfoIcon() {
+  return (
+    <svg {...stroke} width={16} height={16} strokeWidth={1.8}>
+      <circle cx={12} cy={12} r={9} />
+      <path d="M12 11.5v5M12 7.8v.01" />
+    </svg>
+  );
+}
+
 // Windows only
 export function MinimizeIcon() {
   return (

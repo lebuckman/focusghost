@@ -16,9 +16,9 @@ interface Props {
   glow?: string; // a CSS filter, where the glow follows the session state
 }
 
-// The ghost on nudge windows, task declaration, and the active session, drawn
-// from the mockups. The other screens still use GhostMascot. On nudges its glow
-// is always cyan, whatever the tint (DESIGN.md).
+// The ghost on nudge windows, task declaration, the active session, and the
+// recap, drawn from the mockups. The other screens still use GhostMascot. On
+// nudges its glow is always cyan, whatever the tint (DESIGN.md).
 export default function NudgeGhost({
   tint,
   size = 68,
