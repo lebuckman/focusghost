@@ -1,187 +1,156 @@
-import React, { useRef, useState } from 'react';
-import LaunchGhostAnimation from '../components/LaunchGhostAnimation';
-import { PrimaryButton, SegmentedControl, TextField } from '../components/Controls';
+import { useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  PrimaryButton,
+  SegmentedControl,
+  TextField,
+} from "../components/Controls";
+import LaunchGhostAnimation from "../components/LaunchGhostAnimation";
+
+// Matches Task Declaration in DESIGN.md
 
 interface Props {
   onStart: (task: string, durationMin: number) => void;
-  accent: string;
 }
 
 const DURATIONS = [15, 30, 45, 60].map((min) => ({
   value: min,
-  text: `${min}m`,
+  text: min,
   label: `${min} minutes`,
 }));
 const MIN_CUSTOM = 1;
 const MAX_CUSTOM = 480;
 
-export default function TaskDeclaration({ onStart, accent }: Props) {
-  const [task,            setTask]           = useState('');
-  const [duration,        setDuration]       = useState<number>(30);
-  const [customHovered,   setCustomHovered]   = useState(false);
-  const [isCustom,        setIsCustom]        = useState(false);
-  const [customFocused, setCustomFocused] = useState(false);
-  const [customValue,   setCustomValue]   = useState('');
-  const customInputRef = useRef<HTMLInputElement>(null);
+export default function TaskDeclaration({ onStart }: Props) {
+  const [taskText, setTaskText] = useState("");
+  const [preset, setPreset] = useState(30);
+  const [custom, setCustom] = useState<string | null>(null); // null when a preset is selected
 
-  const customMin   = parseInt(customValue, 10);
-  const customValid = !isNaN(customMin) && customMin >= MIN_CUSTOM && customMin <= MAX_CUSTOM;
+  const task = taskText.trim();
+  const minutes = custom === null ? preset : Number(custom); // 0 when empty
+  const isValid = minutes >= MIN_CUSTOM && minutes <= MAX_CUSTOM;
+  const isOutOfRange = custom !== null && custom !== "" && !isValid;
+  const canStart = task !== "" && isValid;
 
-  const activeDuration = isCustom ? (customValid ? customMin : null) : duration;
-  const canStart = task.trim().length > 0 && activeDuration !== null;
+  let hint = "press enter to start";
+  if (isOutOfRange) hint = `${MIN_CUSTOM} to ${MAX_CUSTOM} minutes`;
+  else if (task === "") hint = "name a task to start";
+  else if (!isValid) hint = "pick a duration to start";
 
-  const selectPreset = (d: number) => {
-    setDuration(d);
-    setIsCustom(false);
-    setCustomValue('');
-  };
-
-  const handleStart = () => {
+  const start = () => {
     if (!canStart) return;
-    window.electronAPI.startSession({ task: task.trim(), durationMin: activeDuration! });
-    onStart(task.trim(), activeDuration!);
+    window.electronAPI.startSession({ task, durationMin: minutes });
+    onStart(task, minutes);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') handleStart();
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    start();
   };
 
-  const handleCustomKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // only allow digits, backspace, delete, arrows
-    if (!/[\d]/.test(e.key) && !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(e.key)) {
-      e.preventDefault();
-    }
-    if (e.key === 'Enter') handleStart();
+  // Enter on the selected duration starts too, as the hint says. Not while the
+  // key is held, or choosing a duration would also start the session.
+  const handleKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
+    if (e.key !== "Enter" || e.repeat) return;
+    if (!(e.target as Element).matches('[aria-pressed="true"]')) return;
+    e.preventDefault();
+    start();
   };
 
   return (
-    <div
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={handleKeyDown}
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        padding: '32px 24px 24px',
-        fontFamily: "'Inter', sans-serif",
-        color: '#e5e5e5',
-        boxSizing: 'border-box',
-        position: 'relative',
+        boxSizing: "border-box",
+        height: "100%",
+        padding: "0 24px 40px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        fontFamily: "var(--fg-font)",
+        color: "var(--fg-text-muted)",
+        textAlign: "center",
       }}
     >
-      {/* Ghost */}
       <LaunchGhostAnimation />
 
-      {/* Greeting */}
-      <div style={{ textAlign: 'center', marginBottom: 28 }}>
-        <div style={{ fontSize: 15, fontWeight: 500, color: '#e5e5e5', marginBottom: 6, letterSpacing: '-0.01em' }}>
-          what are you working on?
-        </div>
-        <div style={{ fontSize: 11, color: '#737373' }}>i'll keep you company</div>
+      <h1
+        style={{
+          margin: "10px 0 0",
+          font: "var(--fg-type-heading)",
+          letterSpacing: "-0.01em",
+          color: "var(--fg-text-strong)",
+        }}
+      >
+        what are you working on?
+      </h1>
+      <div style={{ marginTop: 4, font: "var(--fg-type-body)" }}>
+        i'll keep you company
       </div>
 
-      {/* Task input */}
       <TextField
         autoFocus
         aria-label="what are you working on?"
-        value={task}
-        onChange={(e) => setTask(e.target.value)}
-        onKeyDown={handleKeyDown}
+        value={taskText}
+        onChange={(e) => setTaskText(e.target.value)}
         placeholder="e.g. finish calc problem set"
-        style={{ marginBottom: 20 }}
+        style={{ marginTop: 24, textAlign: "center" }}
       />
 
-      {/* Duration label */}
-      <div style={{ fontSize: 10, color: '#737373', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
-        duration
-      </div>
-
-      {/* Preset durations */}
-      <SegmentedControl
-        label="duration"
-        options={DURATIONS}
-        value={isCustom ? null : duration}
-        onChange={selectPreset}
-      />
-
-      {/* Custom pill — full width, inline editable */}
       <div
-        className="fg-focus-group"
+        aria-hidden="true" // the group below has the same name
         style={{
-          position: 'relative',
-          marginTop: 6,
-          background: isCustom ? `${accent}1e` : customHovered ? `${accent}0f` : '#1a1a1a',
-          border: `0.5px solid ${isCustom ? `${accent}80` : customHovered ? `${accent}40` : 'rgba(255,255,255,0.08)'}`,
-          borderRadius: 6,
-          padding: '8px 0',
-          cursor: 'text',
-          transition: 'background 0.15s, border-color 0.15s',
-          textAlign: 'center',
+          margin: "20px 0 8px",
+          fontSize: 12.5,
+          lineHeight: "16px",
         }}
-        onMouseEnter={() => setCustomHovered(true)}
-        onMouseLeave={() => setCustomHovered(false)}
-        onClick={() => { setIsCustom(true); customInputRef.current?.focus(); }}
       >
-        {/* Display layer */}
-        <span style={{
-          fontSize: 12,
-          fontFamily: customValue ? "'JetBrains Mono', monospace" : 'inherit',
-          color: customValue
-            ? (customValid ? accent : '#f87171')
-            : isCustom ? '#737373' : customHovered ? accent : '#a3a3a3',
-          pointerEvents: 'none',
-          letterSpacing: customValue ? '0.02em' : undefined,
-        }}>
-          {!customValue && !customFocused && 'custom'}
-          {customValue && customValue}
-          {customFocused && (
-            <span style={{
-              display: 'inline-block',
-              width: 1,
-              height: '0.9em',
-              background: customValid ? accent : customValue ? '#f87171' : '#737373',
-              marginLeft: customValue ? 1 : 0,
-              marginRight: customValue ? 1 : 0,
-              verticalAlign: 'middle',
-              animation: 'fgCursorBlink 1s step-end infinite',
-            }} />
-          )}
-          {customValue && ' min'}
-        </span>
-
-        {/* Invisible input that captures keystrokes */}
-        <input
-          ref={customInputRef}
-          type="text"
-          aria-label="custom duration in minutes"
-          inputMode="numeric"
-          value={customValue}
-          onChange={e => {
-            const raw = e.target.value.replace(/\D/g, '').slice(0, 3);
-            // On typing, not on focus, so Tab can pass through without choosing it
-            setIsCustom(true);
-            setCustomValue(raw);
-          }}
-          onKeyDown={handleCustomKey}
-          onFocus={() => setCustomFocused(true)}
-          onBlur={() => setCustomFocused(false)}
-          style={{
-            position: 'absolute', top: 0, left: 0,
-            width: '100%', height: '100%',
-            opacity: 0, cursor: 'text',
-            border: 'none', background: 'transparent',
-          }}
-        />
+        duration (in minutes)
       </div>
+      <SegmentedControl
+        label="duration (in minutes)"
+        options={DURATIONS}
+        value={custom === null ? preset : null}
+        onChange={(min) => {
+          setPreset(min);
+          setCustom(null);
+        }}
+      >
+        {custom === null ? (
+          <button
+            type="button"
+            className="fg-segment-custom"
+            aria-pressed={false}
+            onClick={() => setCustom("")}
+          >
+            custom
+          </button>
+        ) : (
+          <label className="fg-segment-custom fg-focus-group">
+            <input
+              autoFocus
+              type="text"
+              inputMode="numeric"
+              aria-label="custom duration in minutes"
+              aria-invalid={isOutOfRange}
+              value={custom}
+              onChange={(e) =>
+                setCustom(e.target.value.replace(/\D/g, "").slice(0, 3))
+              }
+            />
+          </label>
+        )}
+      </SegmentedControl>
 
-      {/* Spacer */}
-      <div style={{ flex: 1 }} />
-
-      {/* Start button */}
-      <PrimaryButton disabled={!canStart} onClick={handleStart} style={{ marginBottom: 14 }}>
+      <PrimaryButton type="submit" disabled={!canStart} style={{ marginTop: 24 }}>
         start focus session
       </PrimaryButton>
-
-      {/* Footer hint */}
-      <div style={{ textAlign: 'center', fontSize: 10, color: '#525252' }}>⏎ to start</div>
-    </div>
+      <div
+        role="status"
+        style={{ marginTop: 12, fontSize: 13, lineHeight: "18px" }}
+      >
+        {hint}
+      </div>
+    </form>
   );
 }

@@ -105,17 +105,20 @@ export function SegmentedControl<T extends string | number>({
   options,
   value,
   onChange,
+  children,
 }: {
   label: string;
   options: readonly Segment<T>[];
   value: T | null; // null when nothing is selected
   onChange: (value: T) => void;
+  children?: ReactNode; // one more option, when it isn't a plain button
 }) {
   return (
     <div className="fg-segmented" role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.value}
+          type="button" // so it never submits a form
           aria-label={option.label}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
@@ -128,6 +131,7 @@ export function SegmentedControl<T extends string | number>({
           {option.text}
         </button>
       ))}
+      {children}
     </div>
   );
 }

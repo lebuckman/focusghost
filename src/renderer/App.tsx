@@ -315,7 +315,6 @@ export default function App() {
               });
               setScreen("session");
             }}
-            accent={ACCENT}
           />
         )}
         {screen === "session" && (
