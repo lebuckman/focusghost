@@ -20,7 +20,13 @@ export default function ScrollArea({ fade, style, ref, children }: Props) {
   return (
     <div className="fg-scroll-area">
       <div style={{ height: "100%", overflow: "hidden", maskImage: mask }}>
-        <div ref={ref} className="fg-scroll" style={style} onWheel={onWheel}>
+        <div
+          ref={ref}
+          className="fg-scroll"
+          // Tab scrolls controls clear of the fade, with room for their ring
+          style={{ scrollPadding: `8px 0 ${fade + 8}px`, ...style }}
+          onWheel={onWheel}
+        >
           {children}
         </div>
       </div>
