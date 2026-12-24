@@ -68,7 +68,7 @@ export default function TaskDeclaration({ onStart, accent }: Props) {
       }}
     >
       {/* Ghost */}
-      <LaunchGhostAnimation accent={accent} size={56} />
+      <LaunchGhostAnimation />
 
       {/* Greeting */}
       <div style={{ textAlign: 'center', marginBottom: 28 }}>

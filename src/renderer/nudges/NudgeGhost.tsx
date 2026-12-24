@@ -1,6 +1,12 @@
 // angry: blocking card, sleepy: idle overlay, happy and neutral: collapsed ghost
-// and active session, which use every mood
-export type GhostMood = "calm" | "angry" | "sleepy" | "happy" | "neutral";
+// and active session, which use every mood but open. open: task declaration
+export type GhostMood =
+  | "calm"
+  | "angry"
+  | "sleepy"
+  | "happy"
+  | "neutral"
+  | "open";
 
 interface Props {
   tint: string; // body color
@@ -10,9 +16,9 @@ interface Props {
   glow?: string; // a CSS filter, where the glow follows the session state
 }
 
-// The ghost on nudge windows and the active session, drawn from the mockups. The
-// other screens still use GhostMascot. On nudges its glow is always cyan,
-// whatever the tint (DESIGN.md).
+// The ghost on nudge windows, task declaration, and the active session, drawn
+// from the mockups. The other screens still use GhostMascot. On nudges its glow
+// is always cyan, whatever the tint (DESIGN.md).
 export default function NudgeGhost({
   tint,
   size = 68,
@@ -27,6 +33,7 @@ export default function NudgeGhost({
     sleepy: "fg-nudge-ghost-sleepy",
     happy: "fg-nudge-ghost",
     neutral: "fg-nudge-ghost",
+    open: "fg-nudge-ghost",
   }[mood];
   return (
     <svg
@@ -68,6 +75,12 @@ export default function NudgeGhost({
           <ellipse cx={38} cy={45.5} rx={3.4} ry={5.2} fill="#111" />
           <ellipse cx={62} cy={45.5} rx={3.4} ry={5.2} fill="#111" />
         </>
+      ) : mood === "open" ? (
+        // Grouped, so they can look around in the opening animation
+        <g className="fg-ghost-eyes" fill="#111">
+          <ellipse cx={38} cy={45.5} rx={3.8} ry={5.4} />
+          <ellipse cx={62} cy={45.5} rx={3.8} ry={5.4} />
+        </g>
       ) : isAngry ? (
         <>
           {/* Narrowed eyes and a bigger blush, as in blocking.html */}
