@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from "react";
 import { PrimaryButton } from "../components/Controls";
 import GhostTrail from "../components/GhostTrail";
+import GhostTrailPopup from "../components/GhostTrailPopup";
 import ScrollArea from "../components/ScrollArea";
 import TopCard from "../components/TopCard";
 import Total from "../components/Total";
@@ -127,6 +128,7 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
               }}
             >
               <h2 style={LABEL}>ghost trail</h2>
+              <GhostTrailPopup />
             </div>
             <GhostTrail
               trail={trail}
