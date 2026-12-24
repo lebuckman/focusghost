@@ -478,8 +478,11 @@ export default function ActiveSession({
       <div
         style={{
           flexShrink: 0,
-          display: "flex",
-          justifyContent: "space-between",
+          // Equal sides keep the middle total centered, so a longer time
+          // doesn't push the others
+          display: "grid",
+          gridTemplateColumns: "1fr auto 1fr",
+          whiteSpace: "nowrap",
           padding: "16px 24px 0",
           font: "var(--fg-type-secondary)",
           color: "var(--fg-text-muted)",
@@ -487,10 +490,12 @@ export default function ActiveSession({
       >
         <Total value={fmtDuration(sessionUpdate.focusSec)} label="focused" />
         <Total value={fmtDuration(sessionUpdate.driftSec)} label="drifting" />
-        <Total
-          value={switchCount}
-          label={switchCount === 1 ? "switch" : "switches"}
-        />
+        <span style={{ textAlign: "right" }}>
+          <Total
+            value={switchCount}
+            label={switchCount === 1 ? "switch" : "switches"}
+          />
+        </span>
       </div>
 
       <div

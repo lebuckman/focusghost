@@ -529,7 +529,7 @@ Top to bottom: title bar, top card, totals, recent activity, end session.
 
 Glow: two drop shadows in the state color, 5px at 50% and 14px at 35%.
 
-*Totals:* one line, no boxes. "14m 5s focused", "2m 5s drifting", "5 switches", spread across the width. 12.5px, `#94a3b8`, with the numbers in mono `#e5e5e5`. `16px 24px 0` padding.
+*Totals:* one line, no boxes. "14m 5s focused", "2m 5s drifting", "5 switches", at the left edge, the center, and the right edge, so a longer time never moves the others. 12.5px, `#94a3b8`, with the numbers in mono `#e5e5e5`. `16px 24px 0` padding.
 
 *Recent activity:* a "recent activity" label (`20px 24px 4px` padding), then a list that scrolls and fades out over its last 28px.
 - Row: `7px 0` padding, 12px gaps. A 30px app icon (see Section 7), the app name (13px 500, white) over the window title (12px, `#94a3b8`, one line, cut off with an ellipsis), and the time at the right (12px mono, `#94a3b8`).
