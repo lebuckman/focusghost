@@ -460,7 +460,7 @@ Borders inside the app window are `0.5px`, with two `1px` exceptions: the end se
 | button | `aria-label` | `title` |
 | --- | --- | --- |
 | ghost, wherever it opens chat (main window, toasts, blocking card) | chat with ghost | chat with ghost |
-| collapsed ghost | open main window | opens main window |
+| collapsed ghost | open main window | open main window |
 | pin | keep on top | "stop keeping on top" when on, "keep on top" when off |
 | collapse | collapse to ghost | collapse to ghost |
 | settings | settings | settings |

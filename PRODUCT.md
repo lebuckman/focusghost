@@ -81,7 +81,7 @@ Known limits:
 ## Main Window
 
 - **The pin and "always on top" are one setting.** The pin in the title bar and the toggle in settings read and change the same value, so they always match.
-- **Every ghost that opens chat is labeled "chat with ghost"**: in the main window, on toasts, and on the blocking card. The collapsed ghost is the exception. It opens the main window, so it's labeled "opens main window".
+- **Every ghost that opens chat is labeled "chat with ghost"**: in the main window, on toasts, and on the blocking card. The collapsed ghost is the exception. It opens the main window, so it's labeled "open main window".
 - **"click me if you want to talk" shows once**, in a bubble under the ghost at the start of the first session. It counts as seen after its full 10s on screen, or once chat has been opened. If the window is collapsed or the session ends before that, it shows again next time.
 
 ## Ghost Trail
