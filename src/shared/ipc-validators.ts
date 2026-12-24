@@ -76,7 +76,9 @@ const isSwitchEntry = (value: unknown): value is SwitchEntry =>
   isOneOf(value.category, WINDOW_CATEGORIES) &&
   isNumber(value.timestamp) &&
   (value.title === undefined || isString(value.title)) &&
-  (value.icon === undefined || isString(value.icon));
+  (value.icon === undefined || isString(value.icon)) &&
+  (value.blocked === undefined || isBoolean(value.blocked)) &&
+  (value.activeSec === undefined || isNumber(value.activeSec));
 
 const isChatResponsePayload = (value: unknown): value is ChatResponsePayload =>
   isObject(value) && isString(value.message) && isNumber(value.timestamp);
@@ -101,7 +103,10 @@ const isSessionUpdate = (value: unknown): value is SessionUpdate =>
   isNumber(value.driftSec) &&
   isOneOf(value.ghostState, GHOST_STATES) &&
   Array.isArray(value.recentSwitches) &&
-  value.recentSwitches.every(isSwitchEntry);
+  value.recentSwitches.every(isSwitchEntry) &&
+  (value.appIcons === undefined ||
+    (isObject(value.appIcons) &&
+      Object.values(value.appIcons).every(isString)));
 
 const isNudgePayload = (value: unknown): value is NudgePayload =>
   isObject(value) &&
@@ -152,7 +157,8 @@ const isAppSettings = (value: unknown): value is AppSettings =>
   isBoolean(value.alwaysOnTop) &&
   isBoolean(value.autoCollapse) &&
   isBoolean(value.alwaysShowTimer) &&
-  isBoolean(value.autoDim);
+  isBoolean(value.autoDim) &&
+  isBoolean(value.ghostHintSeen);
 
 const isSessionRecapPayload = (value: unknown): value is SessionRecapPayload =>
   isObject(value) &&

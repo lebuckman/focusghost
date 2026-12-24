@@ -74,6 +74,10 @@ export interface SwitchEntry {
   timestamp: number;
   title?: string;
   icon?: string;
+  blocked?: boolean; // drifting on something on the block list
+  // Seconds on this row, without time away. Only on the rows in SessionUpdate,
+  // never in the saved log.
+  activeSec?: number;
 }
 export interface ChatEntry {
   role: "user" | "ghost";
@@ -111,6 +115,7 @@ export interface SessionUpdate {
   driftSec: number;
   ghostState: GhostMascotState;
   recentSwitches: SwitchEntry[];
+  appIcons?: Record<string, string>; // app name → image data, main window only
 }
 
 export interface NudgePayload {
@@ -187,6 +192,7 @@ export interface AppSettings {
   autoCollapse: boolean;
   alwaysShowTimer: boolean; // on the collapsed ghost, not only on hover
   autoDim: boolean;
+  ghostHintSeen: boolean; // "click me if you want to talk", shown once
 }
 
 export interface ActiveSession {
@@ -218,6 +224,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoCollapse: false,
   alwaysShowTimer: false,
   autoDim: false,
+  ghostHintSeen: false,
 };
 
 export const MOCK_SESSION_UPDATE: SessionUpdate = {

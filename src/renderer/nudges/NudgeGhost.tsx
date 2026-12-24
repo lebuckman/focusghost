@@ -1,4 +1,5 @@
 // angry: blocking card, sleepy: idle overlay, happy and neutral: collapsed ghost
+// and active session, which use every mood
 export type GhostMood = "calm" | "angry" | "sleepy" | "happy" | "neutral";
 
 interface Props {
@@ -6,12 +7,12 @@ interface Props {
   size?: number; // width in px
   blush?: boolean;
   mood?: GhostMood;
-  glow?: string; // only the collapsed ghost's glow follows the session state
+  glow?: string; // a CSS filter, where the glow follows the session state
 }
 
-// The ghost on nudge windows, drawn from the mockups. The main window keeps its
-// own GhostMascot. On nudges its glow is always cyan, whatever the tint
-// (DESIGN.md).
+// The ghost on nudge windows and the active session, drawn from the mockups. The
+// other screens still use GhostMascot. On nudges its glow is always cyan,
+// whatever the tint (DESIGN.md).
 export default function NudgeGhost({
   tint,
   size = 68,
@@ -36,9 +37,9 @@ export default function NudgeGhost({
       aria-hidden="true"
       style={{
         color: tint,
-        filter: glow
-          ? `drop-shadow(0 0 6px ${glow}) drop-shadow(0 0 16px ${glow})`
-          : "drop-shadow(0 0 7px rgba(93,216,230,0.5)) drop-shadow(0 0 16px rgba(93,216,230,0.25))",
+        filter:
+          glow
+          ?? "drop-shadow(0 0 7px rgba(93,216,230,0.5)) drop-shadow(0 0 16px rgba(93,216,230,0.25))",
         overflow: "visible",
         display: "block",
       }}

@@ -378,6 +378,83 @@ textarea {
   outline-offset: -2px;
 }
 
+/* Active session: the ghost's column on the top card */
+.fg-session-ghost {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  padding: 0;
+  border: none;
+  border-radius: var(--fg-radius-card);
+  background: transparent;
+  cursor: pointer;
+}
+.fg-session-ghost > span:first-child {
+  transition: scale 0.2s;
+}
+.fg-session-ghost:hover > span:first-child {
+  scale: 1.05;
+}
+/* Here every face only floats. The wobble and pulse belong to nudges. */
+.fg-session-ghost svg {
+  animation: fgNudgeGhostFloat 4s ease-in-out infinite;
+}
+.fg-session-ghost .fg-nudge-anger {
+  animation: none;
+}
+.fg-session-progress {
+  height: 100%;
+  background: var(--fg-accent);
+  transition: width 0.5s linear;
+}
+
+/* Speech bubble (src/renderer/components/SpeechBubble.tsx) */
+.fg-bubble {
+  position: absolute;
+  z-index: 1; /* over the card's progress line */
+  top: calc(100% - 20px);
+  left: 14px;
+  padding: 8px 13px;
+  border: 0.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--fg-radius-segmented);
+  background: var(--fg-bubble);
+  color: var(--fg-text-strong);
+  font: 500 12.5px/16px var(--fg-font);
+  white-space: nowrap;
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+  /* It hangs outside the button, where the window would drag */
+  -webkit-app-region: no-drag;
+}
+.fg-bubble::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 30px;
+  width: 9px;
+  height: 9px;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.2);
+  border-left: 0.5px solid rgba(255, 255, 255, 0.2);
+  background: var(--fg-bubble);
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-session-ghost svg {
+    animation: none;
+  }
+  .fg-session-ghost:hover > span:first-child {
+    scale: none;
+  }
+  .fg-session-progress {
+    transition: none;
+  }
+}
+
 /* Ghost animations */
 @keyframes ghostFloat {
   0%,
@@ -1006,24 +1083,6 @@ textarea {
   }
 }
 
-/* Main window line after the idle overlay closes */
-.fg-welcome-back {
-  animation: fgWelcomeBack 3s ease both;
-}
-
-@keyframes fgWelcomeBack {
-  0% {
-    opacity: 0;
-  }
-  12%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 /* The toast's progress line keeps draining, because it shows the time left */
 @media (prefers-reduced-motion: reduce) {
   .fg-nudge-ghost,
@@ -1031,9 +1090,6 @@ textarea {
   .fg-nudge-ghost-sleepy,
   .fg-nudge-anger,
   .fg-collapsed-shake {
-    animation: none;
-  }
-  .fg-welcome-back {
     animation: none;
   }
   /* The idle overlay only fades */

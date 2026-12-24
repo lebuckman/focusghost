@@ -63,6 +63,7 @@ import {
 } from "./main/collapsed-window";
 import { showTray, updateTray, closeTray } from "./main/tray";
 import { returnFocusToPreviousApp } from "./main/focus-return";
+import { getAppIcons, loadAppIcon } from "./main/app-icons";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -496,14 +497,23 @@ function creditTime(activeSession: SessionState, now: number): void {
   );
 }
 
+// Ticks are a second apart, give or take a few ms. Without this, a timer would
+// sometimes repeat a second and then skip one.
+const TICK_JITTER_MS = 250;
+
+// Every timer rounds the same way, so they change together.
+function toShownSec(ms: number): number {
+  return Math.floor((ms + TICK_JITTER_MS) / 1000);
+}
+
 // Refreshes the totals the main window and the AI read. Returns the time that
 // counts toward the session, which leaves out time away.
 function refreshTotals(activeSession: SessionState): number {
   const { focusMs, driftMs, idleMs, activeMs } =
     activeSession.ledger.totals();
-  activeSession.focusSec = Math.round(focusMs / 1000);
-  activeSession.driftSec = Math.round(driftMs / 1000);
-  activeSession.idleSec = Math.round(idleMs / 1000);
+  activeSession.focusSec = toShownSec(focusMs);
+  activeSession.driftSec = toShownSec(driftMs);
+  activeSession.idleSec = toShownSec(idleMs);
   return activeMs;
 }
 
@@ -561,6 +571,39 @@ function updatePause(activeSession: SessionState, now: number): void {
   }
 }
 
+// How many visits to an app the activity list goes back
+const RECENT_APPS = 30;
+
+// Where the list starts in the log. The window adds up back-to-back rows in one
+// app, so it needs all of them. Cutting between two would shrink their time.
+function findFirstRecentRow(switchLog: SwitchEntry[]): number {
+  let first = switchLog.length;
+  let apps = 0;
+  while (first > 0) {
+    const isNewApp = switchLog[first - 1].app !== switchLog[first]?.app;
+    if (isNewApp && ++apps > RECENT_APPS) break;
+    first--;
+  }
+  return first;
+}
+
+// The newest rows of the activity log, newest first, each with its time on
+// screen. Time away doesn't count.
+function buildRecentRows({ switchLog, ledger }: SessionState): SwitchEntry[] {
+  const first = findFirstRecentRow(switchLog);
+  return switchLog
+    .slice(first)
+    .map((entry, i) => {
+      const end = switchLog[first + i + 1]?.timestamp ?? Infinity;
+      const activeMs = ledger.activeBetween(entry.timestamp, end);
+      return {
+        ...entry,
+        activeSec: toShownSec(activeMs),
+      };
+    })
+    .reverse();
+}
+
 function buildSessionUpdate(
   elapsedSec: number,
   appName: string,
@@ -582,15 +625,24 @@ function buildSessionUpdate(
     focusSec: session.focusSec,
     driftSec: session.driftSec,
     ghostState: deriveGhostState(category, session.isOnBlocked),
-    recentSwitches: session.switchLog.slice(-8).reverse(),
+    recentSwitches: buildRecentRows(session),
   };
 }
 
 // The update for when the active window wasn't read: the last known app, with
-// the current times.
+// the current times. While paused, the times shown before the pause instead.
+// The ledger has already taken back the time since the last input, and showing
+// that right away would make every timer jump back. They catch up on return.
 function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
+  if (activeSession.pausedAt !== null && activeSession.lastActiveUpdate) {
+    return {
+      ...activeSession.lastActiveUpdate,
+      category: "inactive",
+      ghostState: deriveGhostState("inactive", false),
+    };
+  }
   return buildSessionUpdate(
-    Math.floor(activeSession.ledger.totals().activeMs / 1000),
+    toShownSec(activeSession.ledger.totals().activeMs),
     activeSession.lastApp,
     "",
     "",
@@ -600,8 +652,13 @@ function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
 }
 
 function sendSessionUpdate(update: SessionUpdate): void {
-  if (mainWindow && !mainWindow.isDestroyed())
-    mainWindow.webContents.send(IPC.SESSION_UPDATE, update);
+  if (session?.pausedAt === null) session.lastActiveUpdate = update;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    // Only the main window shows icons. They're beside the rows, not on them,
+    // so each app's icon is sent once and never ends up in the saved log.
+    const appIcons = getAppIcons(update.recentSwitches.map((row) => row.app));
+    mainWindow.webContents.send(IPC.SESSION_UPDATE, { ...update, appIcons });
+  }
   sendToCollapsedWindow(update);
   updateTray(update);
 }
@@ -620,7 +677,7 @@ async function pollActiveWindow() {
     endSession();
     return;
   }
-  const elapsedSec = Math.floor(activeMs / 1000);
+  const elapsedSec = toShownSec(activeMs);
 
   if (activeSession.pausedAt !== null) {
     sendSessionUpdate(buildUnreadUpdate(activeSession));
@@ -631,7 +688,12 @@ async function pollActiveWindow() {
   try {
     const win = (await getActiveWin()) as
       | {
-          owner: { name: string; bundleId?: string; processId?: number };
+          owner: {
+            name: string;
+            path?: string;
+            bundleId?: string;
+            processId?: number;
+          };
           title?: string;
         }
       | undefined;
@@ -646,7 +708,18 @@ async function pollActiveWindow() {
       return;
     }
 
+    // A nudge or the collapsed ghost is in front, not the main window. The user
+    // is still on the app behind it, so its state, row and time carry on.
+    if (
+      win.owner.processId === process.pid &&
+      BrowserWindow.getFocusedWindow() !== mainWindow
+    ) {
+      sendSessionUpdate(buildUnreadUpdate(activeSession));
+      return;
+    }
+
     const appName = win.owner.name;
+    loadAppIcon(appName, win.owner.path);
     const bundleId = win.owner.bundleId ?? "";
     const title = win.title ?? "";
     const displayName = extractTabTitle(title, appName);
@@ -683,6 +756,15 @@ async function pollActiveWindow() {
       ? "focus"
       : mapActivityToWindow(activityCategory);
     const category: WindowCategory = trueCategory;
+    const isOnBlocked = isBlocked(
+      session,
+      appName,
+      distractionKey,
+      activityCategory,
+      now,
+    );
+    // Exempt wins over the block list
+    const blocked = category === "distraction" && isOnBlocked;
 
     // For browsers: use extracted tab title; for everything else (Discord, etc.): use raw OS title.
     // This lets us detect both browser tab switches and Discord channel switches via one comparison.
@@ -703,7 +785,13 @@ async function pollActiveWindow() {
         clearTimeout(titleSettleTimer);
         titleSettleTimer = null;
       }
-      session.switchLog.push({ app: appName, category, timestamp: now, title });
+      session.switchLog.push({
+        app: appName,
+        category,
+        timestamp: now,
+        title,
+        blocked,
+      });
       session.stuckRollingLog.push({ app: appName, category, timestamp: now });
       session.switchCount += 1;
       session.lastApp = appName;
@@ -737,6 +825,7 @@ async function pollActiveWindow() {
           category: capturedCategory,
           timestamp: t,
           title: capturedTitle,
+          blocked,
         });
         if (!isSwitch) return;
         session.stuckRollingLog.push({
@@ -759,13 +848,7 @@ async function pollActiveWindow() {
       exemptKey: distractionKey,
       category,
     };
-    session.isOnBlocked = isBlocked(
-      session,
-      appName,
-      distractionKey,
-      activityCategory,
-      now,
-    );
+    session.isOnBlocked = isOnBlocked;
 
     sendSessionUpdate(
       buildSessionUpdate(
@@ -881,6 +964,7 @@ function registerIPC() {
       driftSec: 0,
       idleSec: 0,
       pausedAt: null,
+      lastActiveUpdate: null,
       suspendedAt: null,
       lastIdleSec: 0,
       switchCount: 0,
@@ -908,6 +992,9 @@ function registerIPC() {
       nudgeLog: [],
       chatHistory: [],
     });
+    // Read the first app now, not on the first tick, so its row starts together
+    // with the totals
+    void pollActiveWindow();
   });
 
   ipcMain.handle(IPC.END_SESSION, (event) => {

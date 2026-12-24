@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  IPC,
-  type GhostMascotState,
-  type SessionUpdate,
-} from "../../shared/ipc-contract";
+import { IPC, type SessionUpdate } from "../../shared/ipc-contract";
 import { isSessionUpdate } from "../../shared/ipc-validators";
-import NudgeGhost, { type GhostMood } from "./NudgeGhost";
+import { GHOST_LOOKS } from "./ghostLooks";
+import NudgeGhost from "./NudgeGhost";
+import { useCatchUp } from "./useCatchUp";
 import { useReducedMotion } from "./useReducedMotion";
 import { useWelcomeBack } from "./useWelcomeBack";
 
@@ -20,50 +18,6 @@ const CLOSE_DELAY_MS = 200;
 
 // What the buttons need above the ghost's center
 const ROOM_ABOVE = 100;
-
-type Look = {
-  tint: string;
-  mood: GhostMood;
-  blush?: boolean;
-  state: string; // state color, for the time
-  glow: string; // the same color, see-through
-};
-
-const FOCUSED: Look = {
-  tint: "var(--fg-ghost-calm)",
-  mood: "happy",
-  state: "var(--fg-focused)",
-  glow: "rgba(45,212,191,0.55)",
-};
-const DRIFTING: Look = {
-  tint: "var(--fg-ghost-concerned)",
-  mood: "calm",
-  blush: true,
-  state: "var(--fg-drifting)",
-  glow: "rgba(250,204,21,0.55)",
-};
-const NEUTRAL: Look = {
-  tint: "var(--fg-ghost-neutral)",
-  mood: "neutral",
-  state: "var(--fg-neutral)",
-  glow: "rgba(148,163,184,0.5)",
-};
-
-const LOOKS: Record<GhostMascotState, Look> = {
-  calm: FOCUSED,
-  happy: FOCUSED,
-  concerned: DRIFTING,
-  thinking: DRIFTING,
-  neutral: NEUTRAL,
-  // Paused without the idle overlay, for example with nudges off
-  sleepy: { ...NEUTRAL, tint: "var(--fg-ghost-sleepy)", mood: "sleepy" },
-  angry: {
-    tint: "var(--fg-ghost-angry)",
-    mood: "angry",
-    state: "var(--fg-blocked)",
-    glow: "rgba(248,113,113,0.6)",
-  },
-};
 
 // From the "always show timer" setting
 const ALWAYS_SHOW_TIMER =
@@ -192,7 +146,8 @@ const icon = {
 
 export default function CollapsedGhost() {
   const reduced = useReducedMotion();
-  const [update, setUpdate] = useState(readFirstUpdate);
+  const [latestUpdate, setUpdate] = useState(readFirstUpdate);
+  const { shown: update, idleNote } = useCatchUp(latestUpdate);
   const [open, setOpen] = useState(false);
   const [ghostHover, setGhostHover] = useState(false);
   const [place, setPlace] = useState(readPlace);
@@ -255,7 +210,7 @@ export default function CollapsedGhost() {
   };
 
   const state = update?.ghostState ?? "calm";
-  const look = LOOKS[state];
+  const look = GHOST_LOOKS[state];
   const isBlocked = state === "angry" && !welcomeBack;
   const side = place.below ? 1 : -1;
   const showSpeech = welcomeBack && !open;
@@ -297,7 +252,7 @@ export default function CollapsedGhost() {
             reportHover(false);
           }}
           aria-label="open main window"
-          title="opens main window"
+          title="open main window"
           style={{
             border: "none",
             padding: 0,
@@ -318,7 +273,7 @@ export default function CollapsedGhost() {
               tint={welcomeBack ? "var(--fg-ghost-happy)" : look.tint}
               mood={welcomeBack ? "happy" : look.mood}
               blush={look.blush}
-              glow={look.glow}
+              glow={`drop-shadow(0 0 6px ${look.glow}) drop-shadow(0 0 16px ${look.glow})`}
               size={60}
             />
           </span>
@@ -424,6 +379,17 @@ export default function CollapsedGhost() {
           }}
         >
           {welcomeBack && "welcome back"}
+          {welcomeBack && idleNote && (
+            <div
+              style={{
+                marginTop: 1,
+                fontSize: 12,
+                color: "var(--fg-text-muted)",
+              }}
+            >
+              {idleNote}
+            </div>
+          )}
           <span
             style={{
               position: "absolute",

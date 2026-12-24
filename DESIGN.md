@@ -529,10 +529,11 @@ Top to bottom: title bar, top card, totals, recent activity, end session.
 
 Glow: two drop shadows in the state color, 5px at 50% and 14px at 35%.
 
-*Totals:* one line, no boxes. "14m 5s focused", "2m 5s drifting", "5 switches", spread across the width. 12.5px, `#94a3b8`, with the numbers in mono `#e5e5e5`. `16px 24px 0` padding.
+*Totals:* one line, no boxes. "14m 5s focused", "2m 5s drifting", "5 switches", at the left edge, the center, and the right edge, so a longer time never moves the others. 12.5px, `#94a3b8`, with the numbers in mono `#e5e5e5`. `16px 24px 0` padding.
 
 *Recent activity:* a "recent activity" label (`20px 24px 4px` padding), then a list that scrolls and fades out over its last 28px.
 - Row: `7px 0` padding, 12px gaps. A 30px app icon (see Section 7), the app name (13px 500, white) over the window title (12px, `#94a3b8`, one line, cut off with an ellipsis), and the time at the right (12px mono, `#94a3b8`).
+- Back-to-back tabs, channels, or files in one app share a row, until its state changes. Each has its own line under the app name, newest first, with its title at the left and its time at the right. Going back to one adds to its time. After three lines, the rest become one: "2 more".
 - Drifting, blocked, and neutral rows have a 6px dot and the word after the app name, 12px, in the state color. Focused rows have nothing.
 - Older rows never fade, because that would drop them below AA contrast.
 - Current row: "now" (12px 600, white) above its time, which is white and counts up every second from 0s. While paused, "now" becomes "paused" and the time stops. Earlier rows show their final time.
@@ -540,7 +541,7 @@ Glow: two drop shadows in the state color, 5px at 50% and 14px at 35%.
 *End session:* see Buttons.
 
 *Speech bubbles:* one at a time. "welcome back" wins, and the first session one starts over after it.
-- "welcome back": for 3s when the session resumes after time away. The ghost has the smile and teal glow.
+- "welcome back": for 3s when the session resumes after time away. Beside it, how much time the timers gave back, such as "4m moved to idle" (400, `#94a3b8`). Never the whole time away, because that wouldn't match the change on screen. The ghost has the smile and teal glow.
 - "click me if you want to talk": in the first session only, 2s after the screen opens, for 10s. Opening chat hides it. See PRODUCT.md for when it counts as seen.
 
 ---
@@ -687,7 +688,7 @@ What the main window collapses to: a small ghost floating over other apps, with 
 - The buttons open above the ghost, or below it near the top of the screen.
 - Clicking the ghost opens the main window where the ghost is. Clicking any nudge that leads to the main window opens it too.
 - Position: bottom-right of the screen at first, then wherever it was left, until the app quits. The ghost, buttons, and pill always stay on screen.
-- Hidden while the idle overlay is up. On return: `happy` tint and a "welcome back" speech bubble (12.5px, Surface fill) on the side toward the middle of the screen, for 3s.
+- Hidden while the idle overlay is up. On return: `happy` tint and a "welcome back" speech bubble (12.5px, Surface fill) on the side toward the middle of the screen, for 3s. "4m moved to idle" goes under it (12px, `#94a3b8`).
 
 ### Tray Dot
 
@@ -740,8 +741,9 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 - Hint at the bottom: "move your mouse or press a key to come back" (11px, Inter 400, `#94a3b8`)
 - No CTAs. No auto-pause countdown. No auto-dismiss.
 - Dismiss: any keyboard/mouse input → overlay fades out
-- On return: ghost transitions to `happy`, main window shows transient "welcome back" line that auto-fades. No second OS notification.
-- Session timer pauses for the full idle stretch; idle time logged as its own category.
+- On return: ghost transitions to `happy`, main window shows a "welcome back" speech bubble for 3s. No second OS notification.
+- The session pauses for the full idle stretch, counted from the last input, and that time is logged as idle.
+- Timers hold still while paused: time left, totals, and row times, in the main window, the collapsed ghost, and the tray. They catch up on return, together with "welcome back". The numbers in both windows roll to the corrected times (see Motion).
 - Known limit: watching a video without touching the mouse or keyboard counts as idle (see PRODUCT.md).
 
 ---
@@ -800,6 +802,7 @@ Fades and slides only, apart from the nudge motion, elastic scrolling, the openi
 | 250ms | speech bubble fade |
 | 350ms, cubic-bezier(0.16, 1, 0.3, 1) | screen / element entry (soft-out curve) |
 | 500ms linear | progress fill |
+| 1.5s ease-out, after 500ms | timers rolling back to the corrected times after a pause, once the idle overlay has faded. They stop when they meet the live time, so they never go back and forth. With reduced motion, they change at once |
 | 4s loop, 4px travel | ghost idle float |
 | 1.2s loop, 3px travel, dots 150ms apart | chat thinking dots |
 | 1.4s loop, 50% to 100% opacity | insight loading bars |
@@ -849,7 +852,7 @@ All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant sta
 Three sources. No icon font, no third-party library.
 
 1. **Inline hand-drawn SVG** for the small functional set: pin, collapse (a window with a small filled one in its corner), gear (settings), back arrow, send arrow, info, and the Windows minimize and close. Round line ends, 1.6 to 2.2px lines on a 24px grid (Windows minimize and close: 1.2px on 12). The whole vocabulary fits on one screen of code — keep it that way.
-2. **App icons** for recent activity and the ghost trail: the real icon of the app or site, in its own colors, centered on a gray tile. A site's icon wins over its browser's, so YouTube shows YouTube. When there's no icon, or it fails to load, the tile shows the app's first letter in Inter 600 instead. The mockups only show this fallback.
+2. **App icons** for recent activity and the ghost trail: the app's own icon, in its own colors, centered on a gray tile. Icons are read from the app on disk and nothing is downloaded, so a site shows its browser's icon. When there's no icon, the tile shows the app's first letter in Inter 600 instead. The mockups only show this fallback.
 
    | | tile | icon | letter fallback |
    | --- | --- | --- | --- |

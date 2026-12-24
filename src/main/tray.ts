@@ -9,7 +9,7 @@ type Status = { color: string; word: string };
 const FOCUSED: Status = { color: "#2dd4bf", word: "focused" };
 const DRIFTING: Status = { color: "#facc15", word: "drifting" };
 
-// Same states as LOOKS in CollapsedGhost.tsx, so the dot matches the ghost
+// Same states as GHOST_LOOKS in ghostLooks.ts, so the dot matches the ghost
 const STATUSES: Record<GhostMascotState, Status> = {
   calm: FOCUSED,
   happy: FOCUSED,
