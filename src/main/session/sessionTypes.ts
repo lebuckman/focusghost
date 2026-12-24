@@ -2,6 +2,7 @@ import type {
   SwitchEntry,
   NudgeEntry,
   ChatEntry,
+  SessionUpdate,
   WindowCategory,
 } from "../../shared/ipc-contract";
 import type { Slice, TimeLedger } from "./timeLedger";
@@ -25,7 +26,8 @@ export interface SessionState {
   idleSec: number;
   // Paused while the user is away. Paused time counts as idle and doesn't
   // bring the end closer.
-  pausedAt: number | null; // when the idle time was reached, or the computer went to sleep
+  pausedAt: number | null; // the last input before the pause
+  lastActiveUpdate: SessionUpdate | null; // sent before the pause, and shown during it
   suspendedAt: number | null; // when the computer went to sleep
   lastIdleSec: number; // system idle time on the last tick; a drop means input
   switchCount: number;

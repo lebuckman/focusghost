@@ -508,7 +508,8 @@ function refreshTotals(activeSession: SessionState): number {
   return activeMs;
 }
 
-// Pauses the session. The time after `from` counts as idle.
+// Pauses the session from the last input, so the minutes before the idle
+// time was reached count as idle too.
 function pauseSession(activeSession: SessionState, from: number): void {
   if (activeSession.pausedAt !== null) return;
   activeSession.pausedAt = from;
@@ -554,11 +555,8 @@ function updatePause(activeSession: SessionState, now: number): void {
   const lastIdleSec = activeSession.lastIdleSec;
   activeSession.lastIdleSec = idleSec;
   if (activeSession.pausedAt === null) {
-    const limitSec = getNudgeTimings(settings).idleSec;
-    if (idleSec >= limitSec)
-      // From when the idle time was reached, not the last input, so the timers
-      // stop where they are. That's about now, unless ticks were missed.
-      pauseSession(activeSession, now - (idleSec - limitSec) * 1000);
+    if (idleSec >= getNudgeTimings(settings).idleSec)
+      pauseSession(activeSession, now - idleSec * 1000);
   } else if (!isGoingToSleep(activeSession, now) && (idleSec < lastIdleSec || idleSec < 1)) {
     resumeSession(activeSession);
   }
@@ -614,8 +612,17 @@ function buildSessionUpdate(
 }
 
 // The update for when the active window wasn't read: the last known app, with
-// the current times.
+// the current times. While paused, the times shown before the pause instead.
+// The ledger has already taken back the time since the last input, and showing
+// that right away would make every timer jump back. They catch up on return.
 function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
+  if (activeSession.pausedAt !== null && activeSession.lastActiveUpdate) {
+    return {
+      ...activeSession.lastActiveUpdate,
+      category: "inactive",
+      ghostState: deriveGhostState("inactive", false),
+    };
+  }
   return buildSessionUpdate(
     Math.floor(activeSession.ledger.totals().activeMs / 1000),
     activeSession.lastApp,
@@ -627,6 +634,7 @@ function buildUnreadUpdate(activeSession: SessionState): SessionUpdate {
 }
 
 function sendSessionUpdate(update: SessionUpdate): void {
+  if (session?.pausedAt === null) session.lastActiveUpdate = update;
   if (mainWindow && !mainWindow.isDestroyed()) {
     // Only the main window shows icons. They're beside the rows, not on them,
     // so each app's icon is sent once and never ends up in the saved log.
@@ -938,6 +946,7 @@ function registerIPC() {
       driftSec: 0,
       idleSec: 0,
       pausedAt: null,
+      lastActiveUpdate: null,
       suspendedAt: null,
       lastIdleSec: 0,
       switchCount: 0,
@@ -1342,7 +1351,7 @@ function registerPowerEvents() {
     if (!session) return;
     const now = Date.now();
     creditTime(session, now);
-    pauseSession(session, now);
+    pauseSession(session, now - powerMonitor.getSystemIdleTime() * 1000);
     session.suspendedAt = now;
   });
 
