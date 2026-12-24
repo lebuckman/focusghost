@@ -289,6 +289,10 @@ textarea {
       center / 100% 4px no-repeat;
   cursor: pointer;
 }
+.fg-slider:disabled,
+.fg-segmented button:disabled {
+  cursor: not-allowed;
+}
 .fg-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 18px;
@@ -322,7 +326,7 @@ textarea {
     background 0.15s,
     color 0.15s;
 }
-.fg-segmented button:hover {
+.fg-segmented button:hover:not(:disabled) {
   color: var(--fg-text-strong);
 }
 .fg-segmented button[aria-pressed="true"] {

@@ -369,7 +369,6 @@ export default function App() {
             settings={settings}
             onBack={() => setScreen(prevScreen)}
             onChange={handleSettingsChange}
-            accent={ACCENT}
           />
         )}
 
