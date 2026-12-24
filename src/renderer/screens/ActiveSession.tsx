@@ -3,6 +3,8 @@ import AppIcon from "../components/AppIcon";
 import { EndSessionButton } from "../components/Controls";
 import ScrollArea from "../components/ScrollArea";
 import SpeechBubble from "../components/SpeechBubble";
+import TopCard from "../components/TopCard";
+import Total from "../components/Total";
 import { GHOST_LOOKS } from "../nudges/ghostLooks";
 import NudgeGhost from "../nudges/NudgeGhost";
 import { useCatchUp } from "../nudges/useCatchUp";
@@ -19,12 +21,6 @@ interface Props {
   hintSeen: boolean; // the first session bubble has had its time
   onHintSeen: () => void;
 }
-
-const MONO: CSSProperties = {
-  fontFamily: "var(--fg-mono)",
-  fontWeight: 500,
-  fontVariantNumeric: "tabular-nums",
-};
 
 const ONE_LINE: CSSProperties = {
   overflow: "hidden",
@@ -105,17 +101,6 @@ function useFirstSessionHint(canShow: boolean, onSeen: () => void): boolean {
 function getMark(row: SwitchEntry) {
   if (row.category !== "distraction") return null;
   return row.blocked ? GHOST_LOOKS.angry : GHOST_LOOKS.concerned;
-}
-
-function Total({ value, label }: { value: string | number; label: string }) {
-  return (
-    <span>
-      <span style={{ ...MONO, color: "var(--fg-text)", marginRight: 3 }}>
-        {value}
-      </span>{" "}
-      {label}
-    </span>
-  );
 }
 
 type ActivityEntry = { title: string | null; sec: number };
@@ -343,67 +328,37 @@ export default function ActiveSession({
         color: "var(--fg-text)",
       }}
     >
-      {/* Top card. Above the rest, because the bubble hangs over its edge. */}
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          flexShrink: 0,
-          display: "flex",
-          margin: "2px 12px 0",
-          background: "var(--fg-card)",
-          border: "0.5px solid var(--fg-border)",
-          borderRadius: "var(--fg-radius-card)",
-        }}
-      >
-        <button
-          className="fg-session-ghost fg-focus-inside"
-          onClick={onOpenChat}
-          aria-label="chat with ghost"
-          title="chat with ghost"
-        >
-          <span>
-            <NudgeGhost
-              tint={ghost.tint}
-              mood={ghost.mood}
-              blush={ghost.blush}
-              glow={`drop-shadow(0 0 5px ${glow(50)}) drop-shadow(0 0 14px ${glow(35)})`}
-              size={72}
-            />
-          </span>
-          <SpeechBubble
-            text={
-              welcomeBack
-                ? "welcome back"
-                : showHint
-                  ? "click me if you want to talk"
-                  : null
-            }
-            note={welcomeBack ? idleNote : null}
-          />
-        </button>
-
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            padding: "18px 18px 22px 4px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 5,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              fontSize: 12.5,
-              lineHeight: "16px",
-              fontWeight: 500,
-              color: look.state,
-            }}
+      <TopCard
+        ghost={
+          <button
+            className="fg-session-ghost fg-focus-inside"
+            onClick={onOpenChat}
+            aria-label="chat with ghost"
+            title="chat with ghost"
           >
+            <span>
+              <NudgeGhost
+                tint={ghost.tint}
+                mood={ghost.mood}
+                blush={ghost.blush}
+                glow={`drop-shadow(0 0 5px ${glow(50)}) drop-shadow(0 0 14px ${glow(35)})`}
+                size={72}
+              />
+            </span>
+            <SpeechBubble
+              text={
+                welcomeBack
+                  ? "welcome back"
+                  : showHint
+                    ? "click me if you want to talk"
+                    : null
+              }
+              note={welcomeBack ? idleNote : null}
+            />
+          </button>
+        }
+        status={
+          <>
             <span
               style={{
                 width: 7,
@@ -413,67 +368,18 @@ export default function ActiveSession({
               }}
             />
             {look.word}
-          </div>
-          <div
-            role="timer"
-            aria-label="time left"
-            style={{
-              font: "var(--fg-type-timer)",
-              fontVariantNumeric: "tabular-nums",
-              letterSpacing: "-0.03em",
-              color: "var(--fg-text-strong)",
-            }}
-          >
+          </>
+        }
+        statusColor={look.state}
+        time={
+          <span role="timer" aria-label="time left">
             {fmtCountdown(Math.max(0, durationSec - elapsedSec))}
-          </div>
-          <div
-            style={{
-              font: "var(--fg-type-task)",
-              color: "var(--fg-text-strong)",
-              textWrap: "pretty",
-              overflowWrap: "anywhere",
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-            }}
-          >
-            {task}
-          </div>
-        </div>
-
-        {/* Its own layer, so the corners clip the line but not the bubble */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            borderRadius: "var(--fg-radius-card)",
-            overflow: "hidden",
-            pointerEvents: "none",
-          }}
-        >
-          <div
-            role="progressbar"
-            aria-label="session progress"
-            aria-valuenow={Math.round(progress)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 3,
-              background: "var(--fg-fill-icon)",
-            }}
-          >
-            <div
-              className="fg-session-progress"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-      </div>
+          </span>
+        }
+        task={task}
+        progress={progress}
+        progressLabel="session progress"
+      />
 
       <div
         style={{
