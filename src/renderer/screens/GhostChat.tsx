@@ -181,18 +181,26 @@ export default function GhostChat({
           gap: 14,
         }}
       >
-        {chatHistory.map((msg, i) =>
-          msg.role === "user" ? (
-            <UserMessage key={i} entry={msg} />
-          ) : (
-            <GhostRow key={i} mood="happy">
-              <div className="fg-chat-message fg-chat-message-ghost">
-                {msg.content}
-              </div>
-              <TimeSent timestamp={msg.timestamp} />
-            </GhostRow>
-          ),
-        )}
+        {/* Screen readers read each new message. The thinking dots stay out,
+            because they announce themselves. */}
+        <div
+          role="log"
+          aria-label="chat"
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
+          {chatHistory.map((msg, i) =>
+            msg.role === "user" ? (
+              <UserMessage key={i} entry={msg} />
+            ) : (
+              <GhostRow key={i} mood="happy">
+                <div className="fg-chat-message fg-chat-message-ghost">
+                  {msg.content}
+                </div>
+                <TimeSent timestamp={msg.timestamp} />
+              </GhostRow>
+            ),
+          )}
+        </div>
         {isThinking && (
           <GhostRow mood="thinking">
             <div className="fg-chat-message fg-chat-message-ghost">
