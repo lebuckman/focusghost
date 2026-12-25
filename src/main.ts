@@ -65,7 +65,7 @@ import { showTray, updateTray, closeTray } from "./main/tray";
 import { returnFocusToPreviousApp, showWithoutFocus } from "./main/focus-return";
 import { getAppIcons, loadAppIcon } from "./main/app-icons";
 import { uses24HourTime } from "./main/clock-format";
-import { CLOCK_24_HOUR_ARG } from "./shared/launchArgs";
+import { CLOCK_24_HOUR_ARG, HIDE_DEV_TOOLS_ARG } from "./shared/launchArgs";
 import path from "path";
 import started from "electron-squirrel-startup";
 import Store from "electron-store";
@@ -1347,6 +1347,9 @@ registerWindowControls(() => mainWindow, {
 
 // ── Window ────────────────────────────────────────────────────────────────────
 
+// Hides the nudge tester button, for screenshots and recordings
+const hidesDevTools = !app.isPackaged && process.env.HIDE_DEV_TOOLS === "1";
+
 const createWindow = () => {
   Menu.setApplicationMenu(null);
 
@@ -1365,8 +1368,11 @@ const createWindow = () => {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
-      // Read by preload. It's fixed while the app runs, so it needs no channel.
-      additionalArguments: uses24HourTime() ? [CLOCK_24_HOUR_ARG] : [],
+      // Read by preload. They're fixed while the app runs, so they need no channel.
+      additionalArguments: [
+        ...(uses24HourTime() ? [CLOCK_24_HOUR_ARG] : []),
+        ...(hidesDevTools ? [HIDE_DEV_TOOLS_ARG] : []),
+      ],
     },
   });
 

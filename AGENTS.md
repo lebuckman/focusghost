@@ -47,6 +47,8 @@ archive. No new features.
 - On Windows, native modules may need Visual Studio Build Tools.
 - Nudges use production timings by default. Set `NUDGE_PROFILE=dev` in `.env` and
   restart for short ones. Both sets are in `src/main/drift/driftConstants.ts`.
+- For screenshots and recordings, `HIDE_DEV_TOOLS=1 npm start` hides the nudge
+  tester button. `NUDGE_PROFILE=dev` still works with it. Packaged builds ignore it.
 - Packaged builds never read `.env` and always use production timings. Their AI
   uses the Gemini key saved in settings, or built-in text without one.
 - The saved key never goes back to the renderer. `src/main/ai/geminiKey.ts` only
@@ -70,6 +72,7 @@ archive. No new features.
 - Branches: `type/short-description`. Commits: Conventional Commits, one logical
   change each.
 - No co-author trailers or AI credit in commits, PRs, or issues.
+- If a PR changes what the README or PRIVACY.md says, it updates them.
 - Every PR includes:
   - before and after screenshots for UI changes (current app vs. new design)
   - what was tested, and on which OS

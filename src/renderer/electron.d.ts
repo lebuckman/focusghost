@@ -54,6 +54,7 @@ declare global {
       removeGeminiKey: () => Promise<void>;
       platform: string;
       uses24HourTime: boolean; // the system setting, main window only
+      hidesDevTools: boolean; // HIDE_DEV_TOOLS=1, main window only
     };
   }
 }
