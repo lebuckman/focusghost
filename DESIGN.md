@@ -552,7 +552,7 @@ Glow: two drop shadows in the state color, 5px at 50% and 14px at 35%.
 
 One group, centered in the window, `0 24px 40px` padding. No top card.
 
-- Ghost: 92px wide, `#5dd8e6`, open eyes, no mouth, teal glow. Not a button, because chat needs a session. The app's opening animation plays here (see Section 6).
+- Ghost: 92px wide, `#5dd8e6`, open eyes, no mouth, teal glow. Not a button, because chat needs a session, but a click makes it wiggle (see Motion). The app's opening animation plays here (see Section 6).
 - "what are you working on?": heading type, white, centered
 - "i'll keep you company": 13.5px, `#94a3b8`, centered, 4px below
 - Task field: 24px below, centered text, placeholder "e.g. finish calc problem set". It has focus when the screen opens.
@@ -574,7 +574,7 @@ One group, centered in the window, `0 24px 40px` padding. No top card.
 
 Top to bottom: title bar, top card, a scrolling area (`0 24px 16px` padding, fades out over its last 16px), "start new session" (primary button).
 
-*Top card:* same as the active session, but not clickable. The ghost has the smile and teal glow. "session complete" (`#94a3b8`, no dot), the total time with "of 30m" beside it (14px mono, `#94a3b8`), and the task name. The line along the bottom is how much of the planned time was completed.
+*Top card:* same as the active session, but it doesn't open chat. The ghost has the smile and teal glow, and a click makes it wiggle (see Motion). "session complete" (`#94a3b8`, no dot), the total time with "of 30m" beside it (14px mono, `#94a3b8`), and the task name. The line along the bottom is how much of the planned time was completed.
 
 *Totals:* a box of their own, 8px below the top card and as wide, with the same surface, border, and radius. `13px 8px 12px` padding. Five equal columns: focused, drifting, idle, switches, nudges. Each has its number (16px mono 500, white) centered over its label (12px, `#94a3b8`), 3px apart. "1 nudge", not "1 nudges". The mockup has two rows of plain text, which ran into the insight.
 
@@ -657,7 +657,7 @@ Top to bottom: title bar, screen header, a scrolling area that fades out over it
 - The block and exempt lists aren't here. They wait for #52.
 
 ### Ghost Mascot
-An animated SVG companion that reacts to `GhostMascotState`. It is the only element with personality and the only element with glow. A gentle idle animation floats it 4px up and back over 4s. Motion is reactive, never decorative.
+An animated SVG companion that reacts to `GhostMascotState`. It is the only element with personality and the only element with glow. A gentle idle animation floats it 4px up and back over 4s. Motion is reactive, never decorative. The one exception is the wiggle on a click (see Motion).
 
 **Ghost state → nudge mapping:**
 
@@ -797,7 +797,7 @@ Nudges are separate Electron windows, not in-app modals. Toasts use `showInactiv
 
 ## 6. Motion
 
-Fades and slides only, apart from the settings icon, the nudge motion, elastic scrolling, the opening animation, and the ghost trail drawing itself, all below. No other bounces, no spring overshoot beyond ~1.02× scale.
+Fades and slides only, apart from the settings icon, the nudge motion, elastic scrolling, the opening animation, the ghost wiggle, and the ghost trail drawing itself, all below. No other bounces, no spring overshoot beyond ~1.02× scale.
 
 | timing | use |
 | --- | --- |
@@ -831,6 +831,8 @@ Gentle infinite loops only on the ghost mascot, the chat thinking dots, and the 
 - Leaving the screen early counts as played. On later visits, and with reduced motion, the ghost is already there.
 
 **Ghost trail.** When the recap opens, after 0.3s, the line draws itself from top to bottom (1s) while the ghost slides straight down behind the tiles to its place (0.8s), fading in on the way. Both use `cubic-bezier(0.5, 0, 0.2, 1)`. Once per recap. With reduced motion, both are already in place.
+
+**Ghost wiggle.** On task declaration and the recap, where the ghost isn't a button, a click makes it wiggle once (600ms): it crouches, hops 7px, and sways less and less, 8 degrees at most. Clicks during it or during the opening animation do nothing. No sound, no tab stop, and hidden from screen readers. Off with reduced motion.
 
 **Elastic scrolling.** In every scrolling area of the main window (recent activity, recap, chat, settings), scrolling past an end pulls the area up to 28px, with less give the further it goes. It eases back in about a third of a second, with no overshoot. Only when there's something to scroll, and off with reduced motion. Custom, so it works the same on Windows. Electron's `scrollBounce` is macOS only and stays off.
 

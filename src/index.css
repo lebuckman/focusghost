@@ -667,6 +667,39 @@ textarea {
   }
 }
 
+/* A click on the ghost where it isn't a button
+   (src/renderer/components/WiggleGhost.tsx). On its own layer, so the ghost
+   keeps floating. With reduced motion, the component leaves fg-wiggle-play out. */
+.fg-wiggle-ghost {
+  transform-origin: 50% 85%;
+  -webkit-app-region: no-drag;
+}
+.fg-wiggle-play {
+  animation: fgGhostWiggle 0.6s ease-in-out;
+}
+/* Crouches, hops, then sways less and less */
+@keyframes fgGhostWiggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(1.05, 0.93);
+  }
+  32% {
+    transform: translateY(-7px) rotate(-8deg) scale(0.98, 1.03);
+  }
+  54% {
+    transform: rotate(7deg);
+  }
+  74% {
+    transform: rotate(-4deg);
+  }
+  88% {
+    transform: rotate(1.5deg);
+  }
+}
+
 /* Opening animation (src/renderer/components/LaunchGhostAnimation.tsx). These
    are the styles once it's over. The motion is added on top, below. */
 .fg-opening {
