@@ -114,3 +114,20 @@ export function CloseIcon() {
     </svg>
   );
 }
+
+export function CheckIcon() {
+  return (
+    <svg {...stroke} width={17} height={17} strokeWidth={2.2}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+export function RetryIcon() {
+  return (
+    <svg {...stroke} width={16} height={16} strokeWidth={2.2}>
+      <path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.6" />
+      <path d="M20 3.8v4.8h-4.8" />
+    </svg>
+  );
+}

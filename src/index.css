@@ -958,6 +958,120 @@ textarea {
   }
 }
 
+/* Gemini key (src/renderer/components/GeminiKeyField.tsx). The chat composer,
+   with a button that changes with the state. */
+.fg-key-field {
+  position: relative;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.fg-key-field[data-invalid="true"] {
+  border-color: transparent;
+  background: rgba(248, 113, 113, 0.12);
+  box-shadow: inset 0 0 0 1px var(--fg-blocked);
+}
+.fg-key-field input {
+  transition: opacity 0.2s;
+}
+.fg-key-field input[data-covered="true"] {
+  opacity: 0;
+}
+.fg-key-message {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  color: var(--fg-text-strong);
+  font: var(--fg-type-body);
+  white-space: nowrap;
+  pointer-events: none; /* clicks go to the field */
+  opacity: 0;
+  transform: translateY(calc(-50% + 4px));
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.fg-key-message[data-shown="true"] {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+.fg-key-button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  transition:
+    width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s,
+    color 0.2s;
+}
+.fg-key-button[aria-disabled="true"][data-quiet="false"] {
+  background: var(--fg-accent);
+  color: var(--fg-text-invert);
+}
+.fg-key-button[data-quiet="true"] {
+  background: var(--fg-fill-icon);
+  color: var(--fg-text-muted);
+}
+.fg-key-button[data-shows="remove"] {
+  width: 74px;
+}
+.fg-key-button[data-shows="remove"]:hover {
+  background: rgba(248, 113, 113, 0.1);
+  color: var(--fg-blocked);
+}
+.fg-key-button > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--fg-type-row);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.fg-key-button[data-shows="check"] > [data-for="check"],
+.fg-key-button[data-shows="checking"] > [data-for="checking"],
+.fg-key-button[data-shows="retry"] > [data-for="retry"],
+.fg-key-button[data-shows="remove"] > [data-for="remove"] {
+  opacity: 1;
+}
+.fg-key-spinner {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(10, 10, 10, 0.25);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: fgKeySpin 0.8s linear infinite;
+}
+@keyframes fgKeySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* The line under the field. It keeps its space, so removing it doesn't move the
+   scroll. */
+.fg-key-note {
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-key-message {
+    transform: translateY(-50%);
+    transition: opacity 0.2s;
+  }
+  .fg-key-button {
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .fg-key-spinner {
+    animation: none;
+  }
+}
+
 /* ─── Nudges ──────────────────────────────────────────────────────────────────── */
 
 /* Nudge windows are transparent, so only the nudge itself shows. A drag area

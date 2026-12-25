@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SegmentedControl, Slider, Toggle } from "../components/Controls";
+import GeminiKeyField from "../components/GeminiKeyField";
 import ScreenHeader from "../components/ScreenHeader";
 import ScrollArea from "../components/ScrollArea";
 import type { AppSettings } from "../../shared/ipc-contract";
@@ -142,6 +143,44 @@ function MinutesSetting({
   );
 }
 
+function GeminiKeySetting() {
+  const [saved, setSaved] = useState<boolean | null>(null);
+  useEffect(() => {
+    window.electronAPI.hasSavedGeminiKey().then(setSaved);
+  }, []);
+
+  return (
+    <div style={{ padding: "9px 0" }}>
+      <SettingText
+        name="Gemini key"
+        description={`for real ghost chat replies and recap insights. ${
+          saved
+            ? "without it, they use built-in text"
+            : "get a key at aistudio.google.com"
+        }`}
+      />
+      <div style={{ marginTop: 9 }}>
+        <GeminiKeyField saved={saved} onSavedChange={setSaved} />
+      </div>
+      {window.electronAPI.platform === "darwin" && (
+        <div
+          className="fg-key-note"
+          style={{
+            marginTop: 9,
+            font: "var(--fg-type-secondary)",
+            color: "var(--fg-text-muted)",
+            opacity: saved === false ? 1 : 0,
+            visibility: saved === false ? "visible" : "hidden",
+          }}
+        >
+          macOS may ask to let FocusGhost use the keychain. choose "Always
+          Allow" and it won't ask again.
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Settings({ settings, onChange }: Props) {
   const nudgesOff = !settings.nudgeEnabled;
 
@@ -227,6 +266,9 @@ export default function Settings({ settings, onChange }: Props) {
           on={settings.autoDim}
           onChange={(autoDim) => onChange({ autoDim })}
         />
+
+        <GroupLabel>ai</GroupLabel>
+        <GeminiKeySetting />
       </ScrollArea>
     </div>
   );
