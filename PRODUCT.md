@@ -30,9 +30,9 @@ Use "drifting" language throughout — never "distraction" in copy or code. The 
 
 ## Product Purpose
 
-FocusGhost is a desktop focus companion that watches the active window, detects when the user is drifting or stuck, and gently nudges them back — without blocking or controlling them. It exists because existing tools are blockers or timers that don't understand *what* you're doing or *why* you drifted; FocusGhost does, because it reads context and remembers across sessions.
+FocusGhost is a desktop focus companion that watches the active window, detects when the user is drifting or stuck, and gently nudges them back — without blocking or controlling them. It exists because existing tools are blockers or timers that don't understand *what* you're doing or *why* you drifted; FocusGhost does, because it knows the task you declared and reads what's on screen with it in mind.
 
-The primary job is focus in the moment: keep the user honest to the intention they declared. Self-awareness is the reward that accrues as a byproduct — the session recap, ghost chat, and cross-session memory turn "you drifted" into "here's the pattern" — but it is a benefit, not the headline. Success looks like a session the user finishes feeling they got more done than they would have alone, and a companion that gets measurably better at helping *them* the more it's used.
+The primary job is focus in the moment: keep the user honest to the intention they declared. Self-awareness is the reward that accrues as a byproduct. The session recap, the ghost trail, and ghost chat turn "you drifted" into "here's where, and what pulled you away". It is a benefit, not the headline. Success looks like a session the user finishes feeling they got more done than they would have alone, with a clear picture of where it went off track.
 
 ## Nudge System
 
@@ -108,7 +108,7 @@ Example: Preview (start), Zen (drift portal), Discord (drift chain), Preview, St
 
 ## Positioning
 
-A focus companion that understands what you're doing and why you drifted — and remembers you, so it gets better at helping specifically you. It nudges instead of blocks, and its memory across sessions is the thing nothing else does.
+A focus companion that knows what you set out to do and shows you where you drifted. It nudges instead of blocks. Blockers only know a list and timers only know the clock, but FocusGhost starts from your task.
 
 ## Brand Personality
 
@@ -125,7 +125,7 @@ Perceptive, low-key, honest. The ghost is an observant presence that notices pat
 - **Understood, not policed.** Every surface is built to make the user feel watched *with*, not watched *over*. Non-judgmental by construction — tone, copy, and interaction never nag, shame, or control.
 - **Ambient over intrusive.** The tool disappears into the task. Presence is felt through a quiet status layer; active interruption is rare and must earn its place on an intensity ladder matched to how present the user is and how confident the signal is.
 - **Perceptive honesty.** Observe patterns and state them plainly. No cheerleading, no filler, no manufactured positivity — a plain true observation beats a decorated one.
-- **Memory is the moat.** The product's edge is that it adapts to the individual over time. Personalization from cross-session history is the point of difference, and design should make that memory legible and felt.
+- **The task is the context.** Everything starts from what the user said they'd do. Nudges, ghost chat, and the recap all come back to that task, and design should make the link easy to see.
 - **Focus is the job; awareness is the reward.** Help in the moment first; let self-knowledge accrue as a byproduct. Never sacrifice the in-task experience to surface an insight.
 
 ## Voice Rules

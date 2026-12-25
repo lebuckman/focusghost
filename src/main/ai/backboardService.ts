@@ -15,6 +15,10 @@ import { BackboardClient } from 'backboard-sdk';
 import Store from 'electron-store';
 const store = new Store();
 
+// The one switch for memory across sessions. While it's off, nothing here runs
+// and the prompts don't mention past sessions. #76 decides what happens to it.
+export const BACKBOARD_ENABLED = false;
+
 /**
  * Represents a single drift event to be saved to memory.
  * Used to build patterns for future session context.

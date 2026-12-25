@@ -4,9 +4,9 @@ import GhostTrail from "../components/GhostTrail";
 import GhostTrailPopup from "../components/GhostTrailPopup";
 import ScrollArea from "../components/ScrollArea";
 import TopCard from "../components/TopCard";
+import WiggleGhost from "../components/WiggleGhost";
 import { fmtMin } from "../activityText";
 import { GHOST_LOOKS } from "../nudges/ghostLooks";
-import NudgeGhost from "../nudges/NudgeGhost";
 import { buildTrail } from "../../shared/ghostTrail";
 import type { SessionRecapPayload } from "../../shared/ipc-contract";
 
@@ -79,7 +79,7 @@ export default function SessionRecap({ recap, appIcons, onNewSession }: Props) {
               justifyContent: "center",
             }}
           >
-            <NudgeGhost
+            <WiggleGhost
               tint={tint}
               mood={mood}
               glow="drop-shadow(0 0 5px rgba(45,212,191,0.5)) drop-shadow(0 0 14px rgba(45,212,191,0.35))"

@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { saveChatMemory } from './backboardService';
+import { BACKBOARD_ENABLED, saveChatMemory } from './backboardService';
 import type {
   ChatEntry,
   DriftType,
@@ -311,14 +311,16 @@ async function generateText(prompt: string): Promise<string> {
   }
 }
 
-function formatContext(backboardContext: string): string {
-  return backboardContext || NO_CONTEXT_TEXT;
+// The prompt line about past sessions, or nothing while Backboard is off
+function describePast(label: string, backboardContext: string | null): string[] {
+  if (backboardContext === null) return [];
+  return [`${label}: "${backboardContext || NO_CONTEXT_TEXT}"`];
 }
 
 export async function geminiGenerateNudge(
   session: SessionStateForAI,
   driftType: DriftType,
-  backboardContext: string,
+  backboardContext: string | null,
 ): Promise<string> {
   const fallback = getFallbackNudge(driftType);
   const current = getCurrentContext(session);
@@ -335,7 +337,10 @@ export async function geminiGenerateNudge(
     `Switches in last 10 min: ${recentSwitchCount}`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
     `Drift type: "${driftType}"`,
-    `Historical pattern from past sessions (used sparingly to personalize message): "${formatContext(backboardContext)}"`,
+    ...describePast(
+      "Historical pattern from past sessions (used sparingly to personalize message)",
+      backboardContext,
+    ),
     `If the user has shared personal interests in past chats, customize chats to appeal to their interests or personality traits when relevant.`,
     `(e.g. If the user likes sports, you can say "want me to help you get the ball rolling?".)`,
     `If the user reveals their emotional state, provide empathetic encouragement specific to their state of mind.`,
@@ -355,7 +360,7 @@ export async function geminiGenerateChat(
   session: SessionStateForAI,
   userMessage: string,
   history: ChatEntry[],
-  backboardContext: string,
+  backboardContext: string | null,
   deviceId: string,
 ): Promise<string> {
   const fallback = getFallbackChat(session.task);
@@ -377,7 +382,10 @@ export async function geminiGenerateChat(
     `Current app: "${current.app}" (${current.category === "distraction" ? "drifting" : "focused"})`,
     `Session: ${elapsedMin} min elapsed, ${session.switchCount} switches, ${focusMin}m focused, ${driftMin}m drifting`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
-    `Historical patterns from past sessions (use sparingly to personalize responses): "${replaceDistraction(formatContext(backboardContext))}"`,
+    ...describePast(
+      "Historical patterns from past sessions (use sparingly to personalize responses)",
+      backboardContext,
+    ).map(replaceDistraction),
     `Latest user message: "${userMessage}"`,
     `Previous chat: ${JSON.stringify(compactHistory)}`,
     AI_COPY.chatFormat,
@@ -427,7 +435,7 @@ export async function geminiGenerateChat(
     recentApps,
   );
 
-  if (text) {
+  if (text && BACKBOARD_ENABLED) {
     await saveChatMemory(deviceId, {
       userMessage: userMessage,
       ghostResponse: text,
@@ -441,25 +449,31 @@ export async function geminiGenerateChat(
 
 export async function geminiGenerateInsight(
   session: SessionStateForAI,
-  backboardContext: string,
+  backboardContext: string | null,
 ): Promise<string> {
   const fallback = getFallbackInsight(session);
   const recentApps = getRecentApps(session, 8);
   const trail = buildTrail(session.switchLog);
-  const history = replaceDistraction(formatContext(backboardContext));
+  const suggestion =
+    backboardContext === null
+      ? "give one concrete suggestion for next time, based on this session."
+      : "give one concrete suggestion informed by the user's historical patterns from Backboard. If no history exists, suggest something based on this session's stats.";
 
   const prompt = [
     AI_COPY.insightTone,
     `Write a ghost trail insight in exactly 2 short sentences.`,
     `Sentence 1: describe the specific attention pattern visible in the trail, naming the actual apps. Be specific, not generic.`,
-    `Sentence 2: give one concrete suggestion informed by the user's historical patterns from Backboard. If no history exists, suggest something based on this session's stats.`,
+    `Sentence 2: ${suggestion}`,
     `Task: "${session.task}"`,
     `Duration target: ${session.durationMin} min`,
     `Focus rate: ${getFocusPct(session)}%`,
     `Switches: ${session.switchCount}`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
     ...describeTrail(trail),
-    `Historical patterns from past sessions (compare against today if relevant): "${history}"`,
+    ...describePast(
+      "Historical patterns from past sessions (compare against today if relevant)",
+      backboardContext,
+    ).map(replaceDistraction),
     AI_COPY.wording,
     `Casual tone. No preamble, no labels, no markdown. Return only the two sentences.`,
     AI_COPY.voice,

@@ -33,7 +33,6 @@ const LEAVE_CHECK_MS = 100;
 type Ghost = {
   win: BrowserWindow;
   ready: boolean; // loaded, so it can be shown
-  waiting: boolean; // until the main window is out of the way
   entered: boolean; // shown before, so it doesn't fade in again
   away: boolean; // hidden behind the idle overlay
   center: Point;
@@ -138,7 +137,7 @@ function startLeaveCheck(g: Ghost): void {
 
 // Shows or hides the window to match its state.
 function syncVisibility(g: Ghost): void {
-  if (!g.ready || g.waiting) return;
+  if (!g.ready) return;
   if (g.away) {
     stopDrag(g);
     stopLeaveCheck(g);
@@ -158,18 +157,19 @@ type Options = {
   alwaysShowTimer: boolean;
   near: Rectangle; // the main window, which decides the display
   away: boolean;
+  onShown: () => void; // the ghost has loaded and starts to fade in
   onFailed: () => void;
 };
 
-// Starts loading the floating ghost. It shows up, without taking focus, once
-// the returned function is called.
+// Loads the floating ghost, then shows it without taking focus.
 export function showCollapsedWindow({
   update,
   alwaysShowTimer,
   near,
   away,
+  onShown,
   onFailed,
-}: Options): () => void {
+}: Options): void {
   closeCollapsedWindow();
 
   const { workArea } = screen.getDisplayMatching(near);
@@ -212,7 +212,6 @@ export function showCollapsedWindow({
   const thisGhost: Ghost = {
     win,
     ready: false,
-    waiting: true,
     entered: false,
     away,
     center,
@@ -261,6 +260,7 @@ export function showCollapsedWindow({
     if (ghost !== thisGhost) return;
     thisGhost.ready = true;
     syncVisibility(thisGhost);
+    onShown();
   });
 
   // Without the ghost and the main window there'd be no way back into the app
@@ -287,16 +287,11 @@ export function showCollapsedWindow({
     stopLeaveCheck(thisGhost);
     if (ghost === thisGhost) ghost = null;
   });
-
-  return () => {
-    if (ghost !== thisGhost) return;
-    thisGhost.waiting = false;
-    syncVisibility(thisGhost);
-  };
 }
 
-// The app stops being collapsed right away. The window itself fades out first.
-export function closeCollapsedWindow(): void {
+// The app stops being collapsed right away. The window itself fades out first,
+// once `after` resolves.
+export function closeCollapsedWindow(after?: Promise<void>): void {
   const closing = ghost;
   ghost = null;
   if (!closing) return;
@@ -310,7 +305,7 @@ export function closeCollapsedWindow(): void {
     return;
   }
   win.setIgnoreMouseEvents(true);
-  fadeOutWindow(win, { onHidden: () => win.destroy() });
+  fadeOutWindow(win, { after, onHidden: () => win.destroy() });
 }
 
 export function isCollapsed(): boolean {
