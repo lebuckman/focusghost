@@ -10,6 +10,7 @@ import {
   type SessionStateForAI,
 } from "./geminiService";
 import {
+  BACKBOARD_ENABLED,
   getBackboardContext,
   initializeBackboard,
   saveDriftMemory,
@@ -23,6 +24,7 @@ const FALLBACK_BACKBOARD_CONTEXT = "No long-term memory available yet.";
 const INSIGHT_LOOKUP_MS = 4000;
 
 export async function initializeAIOrchestrator(): Promise<void> {
+  if (!BACKBOARD_ENABLED) return;
   try {
     await initializeBackboard(process.env.BACKBOARD_API_KEY?.trim() ?? "");
   } catch (error) {
@@ -30,9 +32,11 @@ export async function initializeAIOrchestrator(): Promise<void> {
   }
 }
 
+// Null while Backboard is off
 async function getSafeBackboardContext(
   session: SessionStateForAI,
-): Promise<string> {
+): Promise<string | null> {
+  if (!BACKBOARD_ENABLED) return null;
   try {
     const context = await getBackboardContext(DEFAULT_DEVICE_ID, session.task);
     return context?.trim() ? context : FALLBACK_BACKBOARD_CONTEXT;
@@ -77,6 +81,7 @@ export async function recordSessionMemory(
   recap: SessionRecapPayload,
   chatHistory?: ChatEntry[],
 ): Promise<void> {
+  if (!BACKBOARD_ENABLED) return;
   try {
     const chatMemories = chatHistory?.map(
       (entry) => `${entry.role === 'user' ? 'User' : 'Ghost'} said: "${entry.content}"`
@@ -88,6 +93,7 @@ export async function recordSessionMemory(
 }
 
 export async function recordDriftMemory(driftEvent: DriftEvent): Promise<void> {
+  if (!BACKBOARD_ENABLED) return;
   try {
     await saveDriftMemory(DEFAULT_DEVICE_ID, driftEvent);
   } catch (error) {

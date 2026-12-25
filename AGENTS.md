@@ -18,7 +18,7 @@ archive. No new features.
 - Lint already reports 4 `import/no-unresolved` errors in `vite.*.config.ts`.
   Don't add new ones.
 - `npm run make` only builds for the OS it runs on.
-- Copy `.env.example` to `.env` and add your API keys.
+- Copy `.env.example` to `.env` and add your Gemini key, the only one the app needs.
 
 ## Rules
 
@@ -30,6 +30,8 @@ archive. No new features.
   with the nudge redesign. PRs that change shared code
   (`src/shared/ipc-contract.ts`, `src/main.ts`, classification) call it out for
   review.
+- Backboard (memory across sessions) is off: `BACKBOARD_ENABLED` in
+  `src/main/ai/backboardService.ts`. Its code stays until #76 decides.
 - AI calls need a fallback. A bad response must never crash the app.
 
 ## Gotchas
