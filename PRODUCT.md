@@ -108,7 +108,7 @@ Example: Preview (start), Zen (drift portal), Discord (drift chain), Preview, St
 
 ## Positioning
 
-A focus companion that knows what you set out to do and shows you where you drifted. It nudges instead of blocks. Blockers only know a list and timers only know the clock, but FocusGhost starts from your task. Each session stands on its own: recaps are saved on the computer, and nothing reads them back yet (#76).
+A focus companion that knows what you set out to do and shows you where you drifted. It nudges instead of blocks. Blockers only know a list and timers only know the clock, but FocusGhost starts from your task.
 
 ## Brand Personality
 
