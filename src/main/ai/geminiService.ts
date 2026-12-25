@@ -11,7 +11,7 @@ import {
   type TrailTag,
 } from "../../shared/ghostTrail";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 10000;
 const MAX_HISTORY_MESSAGES = 6;
 const NO_CONTEXT_TEXT = "No historical context yet.";
