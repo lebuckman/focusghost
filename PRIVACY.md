@@ -31,7 +31,7 @@ Except for the key, these are saved as plain text in `config.json`. To delete ev
 **With your own Gemini key,** FocusGhost sends these to Google:
 
 - **When you send a chat message:** the message, up to 6 recent messages with their times, your task, the current app and whether it counts as drifting, up to 5 recent app names, and the session's times and number of switches.
-- **When a session ends:** the task, the planned length, the focus percentage, the number of switches, and the names of the apps you used, in order, with their times and which ones were drifting.
+- **When a session ends:** the task, the planned and actual length, the focus percentage, the number of switches, and the names of the apps you used, in order, with their times and which ones were drifting.
 - **When you save a key:** one small request to check it, with nothing about you or your session.
 
 Window titles are never sent, unless you type one into the task or chat yourself. Google's own terms cover what it does with requests made with your key.

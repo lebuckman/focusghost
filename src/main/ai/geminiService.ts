@@ -501,7 +501,10 @@ export async function geminiGenerateInsight(
     `Sentence 1: describe the specific attention pattern visible in the trail, naming the actual apps. Be specific, not generic.`,
     `Sentence 2: ${suggestion}`,
     `Task: "${session.task}"`,
-    `Duration target: ${session.durationMin} min`,
+    // Both, because with only the target, sessions that ended early were
+    // described as if they ran the whole time
+    `Actual session length: ${formatTime(session.focusSec + session.driftSec)}, not counting time away. If you mention how long the session was, use this.`,
+    `Planned length: ${session.durationMin} min`,
     `Focus rate: ${getFocusPct(session)}%`,
     `Switches: ${session.switchCount}`,
     `Recent apps: ${recentApps.join(", ") || "none"}`,
