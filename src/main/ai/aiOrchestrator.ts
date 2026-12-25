@@ -1,9 +1,14 @@
+import type Store from "electron-store";
 import type {
+  AppStore,
   ChatEntry,
   DriftType,
+  SaveGeminiKeyResult,
   SessionRecapPayload,
 } from "../../shared/ipc-contract";
+import { storeGeminiKey } from "./geminiKey";
 import {
+  checkGeminiKey,
   geminiGenerateChat,
   geminiGenerateInsight,
   geminiGenerateNudge,
@@ -30,6 +35,17 @@ export async function initializeAIOrchestrator(): Promise<void> {
   } catch (error) {
     console.error("[AIOrchestrator] Backboard initialization failed:", error);
   }
+}
+
+// Checks with Gemini first, so a wrong key never reaches the keychain
+export async function saveGeminiKey(
+  store: Store<AppStore>,
+  input: string,
+): Promise<SaveGeminiKeyResult> {
+  const key = input.trim();
+  const result = await checkGeminiKey(key);
+  if (result !== "valid") return result;
+  return storeGeminiKey(store, key) ? "saved" : "unavailable";
 }
 
 // Null while Backboard is off

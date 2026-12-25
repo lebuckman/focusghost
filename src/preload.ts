@@ -20,6 +20,7 @@ import {
   isChatResponsePayload,
   isGhostMessagePayload,
   isNudgePayload,
+  isSaveGeminiKeyResult,
   isSessionRecapPayload,
   isSessionUpdate,
 } from "./shared/ipc-validators";
@@ -117,6 +118,17 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke(IPC.CLASSIFY_CORRECTION, payload),
   setWindowDim: (dimmed: boolean) =>
     ipcRenderer.invoke(IPC.SET_WINDOW_DIM, dimmed),
+  hasSavedGeminiKey: () =>
+    ipcRenderer
+      .invoke(IPC.GET_GEMINI_KEY_SAVED)
+      .then((saved: unknown) => saved === true),
+  saveGeminiKey: (key: string) =>
+    ipcRenderer.invoke(IPC.SAVE_GEMINI_KEY, key).then((result: unknown) => {
+      if (isSaveGeminiKeyResult(result)) return result;
+      warnInvalidPayload(IPC.SAVE_GEMINI_KEY);
+      return "unreachable";
+    }),
+  removeGeminiKey: () => ipcRenderer.invoke(IPC.REMOVE_GEMINI_KEY),
   platform: process.platform,
   uses24HourTime: process.argv.includes(CLOCK_24_HOUR_ARG),
 });

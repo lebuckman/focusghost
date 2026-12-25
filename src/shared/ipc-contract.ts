@@ -32,6 +32,9 @@ export const IPC = {
   COLLAPSED_DRAG: "COLLAPSED_DRAG",
   BLOCK_APP: "BLOCK_APP",
   CLASSIFY_CORRECTION: "CLASSIFY_CORRECTION",
+  GET_GEMINI_KEY_SAVED: "GET_GEMINI_KEY_SAVED",
+  SAVE_GEMINI_KEY: "SAVE_GEMINI_KEY",
+  REMOVE_GEMINI_KEY: "REMOVE_GEMINI_KEY",
 } as const;
 
 export type IPCChannel = (typeof IPC)[keyof typeof IPC];
@@ -195,6 +198,12 @@ export interface AppSettings {
   ghostHintSeen: boolean; // "click me if you want to talk", shown once
 }
 
+export type SaveGeminiKeyResult =
+  | "saved"
+  | "invalid" // wrong or expired
+  | "unreachable" // offline, too slow, or another Gemini error
+  | "unavailable"; // the system can't encrypt it
+
 export interface ActiveSession {
   task: string;
   durationMin: number;
@@ -208,6 +217,7 @@ export interface AppStore {
   currentSession: ActiveSession | null;
   sessionHistory: SessionRecapPayload[];
   settings: AppSettings;
+  geminiKey?: string; // encrypted, and never sent to the renderer
   deviceId: string;
   userId: string | null;
 }

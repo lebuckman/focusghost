@@ -1,5 +1,9 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import {
+  GoogleGenerativeAI,
+  GoogleGenerativeAIFetchError,
+} from "@google/generative-ai";
 import { BACKBOARD_ENABLED, saveChatMemory } from './backboardService';
+import { getGeminiKey } from "./geminiKey";
 import type {
   ChatEntry,
   DriftType,
@@ -275,9 +279,13 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   });
 }
 
+function getModelName(): string {
+  return process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+}
+
 function getModel() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const modelName = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const apiKey = getGeminiKey();
+  const modelName = getModelName();
 
   if (!apiKey) return null;
 
@@ -293,6 +301,34 @@ function getModel() {
   const instance = client.getGenerativeModel({ model: modelName });
   modelCache = { apiKey, modelName, instance };
   return instance;
+}
+
+// One small request to the model that chat uses, so a key that passes also works
+// there
+export async function checkGeminiKey(
+  key: string,
+): Promise<"valid" | "invalid" | "unreachable"> {
+  // Anything else can't be sent in a request header, and is never a key
+  if (!/^[\x21-\x7e]+$/.test(key)) return "invalid";
+  try {
+    const model = new GoogleGenerativeAI(key).getGenerativeModel({
+      model: getModelName(),
+      generationConfig: { maxOutputTokens: 1 },
+    });
+    await model.generateContent("hi", { timeout: REQUEST_TIMEOUT_MS });
+    return "valid";
+  } catch (error) {
+    if (!(error instanceof GoogleGenerativeAIFetchError)) return "unreachable";
+    const { status, errorDetails } = error;
+    if (status === 429) return "valid"; // a real key that reached its limit
+    // An expired key has the same reason
+    const isKeyInvalid = errorDetails?.some(
+      ({ reason }) => reason === "API_KEY_INVALID",
+    );
+    return status === 401 || status === 403 || isKeyInvalid
+      ? "invalid"
+      : "unreachable";
+  }
 }
 
 async function generateText(prompt: string): Promise<string> {

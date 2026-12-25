@@ -6,6 +6,7 @@ import type {
   IPCChannel,
   NudgePayload,
   OpenGhostChatPayload,
+  SaveGeminiKeyResult,
   SessionRecapPayload,
   SessionUpdate,
   StartSessionPayload,
@@ -48,6 +49,9 @@ declare global {
       blockApp: (appName: string, until: number) => Promise<void>;
       classifyCorrection: (payload: unknown) => Promise<void>;
       setWindowDim: (dimmed: boolean) => Promise<void>;
+      hasSavedGeminiKey: () => Promise<boolean>;
+      saveGeminiKey: (key: string) => Promise<SaveGeminiKeyResult>;
+      removeGeminiKey: () => Promise<void>;
       platform: string;
       uses24HourTime: boolean; // the system setting, main window only
     };
