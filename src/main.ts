@@ -93,7 +93,7 @@ import {
 import {
   fadeInWindow,
   fadeOutWindow,
-  isFading,
+  setDimmed,
 } from "./main/window/windowMotion";
 import {
   loadSettings,
@@ -1135,9 +1135,7 @@ function registerIPC() {
   });
 
   ipcMain.handle(IPC.SET_WINDOW_DIM, (_e, dimmed: boolean) => {
-    // Collapsing and expanding set the opacity themselves
-    if (mainWindow && !isFading(mainWindow))
-      mainWindow.setOpacity(dimmed ? 0.8 : 1.0);
+    if (mainWindow) setDimmed(mainWindow, dimmed);
   });
 
   ipcMain.handle(IPC.CLASSIFY_CORRECTION, (_e, payload: SessionCorrection) => {

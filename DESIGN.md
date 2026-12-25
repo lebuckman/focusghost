@@ -804,6 +804,7 @@ Fades and slides only, apart from the settings icon, the nudge motion, elastic s
 | 150ms | hover state transitions, trail popup fade |
 | 200ms | toggle, and the gear turning a quarter as it fades into the close icon. With reduced motion, it only fades |
 | 250ms | speech bubble fade |
+| 300ms | auto-dim: the whole window fades to 70% and back, also with reduced motion |
 | 350ms, cubic-bezier(0.16, 1, 0.3, 1) | screen / element entry (soft-out curve) |
 | 500ms linear | progress fill |
 | 1.5s ease-out, after 500ms | timers rolling back to the corrected times after a pause, once the idle overlay has faded. They stop when they meet the live time, so they never go back and forth. With reduced motion, they change at once |
