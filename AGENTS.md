@@ -72,6 +72,7 @@ archive. No new features.
 - Branches: `type/short-description`. Commits: Conventional Commits, one logical
   change each.
 - No co-author trailers or AI credit in commits, PRs, or issues.
+- If a PR changes what the README or PRIVACY.md says, it updates them.
 - Every PR includes:
   - before and after screenshots for UI changes (current app vs. new design)
   - what was tested, and on which OS
