@@ -2,7 +2,7 @@
   "name": "focusghost",
   "productName": "focusghost",
   "version": "1.0.0",
-  "description": "My Electron application description",
+  "description": "A desktop focus companion that knows what you set out to do and shows you where you drifted",
   "main": ".vite/build/main.js",
   "private": true,
   "scripts": {
