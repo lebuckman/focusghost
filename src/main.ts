@@ -1356,6 +1356,9 @@ const createWindow = () => {
   mainWindow = new BrowserWindow({
     width: 380,
     height: 620,
+    // Same as --fg-app-bg and body in index.css. Without it, the window is white
+    // until the page loads.
+    backgroundColor: "#111111",
     alwaysOnTop: settings.alwaysOnTop,
     frame: process.platform === "darwin",
     titleBarStyle: process.platform === "darwin" ? "hidden" : undefined,
