@@ -14,7 +14,7 @@ import type {
   NudgeType,
 } from "./shared/ipc-contract";
 import type { SnoozeOption } from "./shared/nudge.config";
-import { CLOCK_24_HOUR_ARG } from "./shared/launchArgs";
+import { CLOCK_24_HOUR_ARG, HIDE_DEV_TOOLS_ARG } from "./shared/launchArgs";
 import {
   isAppSettings,
   isChatResponsePayload,
@@ -131,4 +131,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
   removeGeminiKey: () => ipcRenderer.invoke(IPC.REMOVE_GEMINI_KEY),
   platform: process.platform,
   uses24HourTime: process.argv.includes(CLOCK_24_HOUR_ARG),
+  hidesDevTools: process.argv.includes(HIDE_DEV_TOOLS_ARG),
 });

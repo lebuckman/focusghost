@@ -47,6 +47,9 @@ const isSameSession = (a: SessionRecapPayload, b: SessionRecapPayload) =>
 const isNudgeView =
   new URLSearchParams(window.location.search).get("view") === "nudge";
 
+const showsDevTools =
+  import.meta.env.DEV && !window.electronAPI.hidesDevTools;
+
 type Screen = "declare" | "session" | "chat" | "recap" | "settings";
 
 export default function App() {
@@ -402,7 +405,7 @@ export default function App() {
           />
         )}
 
-        {import.meta.env.DEV && !previewOpen && (
+        {showsDevTools && !previewOpen && (
           <button
             onClick={() => setPreviewOpen(true)}
             style={{
