@@ -94,6 +94,7 @@ import {
   fadeInWindow,
   fadeOutWindow,
   setDimmed,
+  whenDrawn,
 } from "./main/window/windowMotion";
 import {
   loadSettings,
@@ -408,7 +409,8 @@ async function checkClarification(
   if (fired) activeSession.pendingClarifications.add(clarifyKey);
 }
 
-// Swaps the main window for the floating ghost.
+// Swaps the main window for the floating ghost. The main window stays until the
+// ghost has loaded, then they crossfade.
 function collapseMainWindow(): void {
   const win = mainWindow;
   if (!session || !win || win.isDestroyed() || isCollapsed()) return;
@@ -423,21 +425,22 @@ function collapseMainWindow(): void {
   // The dot gets it too, so both start out the same
   const update = buildUnreadUpdate(session);
   updateTray(update);
-  const showGhost = showCollapsedWindow({
+  showCollapsedWindow({
     update,
     alwaysShowTimer: settings.alwaysShowTimer,
     near: win.getBounds(),
     away: isIdleWindowOpen(),
     onFailed: () => expandMainWindow(),
-  });
-  // The ghost loads during the fade, so there's no wait after the click
-  fadeOutWindow(win, {
-    toward: getCollapsedCenter() ?? undefined,
-    onHidden: (wasFocused) => {
-      // Otherwise FocusGhost stays the active app with no window to use. The
-      // ghost comes after, because this hides every window for a moment.
-      if (wasFocused) returnFocusToPreviousApp(showGhost);
-      else showGhost();
+    onShown: () => {
+      if (win.isDestroyed()) return;
+      fadeOutWindow(win, {
+        toward: getCollapsedCenter() ?? undefined,
+        onHidden: (wasFocused) => {
+          // Otherwise FocusGhost stays the active app with no window to use.
+          // On macOS, the ghost blinks for a frame or two while this happens.
+          if (wasFocused) returnFocusToPreviousApp();
+        },
+      });
     },
   });
 }
@@ -446,15 +449,18 @@ function collapseMainWindow(): void {
 function expandMainWindow(): void {
   const center = getCollapsedCenter();
   if (!center) return;
+  let after: Promise<void> | undefined;
   if (mainWindow && !mainWindow.isDestroyed()) {
     // Still visible if it was fading out, so it stays where it is
     const wasHidden = !mainWindow.isVisible();
-    if (wasHidden)
+    if (wasHidden) {
       mainWindow.setBounds(fitOnScreen(center, mainWindow.getBounds()));
-    fadeInWindow(mainWindow, center);
+      after = whenDrawn(mainWindow);
+    }
+    fadeInWindow(mainWindow, { from: center, after });
     if (wasHidden) showWithoutFocus(mainWindow);
   }
-  closeCollapsedWindow();
+  closeCollapsedWindow(after); // both fade together
 }
 
 // Brings the main window forward. It may be collapsed, minimized or behind

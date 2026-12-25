@@ -91,6 +91,7 @@ function animate(
     to,
     durationMs,
     ease,
+    after,
     onDone,
   }: {
     home: Rectangle;
@@ -98,18 +99,21 @@ function animate(
     to: Pose;
     durationMs: number;
     ease: (t: number) => number;
+    after?: Promise<void>; // holds the first pose until then
     onDone?: () => void;
   },
 ): void {
   clearInterval(motions.get(win)?.timer);
   stopDim(win);
-  const startedAt = Date.now();
+  let startedAt = after ? null : Date.now();
+  void after?.then(() => (startedAt = Date.now()));
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
   const timer = setInterval(() => {
     if (win.isDestroyed()) {
       clearInterval(timer);
       return;
     }
+    if (startedAt === null) return;
     const progress = Math.min(1, (Date.now() - startedAt) / durationMs);
     const t = ease(progress);
     motion.pose = {
@@ -128,16 +132,38 @@ function animate(
   applyPose(win, home, from);
 }
 
+const FIRST_FRAME_MAX_MS = 400;
+
+// Resolves once a window that was hidden has drawn again. Coming forward can
+// also hold up the screen for a moment, and a fade during that isn't seen.
+export function whenDrawn(win: BrowserWindow): Promise<void> {
+  const drawn = win.webContents
+    .executeJavaScript(
+      "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))",
+    )
+    .catch((): void => undefined);
+  const timeout = new Promise<void>((resolve) =>
+    setTimeout(resolve, FIRST_FRAME_MAX_MS),
+  );
+  return Promise.race([drawn, timeout]);
+}
+
 // Call it before showing the window, so it doesn't flash at full opacity. A
-// window that was fading out turns around from where it is.
-export function fadeInWindow(win: BrowserWindow, from?: Point): void {
+// window that was fading out turns around from where it is. One that's already
+// showing stays.
+export function fadeInWindow(
+  win: BrowserWindow,
+  { from, after }: { from?: Point; after?: Promise<void> } = {},
+): void {
   const running = motions.get(win);
+  if (!running && win.isVisible()) return;
   animate(win, {
     home: running?.home ?? win.getBounds(),
     from: running?.pose ?? { opacity: 0, ...slideToward(win, from) },
     to: { opacity: 1, x: 0, y: 0 },
     durationMs: FADE_IN_MS,
     ease: softOut,
+    after,
   });
 }
 
@@ -145,7 +171,15 @@ export function fadeInWindow(win: BrowserWindow, from?: Point): void {
 // fades back in first.
 export function fadeOutWindow(
   win: BrowserWindow,
-  { toward, onHidden }: { toward?: Point; onHidden: (wasFocused: boolean) => void },
+  {
+    toward,
+    after,
+    onHidden,
+  }: {
+    toward?: Point;
+    after?: Promise<void>;
+    onHidden: (wasFocused: boolean) => void;
+  },
 ): void {
   const running = motions.get(win);
   const home = running?.home ?? win.getBounds();
@@ -155,6 +189,7 @@ export function fadeOutWindow(
     to: { opacity: 0, ...slideToward(win, toward) },
     durationMs: FADE_OUT_MS,
     ease: smooth,
+    after,
     onDone: () => {
       const wasFocused = win.isFocused();
       win.hide();
