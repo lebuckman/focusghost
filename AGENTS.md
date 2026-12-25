@@ -18,7 +18,8 @@ archive. No new features.
 - Lint already reports 4 `import/no-unresolved` errors in `vite.*.config.ts`.
   Don't add new ones.
 - `npm run make` only builds for the OS it runs on.
-- Copy `.env.example` to `.env` and add your Gemini key, the only one the app needs.
+- For AI in development, copy `.env.example` to `.env` and add your Gemini key, the
+  only one the app needs. A key saved in settings wins over it.
 
 ## Rules
 
@@ -43,8 +44,12 @@ archive. No new features.
 - On Windows, native modules may need Visual Studio Build Tools.
 - Nudges use production timings by default. Set `NUDGE_PROFILE=dev` in `.env` and
   restart for short ones. Both sets are in `src/main/drift/driftConstants.ts`.
-- Packaged builds never read `.env` and always use production timings. Without
-  keys, the AI features use their built-in text.
+- Packaged builds never read `.env` and always use production timings. Their AI
+  uses the Gemini key saved in settings, or built-in text without one.
+- The saved key never goes back to the renderer. `src/main/ai/geminiKey.ts` only
+  uses `safeStorage` when a key is saved or being saved, because on macOS that can
+  show a keychain prompt. The app isn't signed with an Apple certificate, so every
+  new build can ask again.
 - `forge.config.ts` packages `node_modules` for the external modules, and unpacks
   `get-windows` because its helper must be a real file.
 
