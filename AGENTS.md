@@ -41,6 +41,9 @@ archive. No new features.
   `get-windows` with a dynamic `import()`.
 - On macOS, `get-windows` needs Screen Recording permission. Keep its
   Accessibility check off: it only adds browser URLs, which the app doesn't use.
+- Before opening a new packaged build on macOS, remove focusghost from System
+  Settings > Privacy & Security > Screen Recording. Otherwise the new build
+  doesn't get the permission.
 - On Windows, native modules may need Visual Studio Build Tools.
 - Nudges use production timings by default. Set `NUDGE_PROFILE=dev` in `.env` and
   restart for short ones. Both sets are in `src/main/drift/driftConstants.ts`.
