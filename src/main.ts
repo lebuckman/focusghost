@@ -62,7 +62,7 @@ import {
   setCollapsedHover,
 } from "./main/collapsed-window";
 import { showTray, updateTray, closeTray } from "./main/tray";
-import { returnFocusToPreviousApp } from "./main/focus-return";
+import { returnFocusToPreviousApp, showWithoutFocus } from "./main/focus-return";
 import { getAppIcons, loadAppIcon } from "./main/app-icons";
 import { uses24HourTime } from "./main/clock-format";
 import { CLOCK_24_HOUR_ARG } from "./shared/launchArgs";
@@ -452,7 +452,7 @@ function expandMainWindow(): void {
     if (wasHidden)
       mainWindow.setBounds(fitOnScreen(center, mainWindow.getBounds()));
     fadeInWindow(mainWindow, center);
-    if (wasHidden) mainWindow.showInactive();
+    if (wasHidden) showWithoutFocus(mainWindow);
   }
   closeCollapsedWindow();
 }

@@ -13,6 +13,16 @@ if (process.platform === "darwin") {
   });
 }
 
+// Shows a window without bringing FocusGhost forward. On macOS, a hidden window
+// loses track of what had focus. When it's next in front, macOS picks the first
+// button, as if Tab was pressed, and the pin gets a focus ring. Focusing the page
+// first prevents that. It only works while the window is still hidden.
+export function showWithoutFocus(win: BrowserWindow): void {
+  if (process.platform === "darwin" && !win.isVisible() && win.isFocusable())
+    win.webContents.focus();
+  win.showInactive();
+}
+
 // Gives focus back to the app the user was in before a FocusGhost window took
 // it. On macOS, hiding the app is the only way Electron can do that. The
 // windows come straight back, without focus, and then onDone runs. Other
@@ -26,7 +36,7 @@ export function returnFocusToPreviousApp(onDone?: () => void): void {
   }
   const windows = BrowserWindow.getAllWindows().filter((w) => w.isVisible());
   app.once("did-resign-active", () => {
-    for (const w of windows) if (!w.isDestroyed()) w.showInactive();
+    for (const w of windows) if (!w.isDestroyed()) showWithoutFocus(w);
     onDone?.();
   });
   app.hide();
