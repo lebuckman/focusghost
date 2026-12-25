@@ -419,7 +419,7 @@ Borders inside the app window are `0.5px`, with two `1px` exceptions: the end se
 | 11px | ghost trail tiles |
 | 12px | segmented control, speech bubbles |
 | 14px | top card, trail popup, chat bubbles (asymmetric, see Ghost Chat), toast, blocking card buttons |
-| 22px | chat composer |
+| 22px | chat composer, Gemini key field |
 | 24px | blocking card |
 | 999px | toggles, status dots, collapsed ghost time pill |
 
@@ -498,6 +498,7 @@ One choice out of a few: duration, and time between nudges.
 ### Inputs
 - **Text field:** 44px tall, `10px` radius, `#1a1a1a` fill, no border, `0 14px` padding, 14px white text. Placeholder `#94a3b8`.
 - **Chat composer:** see Ghost Chat.
+- **Gemini key field:** the chat composer's shape, with a button that changes with the state. See Settings.
 - **Invalid:** `rgba(248,113,113,0.12)` fill, `1px` line in `#f87171`, and a hint that says why.
 
 ### Speech Bubble
@@ -637,7 +638,7 @@ Top to bottom: title bar, screen header, messages, composer.
 
 **Settings**
 
-Top to bottom: title bar, screen header, a scrolling area that fades out over its last 24px. Three groups with a label each, 22px apart. No lines or boxes.
+Top to bottom: title bar, screen header, a scrolling area that fades out over its last 24px. Four groups with a label each, 22px apart. No lines or boxes.
 
 - Setting: `9px 0` padding. Name (13.5px 500, white) over its description (12.5px, `#94a3b8`), with a toggle at the right, or a segmented control or slider below.
 
@@ -651,10 +652,30 @@ Top to bottom: title bar, screen header, a scrolling area that fades out over it
 | window | always on top | toggle | keep the window above other apps |
 | window | auto-collapse when idle | toggle | during a session, shrink to the ghost after 30s without using this window |
 | window | auto-dim when idle | toggle | fade after 5s without using this window |
+| ai | Gemini key | key field | for real ghost chat replies and recap insights. get a key at aistudio.google.com |
 
 - "time between nudges" shows its wait at the right, like a slider's value: 120s, 60s, or 30s
 - With all nudges off, "time between nudges" and "drift threshold" drop to 65% opacity and are disabled, so they can't be focused. "inactivity timeout" stays on, because it also pauses the session.
 - The block and exempt lists aren't here. They wait for #52.
+
+*Gemini key field:* one pill, the same size, fill, border, and focus ring as the chat composer. It never moves or changes size. The 32px round button at the right saves the key, and so does Enter.
+
+| state | in the pill | button |
+| --- | --- | --- |
+| empty | "paste your key" | gray check |
+| key typed | dots | teal check |
+| checking | dots | teal, with a turning ring |
+| just saved, for 1s | key saved | teal check |
+| saved | key saved | "remove", 74px wide, gray, hovers like end session |
+| wrong or expired key | Gemini didn't accept that key (Invalid look) | gray check |
+| offline, too slow, or another Gemini error | couldn't check it with Gemini | teal retry arrow |
+| can't be encrypted, macOS | FocusGhost can't use the keychain | teal retry arrow |
+| can't be encrypted, Windows | Windows couldn't encrypt the key | teal retry arrow |
+
+- Messages show in the pill, over the typed key, never under it. A wrong key stays selected, so typing or pasting replaces it.
+- Below it, only on macOS and only without a saved key: "macOS may ask to let FocusGhost use the keychain. choose "Always Allow" and it won't ask again." Its space stays when it's hidden, so nothing moves.
+- Once a key is saved, the description ends with "without it, they use built-in text" instead.
+- A hidden `role="status"` line says each change. The button is never `disabled`, only `aria-disabled`, so it keeps keyboard focus. Its label is "save key", "checking key", "try again", "key saved", or "remove key".
 
 ### Ghost Mascot
 An animated SVG companion that reacts to `GhostMascotState`. It is the only element with personality and the only element with glow. A gentle idle animation floats it 4px up and back over 4s. Motion is reactive, never decorative. The one exception is the wiggle on a click (see Motion).
@@ -811,8 +832,11 @@ Fades and slides only, apart from the settings icon, the nudge motion, elastic s
 | 4s loop, 4px travel | ghost idle float |
 | 1.2s loop, 3px travel, dots 150ms apart | chat thinking dots |
 | 1.4s loop, 50% to 100% opacity | insight loading bars |
+| 200ms | Gemini key field: messages fade in and slide up 4px, and icons fade into each other |
+| 250ms, entry curve | the Gemini key field's button widening into "remove", and back |
+| 0.8s linear loop | the ring while a Gemini key is checked. With reduced motion, it stands still |
 
-Gentle infinite loops only on the ghost mascot, the chat thinking dots, and the insight loading bars.
+Gentle infinite loops only on the ghost mascot, the chat thinking dots, the insight loading bars, and the ring while a Gemini key is checked.
 
 **Opening animation.** The ghost climbs out of a portal on the task declaration screen. It plays once per app launch and is the *only* showy moment. Don't add more of these. One 3.2s timeline:
 
@@ -858,7 +882,7 @@ All motion honors `prefers-reduced-motion`: reduce to a crossfade or instant sta
 
 Three sources. No icon font, no third-party library.
 
-1. **Inline hand-drawn SVG** for the small functional set: pin, collapse (a window with a small filled one in its corner), gear (settings), cross (close settings), back arrow, send arrow, info, and the Windows minimize and close. Round line ends, 1.6 to 2.2px lines on a 24px grid (Windows minimize and close: 1.2px on 12). The whole vocabulary fits on one screen of code — keep it that way.
+1. **Inline hand-drawn SVG** for the small functional set: pin, collapse (a window with a small filled one in its corner), gear (settings), cross (close settings), back arrow, send arrow, info, check, retry arrow, and the Windows minimize and close. Round line ends, 1.6 to 2.2px lines on a 24px grid (Windows minimize and close: 1.2px on 12). The whole vocabulary fits on one screen of code — keep it that way.
 2. **App icons** for recent activity and the ghost trail: the app's own icon, in its own colors, centered on a gray tile. Icons are read from the app on disk and nothing is downloaded, so a site shows its browser's icon. When there's no icon, the tile shows the app's first letter in Inter 600 instead. The mockups only show this fallback.
 
    | | tile | icon | letter fallback |

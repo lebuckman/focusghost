@@ -113,7 +113,13 @@ import {
   generateInsight,
   generateNudgeMessage,
   recordSessionMemory,
+  saveGeminiKey,
 } from "./main/ai/aiOrchestrator";
+import {
+  hasSavedGeminiKey,
+  loadSavedGeminiKey,
+  removeGeminiKey,
+} from "./main/ai/geminiKey";
 import { speakNudge, stopNudgeSpeech } from "./main/voice/elevenLabsService";
 
 if (started) app.quit();
@@ -1078,6 +1084,19 @@ function registerIPC() {
 
   ipcMain.handle(IPC.GET_SETTINGS, () => getSettingsSnapshot(settings));
 
+  // Only for settings, in the main window. The key itself is never sent back.
+  ipcMain.handle(IPC.GET_GEMINI_KEY_SAVED, () => hasSavedGeminiKey(store));
+
+  ipcMain.handle(IPC.SAVE_GEMINI_KEY, (event, key: unknown) => {
+    if (event.sender !== mainWindow?.webContents) return;
+    if (typeof key !== "string") return;
+    return saveGeminiKey(store, key);
+  });
+
+  ipcMain.handle(IPC.REMOVE_GEMINI_KEY, (event) => {
+    if (event.sender === mainWindow?.webContents) removeGeminiKey(store);
+  });
+
   ipcMain.handle(IPC.REQUEST_GHOST_CHAT, (event, reason?: string) => {
     if (!mainWindow) return;
     // From a ghost the user clicked, chat opens with its usual greeting.
@@ -1358,6 +1377,11 @@ const createWindow = () => {
       path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
     );
   }
+
+  // After the window shows, so a keychain prompt doesn't come before the app
+  mainWindow.webContents.once("did-finish-load", () =>
+    loadSavedGeminiKey(store),
+  );
 
   //mainWindow.webContents.openDevTools(); Open devtools
   mainWindow.on("closed", () => {

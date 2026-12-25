@@ -3,6 +3,7 @@ import type {
   ChatResponsePayload,
   GhostMessagePayload,
   NudgePayload,
+  SaveGeminiKeyResult,
   SessionRecapPayload,
   SessionUpdate,
   SwitchEntry,
@@ -141,6 +142,9 @@ const isNudgePayload = (value: unknown): value is NudgePayload =>
 const isSnoozeOption = (value: unknown): value is SnoozeOption =>
   isString(value) && Object.hasOwn(SNOOZE_MS, value);
 
+const isSaveGeminiKeyResult = (value: unknown): value is SaveGeminiKeyResult =>
+  isOneOf(value, ["saved", "invalid", "unreachable", "unavailable"] as const);
+
 const isAppSettings = (value: unknown): value is AppSettings =>
   isObject(value) &&
   isNumber(value.driftThreshold) &&
@@ -187,6 +191,7 @@ export {
   isChatResponsePayload,
   isGhostMessagePayload,
   isNudgePayload,
+  isSaveGeminiKeyResult,
   isSessionRecapPayload,
   isSessionUpdate,
   isSnoozeOption,

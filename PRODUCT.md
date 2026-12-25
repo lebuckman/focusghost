@@ -84,6 +84,12 @@ Known limits:
 - **Every ghost that opens chat is labeled "chat with ghost"**: in the main window, on toasts, and on the blocking card. The collapsed ghost is the exception. It opens the main window, so it's labeled "open main window".
 - **"click me if you want to talk" shows once**, in a bubble under the ghost at the start of the first session. It counts as seen after its full 10s on screen, or once chat has been opened. If the window is collapsed or the session ends before that, it shows again next time.
 
+## AI
+
+- **What uses it:** ghost chat replies and the recap insight. Nothing else does.
+- **It needs the user's own Gemini key**, added in settings. The app never ships with one, so without a key both use built-in text. So does a call that fails or takes too long.
+- **The key** is checked with Gemini before it's saved, then stored encrypted on the computer. Settings only shows whether one is saved. If it can't be encrypted, it isn't saved.
+
 ## Ghost Trail
 
 The trail on the recap shows where a session went off track. The AI insight reads the same trail, so both follow one set of rules, worked out over the whole session.
