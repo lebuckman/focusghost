@@ -1,8 +1,9 @@
 # FocusGhost
 
 Desktop focus companion (Electron, React, TypeScript) for macOS and Windows.
-Started at BroncoHacks 2026. Now in wrap-up: finish the nudge redesign, then
-archive. No new features.
+Started at BroncoHacks 2026. Now in wrap-up for the 1.0 release: finish the
+Windows checks in #44 and fix what they find. No new features. Whether to archive
+the repo after that is still undecided (#44).
 
 ## Design docs
 
