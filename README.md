@@ -11,7 +11,7 @@ A focus companion that knows what you set out to do and shows you where you drif
 ![React](https://img.shields.io/badge/React-26262b?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-26262b?logo=typescript)
 
-FocusGhost started at BroncoHacks 2026. It is no longer actively maintained.
+FocusGhost started at BroncoHacks 2026 and is being wrapped up for its 1.0 production release.
 
 <img src="assets/readme/session-and-nudge.png" width="480" alt="An active session, with the nudge that shows when you drift on top">
 
